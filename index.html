@@ -7964,16 +7964,8 @@ let entSuiviDonnees = null;   // dernier ent_suivi
 let entEnvoi = 0;             // appels d'écriture en cours
 let entAgent = 0;
 try { entAgent = Number(localStorage.getItem(ENT_CLE_AGENT)) || 0; } catch (e) {}
-// [ENTRETIEN BACKUP] Vue des tâches : « Mes tâches » ou « Toutes les tâches » (les deux agents se relaient
-// en cas de rush ou d'absence). Choix gardé sur l'appareil.
-const ENT_CLE_VUE = 'mc_ent_vue_toutes';
-let entFiltreAgent = 0; // [ENTRETIEN DISPATCH] avant le PIN : agent affiché (0 = toutes)
-let entVueToutes = (() => { try { return localStorage.getItem(ENT_CLE_VUE) === '1'; } catch (e) { return false; } })();
-function entChoisirPerimetre_(toutes) {
-    entVueToutes = !!toutes;
-    try { localStorage.setItem(ENT_CLE_VUE, entVueToutes ? '1' : '0'); } catch (e) {}
-    entRendre_();
-}
+let entFiltreAgent = 0; // [ENTRETIEN DISPATCH] agent affiché (0 = toutes les tâches)
+let entFiltreDe = -1;    // agent identifié au dernier choix automatique
 let entSuiviPeriode = 'semaine', entSuiviAgent = 0, entSuiviStatut = 'tous';
 let entJustif = null;         // tâche dont la justification « non fait » est en cours de saisie : 'tache|occurrence'
 let entJustifBrouillon = '';
@@ -8213,45 +8205,34 @@ function entRendre_() {
     if (urg.length) h += '<div class="ent-titre">Urgences (' + urg.length + ')</div><div class="ent-liste">' + urg.map(entLigneUrgence_).join('') + '</div>';
 
     const taches = (r.taches || []).slice().sort(entTrier_);
-    const miennes = entAgent ? taches.filter(t => t.agent === entAgent) : taches;
-    const autres = entAgent ? taches.filter(t => t.agent !== entAgent) : [];
+    // [ENTRETIEN DISPATCH] Bloc « Lilian · Brigitte · Toutes les tâches », avec ou sans PIN.
+    // Après le PIN, l'agent voit d'abord ses tâches ; il peut ouvrir celles de l'autre ou toutes (relais).
     const reste = l => l.filter(t => ENT_RANG[entStatut_(t)] < 3).length;
-    const toutes = !entAgent || entVueToutes;
-    if (entAgent) {
-        // [ENTRETIEN BACKUP] bascule Mes tâches / Toutes les tâches
-        h += '<div class="ent-perimetre" role="tablist">'
-            + '<button type="button" role="tab" class="' + (toutes ? '' : 'on') + '" aria-selected="' + !toutes + '" data-vue="0">Mes tâches<small>' + reste(miennes) + ' à faire</small></button>'
-            + '<button type="button" role="tab" class="' + (toutes ? 'on' : '') + '" aria-selected="' + toutes + '" data-vue="1">Toutes les tâches<small>' + reste(taches) + ' à faire</small></button>'
-            + '</div>';
+    const ag = r.agents || [];
+    if (entAgent !== entFiltreDe) { entFiltreAgent = entAgent || 0; entFiltreDe = entAgent; }
+    if (entFiltreAgent && !ag.some(a => a.num === entFiltreAgent)) entFiltreAgent = 0;
+    h += '<div class="ent-perimetre" role="tablist">'
+        + ag.map(a => {
+            const l = taches.filter(t => t.agent === a.num);
+            return '<button type="button" role="tab" class="' + (entFiltreAgent === a.num ? 'on' : '') + '" aria-selected="' + (entFiltreAgent === a.num)
+                + '" data-filtre="' + a.num + '">' + dbEsc(a.nom) + (a.num === entAgent ? ' (moi)' : '') + '<small>' + reste(l) + ' à faire</small></button>';
+        }).join('')
+        + '<button type="button" role="tab" class="' + (entFiltreAgent ? '' : 'on') + '" aria-selected="' + !entFiltreAgent + '" data-filtre="0">Toutes les tâches<small>' + reste(taches) + ' à faire</small></button>'
+        + '</div>';
+    if (entFiltreAgent) {
+        const l = taches.filter(t => t.agent === entFiltreAgent);
+        h += '<div class="ent-titre">' + (entFiltreAgent === entAgent ? 'Mes tâches' : 'Tâches de ' + dbEsc(entNomAgent_(entFiltreAgent))) + ' · ' + reste(l) + ' à faire</div>';
+        h += entListeGroupee_(l, true);
+        // Relais : tâches en retard chez l'autre agent
+        if (entFiltreAgent === entAgent) {
+            const retard = taches.filter(t => t.agent !== entAgent && entStatut_(t) === 'retard');
+            if (retard.length) {
+                h += '<button type="button" class="ent-relais" data-filtre="0">⚠️ ' + retard.length + ' tâche' + (retard.length > 1 ? 's' : '')
+                    + ' en retard chez ' + dbEsc(Array.from(new Set(retard.map(t => entNomAgent_(t.agent)))).join(', '))
+                    + ' · Voir toutes les tâches</button>';
+            }
+        }
     } else {
-        // [ENTRETIEN DISPATCH] Avant le PIN : répartition visible, un bouton par agent + « Toutes »
-        const ag = (r.agents || []);
-        if (entFiltreAgent && !ag.some(a => a.num === entFiltreAgent)) entFiltreAgent = 0;
-        h += '<div class="ent-perimetre" role="tablist">'
-            + ag.map(a => {
-                const l = taches.filter(t => t.agent === a.num);
-                return '<button type="button" role="tab" class="' + (entFiltreAgent === a.num ? 'on' : '') + '" aria-selected="' + (entFiltreAgent === a.num)
-                    + '" data-filtre="' + a.num + '">' + dbEsc(a.nom) + '<small>' + reste(l) + ' à faire</small></button>';
-            }).join('')
-            + '<button type="button" role="tab" class="' + (entFiltreAgent ? '' : 'on') + '" aria-selected="' + !entFiltreAgent + '" data-filtre="0">Toutes<small>' + reste(taches) + ' à faire</small></button>'
-            + '</div>';
-        if (entFiltreAgent) {
-            const l = taches.filter(t => t.agent === entFiltreAgent);
-            h += '<div class="ent-titre">Tâches de ' + dbEsc(entNomAgent_(entFiltreAgent)) + ' · ' + reste(l) + ' à faire</div>';
-            h += entListeGroupee_(l, true);
-        }
-    }
-    if (!toutes) {
-        h += '<div class="ent-titre">Mes tâches · ' + reste(miennes) + ' à faire</div>';
-        h += entListeGroupee_(miennes, true);
-        // Rappel discret : des tâches de l'autre agent sont en retard → on peut prendre le relais
-        const retardAutres = autres.filter(t => entStatut_(t) === 'retard').length;
-        if (retardAutres) {
-            h += '<button type="button" class="ent-relais" data-vue="1">⚠️ ' + retardAutres + ' tâche' + (retardAutres > 1 ? 's' : '')
-                + ' en retard chez ' + dbEsc(Array.from(new Set(autres.filter(t => entStatut_(t) === 'retard').map(t => entNomAgent_(t.agent)))).join(', '))
-                + ' · Voir toutes les tâches</button>';
-        }
-    } else if (entAgent || !entFiltreAgent) {
         h += '<div class="ent-titre">Toutes les tâches · ' + reste(taches) + ' à faire</div>';
         // Chaque tâche affiche son agent ; les miennes sont repérées « Moi »
         h += entListeGroupee_(taches, true, undefined, t => '<span class="ent-pill ent-qui' + (entAgent && t.agent === entAgent ? ' moi' : '') + '">👤 '
@@ -8259,8 +8240,10 @@ function entRendre_() {
     }
     const box = document.getElementById('entTaches');
     box.innerHTML = h;
-    box.querySelectorAll('[data-filtre]').forEach(b => { b.onclick = () => { entFiltreAgent = Number(b.dataset.filtre) || 0; entRendre_(); }; });
-    box.querySelectorAll('[data-vue]').forEach(b => { b.onclick = () => { entChoisirPerimetre_(b.dataset.vue === '1'); box.scrollIntoView({ block: 'start', behavior: 'smooth' }); }; });
+    box.querySelectorAll('[data-filtre]').forEach(b => { b.onclick = () => {
+        entFiltreAgent = Number(b.dataset.filtre) || 0; entRendre_();
+        if (b.classList.contains('ent-relais')) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }; });
     box.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => entAction_(b.dataset.a, b.dataset.t, b.dataset.o); });
     const zone = document.getElementById('entJustifTexte');
     if (zone) {
