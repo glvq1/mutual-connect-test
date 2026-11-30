@@ -1,0 +1,18 @@
+{
+  "id": "/mutual-connect-test/chauffeur/",
+  "name": "Mutual · Accueil chauffeurs (TEST)",
+  "short_name": "Chauffeurs TEST",
+  "description": "Borne d'accueil des chauffeurs : annonce d'arrivée, FRC et température (environnement de test)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#faf8f3",
+  "theme_color": "#8c7a5a",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

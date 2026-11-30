@@ -12540,7 +12540,10 @@ const NOTIF_BLOCS = [
       evenements: ['traitee', 'vetements'] },
     // [ENTRETIEN] appareils des agents d'entretien (Push.gs → prefs.entretien, Entretien.gs → rappels)
     { id: 'entretien', titre: 'Entretien',     detail: 'Rappels et retards des tâches, urgences chambre et distributeurs de mouchoirs',
-      evenements: ['entretien'] }
+      evenements: ['entretien'] },
+    // [CHAUFFEUR] arrivées annoncées à la borne chauffeur (Chargement.gs → notifierChauffeur_)
+    { id: 'chauffeurs', titre: 'Arrivées chauffeurs', detail: 'Chauffeur arrivé à la borne : tournée, T° du camion, FRC expiré',
+      evenements: ['chauffeurs'] }
 ];
 
 (function construireNotifBlocs() {
@@ -12569,7 +12572,8 @@ function prefsPushSaisies() {
         modules: blocs.reduce((acc, b) => acc.concat(b.modules || []), []),
         traitee: suivi,
         vetements: suivi,
-        entretien: blocs.some(b => b.id === 'entretien') // [ENTRETIEN]
+        entretien: blocs.some(b => b.id === 'entretien'), // [ENTRETIEN]
+        chauffeurs: blocs.some(b => b.id === 'chauffeurs') // [CHAUFFEUR]
     };
 }
 
@@ -12628,7 +12632,7 @@ function fermerNotifs() { document.getElementById('notifModal').classList.remove
 
 function validerNotifs() {
     const prefs = prefsPushSaisies();
-    const aucune = !prefs.toutes && !prefs.modules.length && !prefs.traitee && !prefs.vetements && !prefs.entretien;
+    const aucune = !prefs.toutes && !prefs.modules.length && !prefs.traitee && !prefs.vetements && !prefs.entretien && !prefs.chauffeurs;
     if (pushEtatCourant && pushEtatCourant.etat === 'granted' && pushToken) { enregistrerPrefsPush(); return; }
     if (aucune) { fermerNotifs(); return; }
     pushAttenteActivation = true;
@@ -14489,6 +14493,15 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             .chgLire(vueJour);
     }
     function recevoir(r) {
+        // [CHAUFFEUR] arrivées annoncées à la borne chauffeur depuis le dernier chargement : prévenir le bureau
+        const avant = S.voyages, memeJour = S.journee && S.journee === r.journee;
+        if (memeJour) (r.voyages || []).forEach(v => {
+            const a = avant[v.voyage], sv = v.saisie || {};
+            if (sv.borne === 'oui' && sv.arrivee && a && !(a.saisie || {}).arrivee) {
+                const frcKo = frcExpire(sv.frc);
+                showToast((frcKo ? '⛔ ' : '🚚 ') + 'Chauffeur arrivé : tournée ' + esc(v.tournee || '?') + ' · ' + esc(sv.arrivee) + ' · T° ' + esc(sv.tArrivee || '?') + ' °C' + (frcKo ? ' · FRC expiré' : '') + ' · quai à attribuer', frcKo ? 'error' : 'success', 8000);
+            }
+        });
         const vs = {};
         (r.voyages || []).forEach(v => { v.saisie = v.saisie || {}; v.mag = v.mag || {}; v.restes = v.restes || []; vs[v.voyage] = v; });
         S = { journee: r.journee, journees: r.journees || [], voyages: vs, ordre: (r.voyages || []).map(v => v.voyage),
@@ -14540,7 +14553,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 const v = S.voyages[k], c = calc(v);
                 return '<tr class="clic ' + (selV === k ? 'actif' : '') + '" data-v="' + k + '"><td class="mono"><b>' + esc(nomT(v)) + '</b><br><span class="note">' + k + '</span></td><td>' + heure(v) + '</td><td>' + esc(transp(v)) + '</td>'
                     + '<td>' + (garesChips(v) || '<span class="note">pas garée</span>') + '</td>'
-                    + '<td>' + esc(v.saisie.arrivee || '') + (c.retardCamion ? ' <span class="st st-ret">retard</span>' : '') + '</td><td>' + esc(nbSup(v)) + '</td><td>' + esc(v.saisie.quai || '') + '</td><td>' + statutHtml(v) + '</td>'
+                    + '<td>' + esc(v.saisie.arrivee || '') + (v.saisie.borne === 'oui' ? ' <span title="Annoncé à la borne chauffeur">📟</span>' : '') + (c.retardCamion ? ' <span class="st st-ret">retard</span>' : '') + (v.saisie.arrivee && !v.saisie.quai && statut(v) !== 'parti' ? ' <span class="st st-arr">quai ?</span>' : '') + '</td><td>' + esc(nbSup(v)) + '</td><td>' + esc(v.saisie.quai || '') + '</td><td>' + statutHtml(v) + '</td>'
                     + '<td>' + (v.controle10 ? '<span class="st st-dispo">10 %</span> ' : '') + (frcExpire(v.saisie.frc) ? '<span class="flag">FRC expiré</span> ' : '') + (v.modifie ? '<span class="flag">modifié</span> ' : '') + (v.absent ? '<span class="flag">hors dernier plan</span>' : '') + '</td></tr>';
             }).join('');
         t.querySelectorAll('tr.clic').forEach(tr => tr.onclick = () => { selV = tr.dataset.v; renderTable(); renderPanneau(); });
