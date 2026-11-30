@@ -4323,13 +4323,13 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                     <div class="menu-card-icon">📋</div>
                     <div class="menu-card-text">
                         <div class="menu-card-title">Synthèses de chargement</div>
-                        <div class="menu-card-description">Bureau : plan du jour, arrivées, préremplissage, bilan RAL / RAQ, suivi Excel</div>
+                        <div class="menu-card-description">Plan du jour, arrivées, préremplissage, bilan RAL / RAQ</div>
                     </div>
                 </div>
                 <div class="menu-card" onclick="showForm('formChgSemaine')">
                     <div class="menu-card-icon">📊</div>
                     <div class="menu-card-text">
-                        <div class="menu-card-title">Mes chargements</div>
+                        <div class="menu-card-title">Synthèse individuelle</div>
                         <div class="menu-card-description">Camions et palettes chargés par agent, jour par jour, sur la semaine</div>
                     </div>
                 </div>
@@ -4420,7 +4420,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <!-- ===== [CHARGEMENT] MES CHARGEMENTS : TABLEAU DE LA SEMAINE ===== -->
         <div id="formChgSemaine" class="form-section sc">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
-            <div class="form-header"><div class="form-icon">📊</div><div class="form-title">Mes chargements</div></div>
+            <div class="form-header"><div class="form-icon">📊</div><div class="form-title">Synthèse individuelle</div></div>
             <div class="barre"><button type="button" class="btn s" id="chgSemPrec">◀ Semaine précédente</button><b id="chgSemTitre" style="font-size:17px"></b><button type="button" class="btn s" id="chgSemSuiv">Semaine suivante ▶</button></div>
             <p class="note">Rempli tout seul par les synthèses validées : 1 camion = 1 voyage parti, Nb pals = supports chargés (total par emballage). « Total suivi jour » = total de la journée, tous agents confondus. Un renfort compte dans la ligne de son équipe.</p>
             <div id="chgSemNote"></div>
@@ -5736,7 +5736,7 @@ function mcChargerPersonnes(apres) {
     google.script.run
         .withSuccessHandler(res => {
             if (res && res.success && Array.isArray(res.personnes)) mcPersonnes = res.personnes;
-            // [AGENTS] liste « Agents d'expédition » de Configuration : palettes iso, synthèses et « Mes chargements » suivent
+            // [AGENTS] liste « Agents d'expédition » de Configuration : palettes iso, synthèses et « Synthèse individuelle » suivent
             if (res && res.success && Array.isArray(res.agentsExpedition) && res.agentsExpedition.length
                 && res.agentsExpedition.join('|') !== EQUIPE_EXPEDITION.join('|')) {
                 EQUIPE_EXPEDITION.splice(0, EQUIPE_EXPEDITION.length, ...res.agentsExpedition);
@@ -14696,7 +14696,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<label class="field-label" style="margin-top:16px">Renfort</label>'
             + '<div class="btn-select-group">' + RENFORTS.map(a => '<button type="button" class="btn-select-item" data-rf="' + esc(a) + '">' + esc(a) + '</button>').join('') + '</div>'
             + '<div id="chgRf" hidden style="margin-top:12px"><div class="champ"><label>Nom du renfort *</label><input id="chgRfNom" placeholder="NOM Prénom" maxlength="40"></div><button type="button" class="btn p" id="chgRfOk" style="margin-top:10px">Continuer</button></div>'
-            + '<p class="note" style="margin-top:10px">L\'agent reste choisi sur cette tablette jusqu\'à « Changer d\'agent ». Un renfort compte dans la ligne de son équipe du tableau « Mes chargements ».</p></div>';
+            + '<p class="note" style="margin-top:10px">L\'agent reste choisi sur cette tablette jusqu\'à « Changer d\'agent ». Un renfort compte dans la ligne de son équipe dans « Synthèse individuelle ».</p></div>';
         const choisir = nom => { T.agent = nom; try { localStorage.setItem(CLE_AGENT, T.agent); } catch (e) {} rendreTablette(); };
         $('#chgTBody').querySelectorAll('[data-ag]').forEach(b => b.onclick = () => choisir(b.dataset.ag));
         let rf = null;
