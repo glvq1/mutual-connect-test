@@ -9788,7 +9788,7 @@ function invAppel(fonction, args, apres) {
             const qg = document.getElementById('invQuiChoix');
             if (qg) qg.style.display = invQui ? 'none' : '';
             const qb = document.getElementById('invQuiBandeau');
-            if (qb) { qb.style.display = invQui ? '' : 'none'; qb.textContent = '👤 Inventaire fait par ' + invQui + ' (code PIN)'; }
+            if (qb) { qb.style.display = invQui ? '' : 'none'; qb.textContent = '👤 Inventaire fait par ' + invQui; }
             invAfficher();
             invMouvementsAfficher(res.mouvements || []);
             if (apres) apres(res);
