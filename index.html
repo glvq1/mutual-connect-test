@@ -3930,7 +3930,7 @@ html.mc-sombre .ent-kpi.rouge b { color: #ff8a7a; }
             <div class="menu-grid">
                 <div class="menu-card" onclick="showForm('formPause')">
                     <div class="menu-card-icon">☕</div>
-                    <div class="menu-card-text"><div class="menu-card-title">Salle de pause</div><div class="menu-card-description">Gestion des locaux</div></div>
+                    <div class="menu-card-text"><div class="menu-card-title">Salle de pause</div><div class="menu-card-description">Nettoyage micro-ondes, frigo, salle ; pannes</div></div>
                 </div>
                 <div class="menu-card" onclick="showForm('formChambre')">
                     <div class="menu-card-icon">❄️</div>
@@ -3938,11 +3938,11 @@ html.mc-sombre .ent-kpi.rouge b { color: #ff8a7a; }
                 </div>
                 <div class="menu-card" onclick="showForm('formToilettes')">
                     <div class="menu-card-icon">🚻</div>
-                    <div class="menu-card-text"><div class="menu-card-title">Toilettes</div><div class="menu-card-description">Hommes / Femmes : bouchée, lunette, lavabo, mouchoirs</div></div>
+                    <div class="menu-card-text"><div class="menu-card-title">Toilettes</div><div class="menu-card-description">Hommes / Femmes / Chauffeurs : nettoyage, bouchée, consommables</div></div>
                 </div>
                 <div class="menu-card" onclick="showForm('formVestiaire')">
                     <div class="menu-card-icon">🔐</div>
-                    <div class="menu-card-text"><div class="menu-card-title">Vestiaire</div><div class="menu-card-description">Hommes / Femmes : casier cassé, armoire chauffage</div></div>
+                    <div class="menu-card-text"><div class="menu-card-title">Vestiaire</div><div class="menu-card-description">Hommes / Femmes : nettoyage douches, casier, armoire chauffage</div></div>
                 </div>
                 <div class="menu-card" onclick="showForm('formDivers')">
                     <div class="menu-card-icon">✏️</div>
@@ -6034,10 +6034,10 @@ function initForms() {
 // ===== [BORNE] REMONTÉES LOCAUX DEPUIS L'APPLI (bureaux) =====
 // Mêmes listes et même contrôle des doublons que la borne (serveur : envoyerRemonteeLocaux).
 const LOCAUX_FORMS = {
-    formPause:     { type: 'pause',     probs: ['Micro-ondes HS', 'Frigo HS', 'Machine à café en panne', 'Distributeur en panne', 'Casse'] },
+    formPause:     { type: 'pause',     probs: ['Micro-ondes HS', 'Frigo HS', 'Machine à café en panne', 'Distributeur en panne', 'Casse', 'Micro-ondes à nettoyer', 'Frigo à nettoyer', 'Salle à nettoyer'] },
     formChambre:   { type: 'chambre',   probs: ['Plaque de glace', 'Flaque au sol', 'Givre sur une porte'] },
-    formToilettes: { type: 'toilettes', probs: ['Toilette bouchée', 'Lunette cassée', 'Lavabo cassé', 'Distributeur de mouchoirs vide'], cotes: true },
-    formVestiaire: { type: 'vestiaire', probs: ['Casier cassé', 'Armoire chauffage HS'], cotes: true },
+    formToilettes: { type: 'toilettes', probs: ['Toilette bouchée', 'Lunette cassée', 'Lavabo cassé', 'Distributeur de mouchoirs vide', 'Toilettes à nettoyer', 'Papier toilette vide', 'Savon vide'], cotes: ['Hommes', 'Femmes', 'Chauffeurs'] },
+    formVestiaire: { type: 'vestiaire', probs: ['Casier cassé', 'Armoire chauffage HS', 'Douches à nettoyer', 'Vestiaire à nettoyer'], cotes: ['Hommes', 'Femmes'] },
     formDivers:    { type: 'divers' }
 };
 // ===== [VÊTEMENTS] RÉPARATION / CHANGEMENT DE VESTE OU COTTE =====
@@ -6453,7 +6453,7 @@ function initLocaux() {
         const cfg = LOCAUX_FORMS[fid];
         buildNomSelector('nomGroup_' + fid, fid);
         if (cfg.probs) buildRadioGroup('prob_' + fid, cfg.probs, 'prob_' + fid);
-        if (cfg.cotes) buildRadioGroup('cote_' + fid, ['Hommes', 'Femmes'], 'cote_' + fid);
+        if (cfg.cotes) buildRadioGroup('cote_' + fid, cfg.cotes, 'cote_' + fid);
     });
     buildAlleesSelector('allees_formChambre', 'allee_formChambre', Array.from({ length: 20 }, (_, i) => i + 1), false);
     buildNumpad('numpad_empl_formChambre', 'display_empl_formChambre', 'empl_formChambre', 'Saisissez l\'emplacement');
@@ -6483,7 +6483,7 @@ function lireLocaux(fid) {
     const cote = getSelectedValue('cote_' + fid);
     if (cote) champs['Côté'] = cote;
     const checks = [[getSelectedValue('nom_' + fid), 'Veuillez saisir votre nom.']];
-    if (LOCAUX_FORMS[fid].cotes) checks.push([cote, 'Veuillez choisir Hommes ou Femmes.']);
+    if (LOCAUX_FORMS[fid].cotes) checks.push([cote, 'Veuillez choisir ' + LOCAUX_FORMS[fid].cotes.join(', ').replace(/, ([^,]*)$/, ' ou $1') + '.']);
     if (LOCAUX_FORMS[fid].probs) checks.push([prob, 'Veuillez choisir le problème.']);
     if (fid === 'formChambre') {
         champs['Allées'] = getSelectedValue('allee_formChambre');
