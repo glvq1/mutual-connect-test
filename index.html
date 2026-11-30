@@ -14,7 +14,7 @@
 <script>
 window.MC_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxbm1vLfINpV-_amVyCflk6pdR5A7LhXDJjoWTR2U13H6ywkLq718pEZ7n_N31EZWRp/exec';
 // Modules passés sur Supabase (les autres restent sur Apps Script). Clé publique : lecture et fonctions contrôlées seulement.
-window.MC_SUPABASE = {"url": "https://qrxdmibqzycumbzdxgyd.supabase.co", "cle": "sb_publishable_VFoLXNLumDvr6U3UF-DqRQ_Ww5EAlnj", "site": "allonnes", "modules": {"gares": true, "remontees": true, "stockage": true, "colis": true, "entretien": true}};
+window.MC_SUPABASE = {"url": "https://qrxdmibqzycumbzdxgyd.supabase.co", "cle": "sb_publishable_VFoLXNLumDvr6U3UF-DqRQ_Ww5EAlnj", "site": "allonnes", "modules": {"gares": true, "remontees": true, "stockage": true, "colis": true, "entretien": true, "chargement": true}};
 // Messages de l'appli envoyés avant que la coquille soit prête (traités au démarrage de la coquille)
 window.mcsFile = [];
 addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.push(e); });
@@ -50,7 +50,9 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     },
     colis: { listerColisFragiles: 'cf_lister', enregistrerColisFragiles: 'cf_enregistrer' },
     // [ENTRETIEN] tâches des agents d'entretien : tout en direct (pas de version Apps Script)
-    entretien: { entTableau: 'ent_tableau', entSuivi: 'ent_suivi', entDebuter: 'ent_debuter', entTerminer: 'ent_terminer', entAnnuler: 'ent_annuler', entNonFait: 'ent_non_fait', entIdentifier: 'ent_identifier' }
+    entretien: { entTableau: 'ent_tableau', entSuivi: 'ent_suivi', entDebuter: 'ent_debuter', entTerminer: 'ent_terminer', entAnnuler: 'ent_annuler', entNonFait: 'ent_non_fait', entIdentifier: 'ent_identifier' },
+    // [CHARGEMENT] synthèses de chargement : lecture / écriture directes (import, bilan mail et trame suivi : Apps Script)
+    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj' }
   };
   var routeSb = {};
   if (SB && SB.url && SB.cle) {
@@ -152,7 +154,8 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     remontees: ['remontees'],
     stockage: ['stockage'],
     colis: ['stockage'],
-    entretien: ['entretien_executions', 'remontees']
+    entretien: ['entretien_executions', 'remontees'],
+    chargement: ['chg_voyages', 'chg_journees', 'gares_attributions', 'portes_attributions']
   };
   // Modules de synchro de l'appli touchés par un changement (payload Supabase)
   var CIBLES = {
@@ -176,9 +179,10 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
       if (!p || p.table === 'entretien_executions') return ['entretien'];
       var f = ((p.new || {}).form) || ((p.old || {}).form);
       return (f === undefined || Number(f) === 11) ? ['entretien'] : [];
-    }
+    },
+    chargement: function () { return ['chargement']; }
   };
-  var SYNCHROS = { gares: ['gares'], remontees: [], stockage: ['tournees', 'anomalie', 'nettoyage', 'pointages'], colis: ['colis'], entretien: ['entretien'] };
+  var SYNCHROS = { gares: ['gares'], remontees: [], stockage: ['tournees', 'anomalie', 'nettoyage', 'pointages'], colis: ['colis'], entretien: ['entretien'], chargement: ['chargement'] };
   // Action directe : remontées → relecture immédiate (sinon toutes les 15 s)
   var ACTIONS = {
     remontees: function () { if (typeof window.rafraichirRemontees === 'function') { try { window.rafraichirRemontees(); } catch (e) {} } }
@@ -3328,6 +3332,170 @@ html.mc-sombre .ent-pill.s-retard, html.mc-sombre .ent-pill.p-Forte { background
 html.mc-sombre .ent-pill.s-fait { background: #16301f; color: #7fd6a3; }
 html.mc-sombre .ent-pill.p-Faible { background: #22282d; color: #aab7c4; }
 html.mc-sombre .ent-kpi.rouge b { color: #ff8a7a; }
+/* ===== [CHARGEMENT] SYNTHÈSES DE CHARGEMENT (écrans .sc) ===== */
+.sc{--bg:#faf8f3;--primary:#b8a57a;--secondary:#8c7a5a;--text:#3a3a3a;--line:#e9e1cf;--soft:#f0ebe0;--sel:#f5efe2;--muted:#8c7a5a;
+--red:#b03a2e;--red-bg:#fbeaea;--amber:#a85400;--amber-bg:#fdf0dc;--green:#27500a;--green-bg:#eaf3de;--blue:#1f4f7a;--blue-bg:#e6eef7;--touch:56px;--card:#fff}
+.sc [hidden]{display:none!important}
+.sc h2{font-size:18px;margin:0 0 10px}
+.sc .sous{color:var(--muted);margin:0 0 14px}
+.sc .barre{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.sc .btn{min-height:44px;border-radius:12px;border:2px solid transparent;font-weight:800;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.sc .btn.p{background:var(--primary);color:#fff}
+.sc .btn.s{background:var(--card);border-color:var(--line)}
+.sc .btn.d{background:var(--red-bg);color:var(--red)}
+.sc .btn:disabled{opacity:.5;cursor:not-allowed}
+.sc .btn.xl{min-height:60px;font-size:18px;padding:0 24px}
+.sc label.btn input{display:none}
+.sc .carte{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.sc .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.sc .kpi{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.sc .kpi b{display:block;font-size:24px}
+.sc .kpi span{font-size:12px;color:var(--muted);font-weight:700}
+.sc .rapport{border-radius:12px;padding:10px 14px;margin-bottom:14px;background:var(--green-bg);color:var(--green);font-weight:600}
+.sc .rapport.amber{background:var(--amber-bg);color:#633806}
+.sc table{width:100%;border-collapse:collapse}
+.sc .tab{background:var(--card);border:2px solid var(--line);border-radius:14px;overflow:auto}
+.sc .tab th{text-align:left;font-size:12px;color:var(--muted);padding:8px 10px;border-bottom:2px solid var(--line);background:var(--soft);white-space:nowrap;position:sticky;top:0}
+.sc .tab td{padding:8px 10px;border-bottom:1px solid var(--soft);white-space:nowrap}
+.sc .tab tr.clic{cursor:pointer}
+.sc .tab tr.clic:hover td{background:var(--sel)}
+.sc .tab tr.actif td{background:var(--sel)}
+.sc .st{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:800}
+.sc .st-plan{background:var(--soft);color:var(--muted)}
+.sc .st-arr{background:var(--amber-bg);color:var(--amber)}
+.sc .st-dispo{background:var(--blue-bg);color:var(--blue)}
+.sc .st-nc{background:#3a3a3a;color:#fff}
+.sc .st-chg{background:#efe6ff;color:#5a2d91}
+.sc .st-parti{background:var(--green-bg);color:var(--green)}
+.sc .st-ret{background:var(--red-bg);color:var(--red)}
+.sc .lab{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:800;white-space:nowrap}
+.sc .lab-d{background:#1f4f7a;color:#fff}
+.sc .lab-g1{background:#e0a800;color:#3a2a00}
+.sc .lab-g2{background:#2e8b57;color:#fff}
+.sc .lab-g3{background:#a0368a;color:#fff}
+.sc .lab-g4{background:#555;color:#fff}
+.sc .flag{color:var(--red);font-weight:800;font-size:12px}
+.sc .mono{font-family:ui-monospace,Menlo,monospace}
+.sc .grille2{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:14px;align-items:start}
+.sc .panneau{position:sticky;top:80px;max-height:calc(100vh - 100px);overflow:auto}
+.sc .champs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sc .champ label{display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px}
+.sc .champ input,.sc .champ select,.sc .champ textarea{width:100%;min-height:42px;border-radius:10px;border:2px solid var(--line);background:var(--card);padding:6px 10px}
+.sc .champ input:focus,.sc .champ textarea:focus{outline:none;border-color:var(--primary)}
+.sc .champ.plein{grid-column:1/-1}
+.sc .ligne-maint{display:flex;gap:6px}
+.sc .ligne-maint input{flex:1}
+.sc .ligne-maint button{min-height:42px;border-radius:10px;border:2px solid var(--line);background:var(--soft);font-weight:800;padding:0 10px;font-size:13px}
+.sc .note{font-size:12px;color:var(--muted)}
+.sc .oldtoast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#3a3a3a;color:#fff;padding:10px 18px;border-radius:20px;font-weight:700;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none}
+.sc .oldtoast.on{opacity:1}
+.sc .mini td,.sc .mini th{padding:5px 6px;font-size:12px}
+.sc .mini input{width:58px;min-height:32px;border-radius:8px;border:2px solid var(--line);padding:2px 6px}
+.sc /* Tablette */
+.tablette{max-width:1100px;margin:0 auto;border:14px solid #2b2b2b;border-radius:34px;background:var(--bg);min-height:720px;overflow:hidden;font-size:17px}
+.sc .code-aff{font-family:ui-monospace,Menlo,monospace;font-size:34px;font-weight:800;letter-spacing:5px;text-align:center;padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--card);min-height:74px}
+.sc .clavier{display:grid;gap:6px;grid-template-columns:repeat(10,1fr);margin-top:12px}
+.sc .clavier button{min-height:54px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-size:20px;font-weight:800;padding:0}
+.sc .clavier .act{background:var(--soft);font-size:15px;grid-column:span 2}
+.sc .tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.sc .tuile{border-radius:16px;border:2px solid var(--line);background:var(--card);padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:130px}
+.sc .tuile b.n{font-size:22px}
+.sc .tuile.off{opacity:.55;cursor:default}
+.sc .tuile.moi{border-color:#5a2d91}
+.sc .etape{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.sc .etape-t{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:800;margin-bottom:10px}
+.sc .etape-n{width:32px;height:32px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.sc .etape-t small{font-weight:600;color:var(--muted);font-size:13px;margin-left:auto}
+.sc .choix{display:flex;gap:8px;flex-wrap:wrap}
+.sc .choix button{min-height:var(--touch);min-width:80px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:800}
+.sc .choix button[aria-pressed=true]{border-color:var(--primary);background:var(--sel);box-shadow:inset 0 0 0 1px var(--primary)}
+.sc .horo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sc .horo button{min-height:86px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.sc .horo button b{font-size:24px;font-family:ui-monospace,Menlo,monospace}
+.sc .horo button.fait{border-color:var(--green);background:var(--green-bg)}
+.sc .horo button:disabled{opacity:.45}
+.sc .stepper{display:flex;align-items:center;gap:6px}
+.sc .stepper button{width:44px;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--soft);font-size:20px;font-weight:800;padding:0}
+.sc .stepper input{width:64px;height:44px;text-align:center;border-radius:10px;border:2px solid var(--line);font-size:18px;font-weight:800}
+.sc .emb{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.sc .emb>div{display:flex;align-items:center;justify-content:space-between;gap:8px;border:2px solid var(--soft);border-radius:12px;padding:8px 10px}
+.sc .emb span{font-weight:700;font-size:14px}
+.sc .alerte{border-radius:12px;padding:10px 14px;font-weight:700;margin-top:10px}
+.sc .alerte.r{background:var(--red-bg);color:var(--red)}
+.sc .alerte.v{background:var(--green-bg);color:var(--green)}
+.sc .alerte.a{background:var(--amber-bg);color:#633806}
+.sc .sig{border:2px dashed var(--primary);border-radius:12px;background:var(--card);touch-action:none;width:100%;height:150px;display:block}
+.sc .sigs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sc .t-num{width:110px;height:50px;border-radius:10px;border:2px solid var(--line);font-size:20px;font-weight:800;text-align:center}
+.sc .mag td{font-size:14px;padding:6px 8px}
+.sc .mag input{width:56px;height:40px;border-radius:8px;border:2px solid var(--line);text-align:center;font-weight:800}
+.sc .ordre{font-weight:800;color:var(--muted)}
+.sc /* Synthèse A4 */
+.a4-wrap{background:#7d776b;padding:20px;border-radius:14px;overflow:auto}
+.sc .a4{width:210mm;min-height:297mm;margin:0 auto;background:#fff;color:#000;padding:9mm;font:11px/1.25 Arial,Helvetica,sans-serif}
+.sc .a4 table{border-collapse:collapse;width:100%}
+.sc .a4 td,.sc .a4 th{border:1px solid #000;padding:2px 4px;height:16px;vertical-align:middle}
+.sc .a4 th{background:#e8e8e8;font-weight:700;text-align:center}
+.sc .a4 .titre{font-size:20px;font-weight:700;text-align:center}
+.sc .a4 .v{font-weight:700;color:#003a8c}
+.sc .a4 .box{display:inline-block;width:10px;height:10px;border:1px solid #000;margin-right:3px;vertical-align:-1px;text-align:center;line-height:9px;font-size:10px;font-weight:700}
+.sc .a4 img.s{height:46px;display:block}
+.sc .a4 .vide{color:#bbb}
+.sc .legende{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;margin:6px 0}
+.sc .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px}
+.sc .modal>div{background:var(--bg);border-radius:18px;padding:16px;max-width:900px;width:100%}
+.sc pre.csv{background:#2b2b2b;color:#eee;padding:12px;border-radius:12px;max-height:240px;overflow:auto;font-size:12px}
+@media(max-width:1000px){.sc .grille2{grid-template-columns:1fr}}
+/* ===== [CHARGEMENT] module Synthèse de chargement (preview) ===== */
+.sc{--bg:var(--page);--primary:#b8a57a;--secondary:#8c7a5a;--text:var(--dark);--line:#e8e3d8;--soft:#f0ebe0;--sel:#f5efe2;--muted:#8c7a5a;--card:#fff;color:var(--dark)}
+html.mc-sombre .sc{--line:#3a352d;--soft:#2b2823;--sel:#2f2714;--muted:#a99f8d;--card:#23201c;
+  --red:#ec7b6e;--red-bg:#341714;--amber:#f0b46a;--amber-bg:#3b2a12;--green:#6fcf9f;--green-bg:#143623;--blue:#9fc5e7;--blue-bg:#152939}
+.sc h2{font-size:18px;margin:0 0 10px}
+.sc .sous{color:var(--muted);margin:0 0 14px}
+.sc table{width:100%;border-collapse:collapse}
+.sc input,.sc select,.sc textarea{color:var(--dark);background:var(--card)}
+.sc button{font-family:inherit;color:inherit;cursor:pointer}
+.sc .sctoast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#3a3a3a;color:#fff;padding:10px 18px;border-radius:20px;font-weight:700;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none}
+.sc .sctoast.on{opacity:1}
+.sc .sc-onglets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.sc .sc-onglets button{min-height:52px;padding:0 18px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:800;font-size:15px}
+.sc .sc-onglets button[aria-pressed=true]{background:linear-gradient(135deg,var(--secondary) 0%,var(--primary) 100%);color:#fff;border-color:transparent}
+.sc .sc-pane{display:none}.sc .sc-pane.on{display:block}
+.sc .src{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:8px;background:var(--blue-bg);color:var(--blue);margin-left:4px;vertical-align:1px}
+.sc .src.g{background:#efe6ff;color:#5a2d91}
+html.mc-sombre .sc .src.g{background:#2b1840;color:#b39cd6}
+.sc .gare-chip{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-weight:800;padding:1px 7px;border-radius:8px;border:2px solid #5a2d91;color:#5a2d91;margin:0 2px 2px 0;font-size:12px}
+html.mc-sombre .sc .gare-chip{border-color:#b39cd6;color:#b39cd6}
+.sc .agents{display:flex;flex-wrap:wrap;gap:10px}
+.sc .lien-gares{border-radius:12px;padding:10px 14px;margin:10px 0;background:#f3eefc;color:#4b2a78;font-weight:600}
+html.mc-sombre .sc .lien-gares{background:#2b1840;color:#d6c4f2}
+.sc .modal .a4-wrap{max-width:100%}
+.sc .tuile.moi{border-color:#5a2d91}
+.sc .champ input:disabled{opacity:.75;background:var(--soft)}
+
+.sc .champs.c4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.sc .champs.c4{grid-template-columns:repeat(2,1fr)}}
+.sc .gare-chip.porte{border-color:#c0392b;color:#c0392b}
+.sc .chg-jour{min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 12px;font-weight:800;font-size:15px}
+.sc .chg-qui{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:-6px 0 12px}
+.sc .modal{z-index:3000}
+.sc .modal>div{max-height:none}
+#chgImpression{display:none}
+@media print{
+  html.chg-imp body>*:not(#chgImpression){display:none!important}
+  html.chg-imp body{background:#fff!important;padding:0!important}
+  html.chg-imp #chgImpression{display:block}
+  html.chg-imp #chgImpression .a4{width:auto;min-height:0;margin:0;padding:6mm;font:10px/1.2 Arial,Helvetica,sans-serif;color:#000}
+  html.chg-imp #chgImpression table{border-collapse:collapse;width:100%}
+  html.chg-imp #chgImpression td,html.chg-imp #chgImpression th{border:1px solid #000;padding:1px 3px;height:14px}
+  html.chg-imp #chgImpression th{background:#e8e8e8}
+  html.chg-imp #chgImpression .titre{font-size:18px;font-weight:700;text-align:center}
+  html.chg-imp #chgImpression .v{font-weight:700;color:#003a8c}
+  html.chg-imp #chgImpression .box{display:inline-block;width:9px;height:9px;border:1px solid #000;margin-right:3px;text-align:center;line-height:8px;font-size:9px;font-weight:700}
+  html.chg-imp #chgImpression img.s{height:40px;display:block}
+  @page{size:A4;margin:6mm}
+}
+
     </style>
 </head>
 <body>
@@ -4137,6 +4305,20 @@ html.mc-sombre .ent-kpi.rouge b { color: #ff8a7a; }
             <button class="back-button" onclick="backToAccueil()">← Retour à l'accueil</button>
             <div class="form-header"><div class="form-icon">🚚</div><div class="form-title">Expédition</div></div>
             <div class="menu-grid">
+                <div class="menu-card" onclick="showForm('formChgBureau')">
+                    <div class="menu-card-icon">📋</div>
+                    <div class="menu-card-text">
+                        <div class="menu-card-title">Synthèses de chargement</div>
+                        <div class="menu-card-description">Bureau : plan du jour, arrivées, préremplissage, bilan RAL / RAQ, suivi Excel</div>
+                    </div>
+                </div>
+                <div class="menu-card" onclick="showForm('formChgAgent')">
+                    <div class="menu-card-icon">✅</div>
+                    <div class="menu-card-text">
+                        <div class="menu-card-title">Mes chargements</div>
+                        <div class="menu-card-description">Tablette agent : prendre un voyage et remplir la synthèse au stylet</div>
+                    </div>
+                </div>
                 <div class="menu-card" onclick="showForm('formRollsIso')">
                     <div class="menu-card-icon">❄️</div>
                     <div class="menu-card-text">
@@ -4166,6 +4348,60 @@ html.mc-sombre .ent-kpi.rouge b { color: #ff8a7a; }
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- ===== [CHARGEMENT] SYNTHÈSES DE CHARGEMENT : BUREAU ===== -->
+        <div id="formChgBureau" class="form-section sc">
+            <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
+            <div class="form-header"><div class="form-icon">📋</div><div class="form-title">Synthèses de chargement</div></div>
+            <div class="info-box">
+                <div class="info-box-title">ℹ️ Information</div>
+                <div class="info-box-text">Le plan arrive tout seul à l'enregistrement du fichier Excel de l'Expédition (onglet « copie fichier »). Tournée, gares et nb de supports viennent du plan des gares. Tout est enregistré à chaque saisie et visible en direct sur les tablettes.</div>
+            </div>
+            <div class="sc-onglets"><button type="button" data-p="voy" aria-pressed="true">🚚 Voyages du jour</button><button type="button" data-p="bilan" aria-pressed="false">📧 Bilan RAL / RAQ</button><button type="button" data-p="xl" aria-pressed="false">📊 Suivi Excel</button></div>
+            <div class="sc-pane on" id="chgP-voy">
+                <div class="barre">
+                    <select id="chgJour" class="chg-jour"></select>
+                    <label class="btn s">📂 Déposer un fichier (secours)<input type="file" id="chgFichier" accept=".xls,.xlsx,.xlsm"></label>
+                    <span class="note" id="chgRecu"></span>
+                </div>
+                <div id="chgRapport"></div>
+                <div class="kpis" id="chgKpis"></div>
+                <div class="grille2">
+                    <div class="tab"><table id="chgTVoy"></table></div>
+                    <div class="carte panneau" id="chgPanneau"></div>
+                </div>
+            </div>
+            <div class="sc-pane" id="chgP-bilan">
+                <p class="sous">Rempli tout seul par les restes déclarés sur les synthèses (tablette ou bureau). Le N° Carla peut être ajouté ici plus tard.</p>
+                <div class="barre">
+                    <button type="button" class="btn s" id="chgBilanAjout">＋ Déclarer un reste (bureau)</button>
+                    <span style="flex:1"></span>
+                    <span class="note" id="chgBilanEtat"></span>
+                    <button type="button" class="btn p" id="chgBilanMail">📧 Envoyer le bilan</button>
+                </div>
+                <div class="rapport" style="background:var(--blue-bg);color:var(--blue)">Mail au format de la trame mail_type_chargt (RAL, puis RAQ, puis camions non chargés), envoyé à la liste « chargement » de Configuration › Destinataires des mails. Envoi uniquement avec le bouton.</div>
+                <div id="chgBilan"></div>
+            </div>
+            <div class="sc-pane" id="chgP-xl">
+                <div class="carte">
+                    <h2>V3 trame suivi</h2>
+                    <p class="note" style="margin-top:0">Dans la trame : Alt+F8 › <b>ImporterMutualConnect</b>. La macro lit directement l'appli (même clé que l'envoi du plan de chargement) et écrit une ligne par voyage dans l'onglet du jour. Relançable autant de fois que voulu : les lignes se mettent à jour, sans doublon.</p>
+                </div>
+                <div id="chgXlOnglet"></div>
+                <div class="carte"><h2>Indicateurs du jour (zone S2:Y11)</h2><div class="tab"><table id="chgTKpi" class="mini"></table></div>
+                    <p class="note">Ponctualité transport = (camions − retards) / camions. Ponctualité entrepôt = (camions − chargements en retard) / camions. Arrivée en retard si &gt; heure prévue + 30 min ; chargement en retard si fin &gt; prévue + 1 h 30, sauf camion en retard ou T° arrivée &gt; −17 °C.</p></div>
+                <h2>Ce que la macro écrira</h2>
+                <div class="tab"><table id="chgTXl" class="mini"></table></div>
+            </div>
+        </div>
+
+        <!-- ===== [CHARGEMENT] MES CHARGEMENTS : TABLETTE AGENT ===== -->
+        <div id="formChgAgent" class="form-section sc">
+            <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
+            <div class="form-header"><div class="form-icon">✅</div><div class="form-title">Mes chargements</div></div>
+            <div class="chg-qui" id="chgQui"></div>
+            <div id="chgTBody"></div>
         </div>
 
         <!-- ===== [NOUVEAU] FORM SAISIE ROLLS ISOTHERMES ===== -->
@@ -5346,6 +5582,9 @@ html.mc-sombre .ent-kpi.rouge b { color: #ff8a7a; }
             </div>
         </div>
 
+<!-- [CHARGEMENT] fenêtre des synthèses + zone d'impression (hors de l'appli, seule visible à l'impression) -->
+<div class="sc"><div class="modal" id="chgModal" hidden><div id="chgModalC"></div></div></div>
+<div id="chgImpression"></div>
 <script>
 // ===== CONFIGURATION =====
 let issueToDelete = null;
@@ -8647,6 +8886,7 @@ const FORM_TO_BLOC = {
     form2: 'menuTechnique', form6: 'menuTechnique', form4: 'menuTechnique', formEngins: 'menuTechnique',
     form8: 'menuTechnique', form9: 'menuTechnique',
     formRollsIso: 'menuExpedition', formRollsIsoHisto: 'menuExpedition', formBonEmballage: 'menuExpedition', formBonsHisto: 'menuExpedition',
+    formChgBureau: 'menuExpedition', formChgAgent: 'menuExpedition', // [CHARGEMENT]
     formPause: 'menuLocaux', formChambre: 'menuLocaux', formToilettes: 'menuLocaux', formVestiaire: 'menuLocaux', formDivers: 'menuLocaux',
     formVetements: 'menuVetements', formVetRep: 'menuVetements', formVetEpi: 'menuVetements', formRefEpi: 'menuVetements', formInvEpi: 'menuVetements',
     formQhse: 'menuQhse', formQhseSuivi: 'menuQhse',
@@ -8680,6 +8920,7 @@ function backToAccueil() {
 }
 
 function showForm(formId) {
+    if (window.chgQuitter) chgQuitter(); // [CHARGEMENT] synthèse en cours enregistrée avant de changer d'écran
     document.getElementById('menuPrincipal').style.display = 'none';
     document.querySelectorAll('.sous-menu').forEach(m => m.classList.remove('active'));
     document.querySelectorAll('.form-section').forEach(f => f.classList.remove('active'));
@@ -8708,6 +8949,8 @@ function showForm(formId) {
     if (formId === 'formRollsIsoHisto') riOuvrirHisto();
     if (formId === 'formBonEmballage') beOuvrir();
     if (formId === 'formBonsHisto') bhOuvrir(); // [HISTORIQUE]
+    if (formId === 'formChgBureau') chgOuvrirBureau(); // [CHARGEMENT]
+    if (formId === 'formChgAgent') chgOuvrirAgent();
     if (formId === 'formGares') gaOuvrirEcran();
     if (LOCAUX_FORMS[formId]) resetLocaux(formId);
     if (formId === 'formRemontees') {
@@ -8729,6 +8972,7 @@ function showForm(formId) {
 }
 
 function backToMenu() {
+    if (window.chgQuitter) chgQuitter(); // [CHARGEMENT]
     document.querySelectorAll('.form-section').forEach(f => f.classList.remove('active'));
     if (blocCourant) {
         document.getElementById('menuPrincipal').style.display = 'none';
@@ -11854,6 +12098,8 @@ const MC_IC = {
     benne:   '<path d="M3 7h18l-2 13H5z"/><path d="M8 7V4h8v3"/><path d="M10 11v5"/><path d="M14 11v5"/>',
     inventaire: '<rect x="8" y="2.5" width="8" height="4" rx="1"/><path d="M16 4.5h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
     rh:      '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    synthese: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h3M8 16.5h6M14 13h2"/>', // [CHARGEMENT]
+    tablette: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="m9 11.5 2 2 4-4"/><path d="M10.5 18.5h3"/>',
     env:     '<path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20"/><path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13"/>'
 };
 function mcIc(nom, cls) { return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (MC_IC[nom] || '') + '</svg>'; }
@@ -11864,6 +12110,7 @@ const MC_ICONE_ECRAN = {
     formAnomalie: 'alerte', form5: 'recond', formRollHorsZone: 'roll', formBacCasse: 'bac', formTransfertPicking: 'transf', formColisFragiles: 'fragile',
     form2: 'warn', form6: 'print', form4: 'film', formEngins: 'engin', form8: 'porte', form9: 'crayon',
     formRollsIso: 'neige', formRollsIsoHisto: 'agenda', formBonEmballage: 'bon', formBonsHisto: 'liste',
+    formChgBureau: 'synthese', formChgAgent: 'tablette', // [CHARGEMENT]
     formRemontees: 'chart', formDemande: 'idee',
     menuLocaux: 'locaux', formPause: 'tasse', formChambre: 'neige', formToilettes: 'wc', formVestiaire: 'cadenas', formDivers: 'crayon',
     menuVetements: 'tshirt', formVetements: 'liste', formVetEpi: 'botte', formVetRep: 'veste', formRefEpi: 'fiches', formInvEpi: 'inventaire',
@@ -12430,7 +12677,9 @@ const SY_ECRANS = {
                          modifie: () => Array.from(document.querySelectorAll('#qhseListe textarea[data-id]')).some(t => t.value !== t.defaultValue) },
     formColisFragiles: { modules: ['colis'],      relire: () => cfRecharger_(), tableau: '#cfBody',
                          message: 'L\'enregistrement sera refusé pour ne rien écraser : notez vos changements, rechargez, puis ressaisissez-les.' },
-    formEntretien:     { modules: ['entretien'],  relire: () => entRecharger_(), occupe: () => entEnvoi > 0 || entJustif !== null } // [ENTRETIEN]
+    formEntretien:     { modules: ['entretien'],  relire: () => entRecharger_(), occupe: () => entEnvoi > 0 || entJustif !== null }, // [ENTRETIEN]
+    formChgBureau:     { modules: ['chargement'], relire: () => chgRelire(), occupe: () => chgOccupe() }, // [CHARGEMENT]
+    formChgAgent:      { modules: ['chargement'], relire: () => chgRelire(), occupe: () => chgOccupe() }
 };
 let syVu = null;              // dernières heures de modification connues { module: version }
 let syAttente = null;         // id de l'écran à relire dès que possible
@@ -14056,6 +14305,654 @@ document.addEventListener('click', e => {
     if (Date.now() - gaFinPan < 350 && e.target.closest && e.target.closest('#gaScroll')) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#gaScroll')) e.preventDefault(); });
+
+// ===== [CHARGEMENT] SYNTHÈSES DE CHARGEMENT (Supabase : chg_lire, chg_maj ; Apps Script : Chargement.gs) =====
+// Bureau (formChgBureau) : plan du jour reçu de l'Excel (onglet « copie fichier »), arrivées, préremplissage,
+// bilan RAL / RAQ, aperçu de la trame suivi. Tablette agent (formChgAgent) : prendre un voyage, remplir la synthèse.
+// Tournée, gares et nb de supports : plan des gares. Départ validé → tournée « partie » au plan des gares.
+(function () {
+    const $ = s => document.querySelector(s);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const p2 = n => String(n).padStart(2, '0');
+    const maintenant = () => { const d = new Date(); return p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+    const ok = m => showToast(esc(m), 'success', 1800);
+    const err = m => showError(esc(m));
+    const EMB = [['055', 'Palettes EUR'], ['052', 'Palettes CHEP'], ['026', 'Palettes Demi-CHEP'], ['1450', 'Palettes ISO'], ['340', 'Roll classique'], ['243', 'Palette LPR'], ['058', 'Palette PERDUE'], ['888', 'Palette EUR CASSÉE']];
+    const TRANSP = ['CARREFOUR', 'STEF', 'MUTUAL', 'SOFRILOG', 'PERRENOT', 'BESNIER', 'FIRST', 'BERTO'];
+    const MOTIFS = [['EUROPE', 'Palettes Europe dans le camion'], ['DEMI', 'Pas assez de ½ palettes dans la cde'], ['AUTRE', 'Autre (précisez)']];
+    const CLE_AGENT = 'mc_chg_agent';
+
+    // ---------- état ----------
+    let S = { journee: null, journees: [], voyages: {}, ordre: [], gares: {}, portes: {}, bilanEnvoye: null, recu: null, fichier: '' };
+    let selV = null, vueJour = null, chargement = false, envois = 0;
+    let T = { agent: null, voyage: null };
+    try { T.agent = localStorage.getItem(CLE_AGENT) || null; } catch (e) {}
+    let brouillon = null, minuteurBrouillon = null; // agentData en cours de saisie sur la tablette (enregistré 1 s après la dernière action)
+
+    // ---------- calculs ----------
+    function labelsVoyage(h) { // portage de creation_synthèse (VBA) : heures de livraison, de la plus tardive à la plus tôt
+        const n = h.length, L = new Array(n);
+        if (n === 1) return ['dédié'];
+        L[0] = h[0] !== h[1] ? 'dédié' : 'groupage1';
+        const niv = s => s && s.startsWith('groupage') ? +s.slice(8) : 0;
+        for (let i = 1; i < n - 1; i++) {
+            const p = L[i - 1];
+            if (niv(p) >= 2) { L[i] = h[i] === h[i - 1] ? p : 'groupage' + (niv(p) + 1); continue; }
+            if (h[i] !== h[i - 1] && h[i] !== h[i + 1]) L[i] = 'dédié';
+            else if (h[i] === h[i - 1] && p === 'groupage1') L[i] = 'groupage1';
+            else L[i] = 'groupage2';
+        }
+        const i = n - 1, p = L[i - 1];
+        L[i] = h[i] !== h[i - 1] ? 'dédié' : (niv(p) >= 1 ? p : 'groupage2');
+        return L;
+    }
+    function labels(v) {
+        if (v._lab) return v._lab;
+        const h = v.plan.lignes.map(l => l.liv.slice(11)).reverse();
+        v._lab = labelsVoyage(h).reverse();
+        return v._lab;
+    }
+    const labCls = l => l === 'dédié' ? 'lab-d' : 'lab-g' + Math.min(4, +String(l).slice(8) || 1);
+    const labHtml = l => '<span class="lab ' + labCls(l) + '">' + esc(l) + '</span>';
+    const heure = v => v.prevue.slice(11);
+    const dateFr = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
+    const transp = v => { const t = String(v.plan.transporteur || ''); if (t.startsWith('STEF')) return 'STEF';
+        return { MUT: 'MUTUAL', BES: 'BESNIER', SOF: 'SOFRILOG', PER: 'PERRENOT', FIR: 'FIRST', BER: 'BERTO' }[t.slice(0, 3)] || 'CARREFOUR'; };
+    const nomT = v => v.tournee || '?';
+    const garesDe = v => (v.fige && v.fige.gares) || S.gares[v.tournee] || [];
+    const portesDe = v => S.portes[v.tournee] || [];
+    const garesTxt = v => garesDe(v).map(x => x.g).concat(portesDe(v).map(x => 'P' + x.p)).join(' · ');
+    const garesChips = v => garesDe(v).map(x => '<span class="gare-chip">' + x.g + '</span>').join('') + portesDe(v).map(x => '<span class="gare-chip porte">P' + x.p + '</span>').join('');
+    const supGares = v => garesDe(v).reduce((s, x) => s + (+x.s || 0), 0) + portesDe(v).reduce((s, x) => s + (+x.s || 0), 0);
+    const nbSup = v => (v.saisie.nbSup !== undefined && v.saisie.nbSup !== '') ? v.saisie.nbSup : (supGares(v) || '');
+    const agentData = v => (T.voyage === v.voyage && brouillon) ? brouillon : (v.agentData || {});
+    function ecart(v, hhmm) { // minutes entre l'heure prévue et hhmm (passage de minuit géré)
+        if (!/^\d{2}:\d{2}$/.test(String(hhmm || ''))) return null;
+        const p = +v.prevue.slice(11, 13) * 60 + +v.prevue.slice(14, 16);
+        let m = +hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5);
+        if (m - p < -720) m += 1440; if (m - p > 720) m -= 1440;
+        return m - p;
+    }
+    function calc(v) {
+        const s = v.saisie, a = agentData(v);
+        const arr = ecart(v, s.arrivee), fin = ecart(v, a.fin);
+        const retardCamion = arr === null ? null : arr > 30;
+        const tArr = s.tArrivee === undefined || s.tArrivee === '' ? null : +s.tArrivee;
+        let retardChgt = null;
+        if (fin !== null) retardChgt = (retardCamion || (tArr !== null && tArr > -17)) ? false : fin > 90;
+        const tot = EMB.reduce((x, e) => x + (+((a.emb || {})[e[0]]) || 0), 0);
+        const nb = nbSup(v);
+        return { retardCamion, retardChgt, totSup: tot, reste: nb !== '' ? (+nb - tot) : null };
+    }
+    function statut(v) {
+        if (v.nonCharge) return 'nc';
+        if (v.valideLe) return 'parti';
+        if (v.agent) return 'chg';
+        if (v.saisie.arrivee && nbSup(v) !== '') return 'dispo';
+        if (v.saisie.arrivee) return 'arr';
+        return 'plan';
+    }
+    const statutTxt = v => ({ nc: 'Non chargé', plan: 'Planifié', arr: 'Chauffeur arrivé', dispo: 'Disponible', chg: 'En chargement', parti: 'Parti' })[statut(v)];
+    const statutHtml = v => '<span class="st st-' + statut(v) + '">' + statutTxt(v) + '</span>';
+    const masqueFRC = x => { const d = String(x || '').replace(/\D/g, '').slice(0, 4); return d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; };
+    const frcValide = x => /^(0[1-9]|1[0-2])\/\d{2}$/.test(x);
+    const frcExpire = x => { if (!frcValide(x)) return false; const m = +x.slice(0, 2), a = 2000 + +x.slice(3); const d = new Date(); return a * 12 + m < d.getFullYear() * 12 + d.getMonth() + 1; };
+    function brancherFRC(root) {
+        root.querySelectorAll('input.frc').forEach(i => i.addEventListener('input', () => { i.value = masqueFRC(i.value); }, true));
+    }
+    const restesMag = (v, code) => (v.restes || []).filter(r => r.code === code);
+
+    // ---------- serveur ----------
+    function chgCharger(silencieux, apres) {
+        if (chargement) return;
+        chargement = true;
+        if (!silencieux) showLoading();
+        google.script.run
+            .withSuccessHandler(r => {
+                chargement = false;
+                if (!silencieux) hideLoading();
+                if (!r || !r.success) { if (!silencieux) err((r && r.error) || 'Synthèses indisponibles.'); return; }
+                recevoir(r);
+                if (apres) apres();
+            })
+            .withFailureHandler(e => { chargement = false; if (!silencieux) { hideLoading(); err('Synthèses : ' + e.message); } })
+            .chgLire(vueJour);
+    }
+    function recevoir(r) {
+        const vs = {};
+        (r.voyages || []).forEach(v => { v.saisie = v.saisie || {}; v.mag = v.mag || {}; v.restes = v.restes || []; vs[v.voyage] = v; });
+        S = { journee: r.journee, journees: r.journees || [], voyages: vs, ordre: (r.voyages || []).map(v => v.voyage),
+              gares: r.gares || {}, portes: r.portes || {}, bilanEnvoye: r.bilanEnvoye, recu: r.recu, fichier: r.fichier || '' };
+        rendreTout();
+        syMemoriser(document.getElementById('formChgAgent').classList.contains('active') ? 'formChgAgent' : 'formChgBureau');
+    }
+    // Écriture d'une partie d'un voyage ; la réponse remplace le voyage (les autres tablettes suivent par le temps réel)
+    function maj(voyage, op, donnees, apres) {
+        envois++;
+        google.script.run
+            .withSuccessHandler(r => {
+                envois--;
+                if (!r || !r.success) { err((r && r.error) || 'Enregistrement impossible.'); chgCharger(true); return; }
+                const v = r.voyage; v.saisie = v.saisie || {}; v.mag = v.mag || {}; v.restes = v.restes || [];
+                S.voyages[v.voyage] = v;
+                if (apres) apres(v); else rendreTout();
+            })
+            .withFailureHandler(e => { envois--; err('Enregistrement impossible : ' + e.message); })
+            .chgMaj(Object.assign({ voyage: voyage, op: op }, donnees || {}));
+    }
+
+    // ---------- rendu commun ----------
+    function rendreTout() {
+        if ($('#formChgBureau').classList.contains('active')) { rendreBureau(); }
+        if ($('#formChgAgent').classList.contains('active')) { if (T.voyage) renderFormGarderScroll(); else rendreTablette(); }
+    }
+    function rendreBureau() {
+        const sel = $('#chgJour');
+        sel.innerHTML = (S.journees.length ? S.journees : [S.journee]).filter(Boolean)
+            .map(j => '<option value="' + esc(j) + '"' + (j === S.journee ? ' selected' : '') + '>Journée du ' + dateFr(j) + '</option>').join('')
+            || '<option value="">Aucun plan reçu</option>';
+        $('#chgRecu').textContent = S.recu ? 'Plan reçu le ' + new Date(S.recu).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (S.fichier ? ' · ' + S.fichier : '') : '';
+        renderKpis(); renderTable(); renderPanneau(); renderBilan(); renderExcel();
+    }
+
+    // ---------- BUREAU ----------
+    function renderKpis() {
+        const vs = S.ordre.map(k => S.voyages[k]); const c = k => vs.filter(v => statut(v) === k).length;
+        $('#chgKpis').innerHTML = [['Voyages', vs.length], ['Garés au plan des gares', vs.filter(v => garesDe(v).length || portesDe(v).length).length], ['Chauffeur arrivé', c('arr')],
+            ['Disponibles', c('dispo')], ['En chargement', c('chg')], ['Partis', c('parti')], ['Arrivées en retard', vs.filter(v => calc(v).retardCamion).length], ['Contrôle 10 %', vs.filter(v => v.controle10).length]]
+            .map(([l, n]) => '<div class="kpi"><b>' + n + '</b><span>' + l + '</span></div>').join('');
+    }
+    function renderTable() {
+        const t = $('#chgTVoy');
+        if (!S.ordre.length) { t.innerHTML = '<tr><td style="padding:30px;text-align:center;color:var(--muted)">Aucun plan reçu pour l\'instant. Il arrive tout seul à l\'enregistrement du fichier Excel de l\'Expédition.</td></tr>'; return; }
+        t.innerHTML = '<tr><th>Tournée</th><th>Prévu</th><th>Transporteur</th><th>Gares</th><th>Arrivée</th><th>Nb sup.</th><th>Quai</th><th>Statut</th><th></th></tr>' +
+            S.ordre.map(k => {
+                const v = S.voyages[k], c = calc(v);
+                return '<tr class="clic ' + (selV === k ? 'actif' : '') + '" data-v="' + k + '"><td class="mono"><b>' + esc(nomT(v)) + '</b><br><span class="note">' + k + '</span></td><td>' + heure(v) + '</td><td>' + esc(transp(v)) + '</td>'
+                    + '<td>' + (garesChips(v) || '<span class="note">pas garée</span>') + '</td>'
+                    + '<td>' + esc(v.saisie.arrivee || '') + (c.retardCamion ? ' <span class="st st-ret">retard</span>' : '') + '</td><td>' + esc(nbSup(v)) + '</td><td>' + esc(v.saisie.quai || '') + '</td><td>' + statutHtml(v) + '</td>'
+                    + '<td>' + (v.controle10 ? '<span class="st st-dispo">10 %</span> ' : '') + (frcExpire(v.saisie.frc) ? '<span class="flag">FRC expiré</span> ' : '') + (v.modifie ? '<span class="flag">modifié</span> ' : '') + (v.absent ? '<span class="flag">hors dernier plan</span>' : '') + '</td></tr>';
+            }).join('');
+        t.querySelectorAll('tr.clic').forEach(tr => tr.onclick = () => { selV = tr.dataset.v; renderTable(); renderPanneau(); });
+    }
+    function champ(id, label, val, type) { return '<div class="champ"><label>' + label + '</label><input data-k="' + id + '" type="' + (type || 'text') + '" value="' + esc(val ?? '') + '"></div>'; }
+    function renderPanneau() {
+        const v = S.voyages[selV], p = $('#chgPanneau');
+        if (!v) { p.innerHTML = '<p class="note">Sélectionne un voyage pour le compléter.</p>'; return; }
+        const s = v.saisie, verrou = statut(v) === 'parti', gs = garesDe(v).length || portesDe(v).length, manuel = s.nbSup !== undefined && s.nbSup !== '';
+        const L = labels(v);
+        p.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><h2 style="margin:0">Tournée ' + esc(nomT(v)) + ' · ' + v.voyage + '</h2><span style="margin-left:auto">' + statutHtml(v) + '</span></div>'
+            + '<p class="note" style="margin:0 0 10px">' + esc(v.plan.transporteur) + ' · ' + esc(v.plan.tracteur) + ' · prévu ' + dateFr(v.prevue) + ' ' + heure(v) + ' · ' + esc(v.plan.commentaire) + (v.agent ? ' · pris par <b>' + esc(v.agent) + '</b>' : '') + '</p>'
+            + '<div class="lien-gares">' + (gs ? 'Plan des gares : ' + garesChips(v) + ' · ' + supGares(v) + ' supports' : 'Pas encore garée au plan des gares : gares et nb de supports se rempliront tout seuls dès qu\'elle le sera.') + '</div>'
+            + '<div class="champs">'
+            + '<div class="champ"><label>Heure d\'arrivée chauffeur</label><div class="ligne-maint"><input data-k="arrivee" type="time" value="' + esc(s.arrivee || '') + '"><button data-now="arrivee">Maintenant</button></div></div>'
+            + '<div class="champ"><label>Nb total de supports ' + (gs && !manuel ? '<span class="src g">plan des gares</span>' : '') + (manuel ? '<span class="src">corrigé</span>' : '') + '</label><input data-k="nbSup" type="number" inputmode="numeric" value="' + esc(nbSup(v)) + '"></div>'
+            + champ('quai', 'N° quai', s.quai) + champ('tArrivee', 'T° d\'arrivée (°C)', s.tArrivee, 'text')
+            + '<div class="champ"><label>FRC (MM/AA)</label><input data-k="frc" class="frc" inputmode="numeric" placeholder="12/26" value="' + esc(s.frc || '') + '"></div>'
+            + champ('plomb', 'Plomb', s.plomb) + champ('affrete', 'Transporteur affrété', s.affrete) + champ('tonnage', 'Tonnage', s.tonnage ?? '')
+            + '</div>'
+            + (frcExpire(s.frc) ? '<div class="alerte r">⛔ FRC expiré (' + esc(s.frc) + ') : camion non conforme.</div>' : '')
+            + '<p class="note">Contrôle 10 % : <b>' + (v.controle10 ? 'OUI (tiré au sort)' : 'non') + '</b>. Le voyage devient <b>Disponible</b> pour les agents dès que l\'heure d\'arrivée est saisie et que le nb de supports est connu (plan des gares ou saisie).</p>'
+            + '<h2 style="margin-top:12px">Ordre de chargement (' + v.plan.lignes.length + ' magasins)</h2>'
+            + '<div class="legende">' + ['dédié', 'groupage1', 'groupage2', 'groupage3'].map(labHtml).join('') + '<span class="note">Gares préremplies avec celles de la tournée : n\'en garder qu\'une par magasin si besoin.</span></div>'
+            + '<div class="tab" style="max-height:320px"><table class="mini"><tr><th>#</th><th></th><th>Code</th><th>Magasin</th><th>Livraison</th><th>EUT</th><th>Gares</th><th>Sup/tournée</th><th>À charger</th></tr>'
+            + v.plan.lignes.map((l, i) => { const m = v.mag[i] || {};
+                return '<tr><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td>' + l.eut + '</td>'
+                    + '<td><input data-m="' + i + '" data-mk="gares" value="' + esc(m.gares ?? garesTxt(v)) + '" style="width:86px"></td><td><input data-m="' + i + '" data-mk="supT" inputmode="numeric" value="' + esc(m.supT || '') + '"></td><td><input data-m="' + i + '" data-mk="charger" inputmode="numeric" value="' + esc(m.charger || '') + '"></td></tr>'; }).join('')
+            + '</table></div>'
+            + '<h2 style="margin-top:14px">Restes déclarés (RAL / RAQ)</h2>' + listeRestesHtml(v, true)
+            + '<div class="champs" style="margin-top:12px"><div class="champ"><label>Camion non chargé</label><select id="chgNc"><option value="">Non</option><option value="1"' + (v.nonCharge ? ' selected' : '') + '>Oui</option></select></div>'
+            + '<div class="champ"><label>Raison</label><input id="chgNcR" value="' + esc((v.nonCharge && v.nonCharge.raison) || '') + '"' + (v.nonCharge ? '' : ' disabled') + '></div></div>'
+            + '<div class="barre" style="margin-top:12px"><button class="btn p" id="chgApercu">📄 Aperçu / imprimer la synthèse</button>'
+            + (v.agent && !v.valideLe ? '<button class="btn d" id="chgRetirer">Retirer à l\'agent</button>' : '') + '</div>';
+        brancherFRC(p);
+        p.querySelectorAll('input[data-k]').forEach(i => {
+            i.disabled = verrou;
+            i.onchange = () => {
+                if (i.dataset.k === 'frc' && i.value && !frcValide(i.value)) { err('FRC au format MM/AA, ex. 12/26'); return; }
+                maj(v.voyage, 'saisie', { champs: { [i.dataset.k]: i.value } }, () => { ok('Enregistré'); rendreTout(); });
+            };
+        });
+        p.querySelectorAll('button[data-now]').forEach(b => { b.disabled = verrou; b.onclick = () => maj(v.voyage, 'saisie', { champs: { [b.dataset.now]: maintenant() } }, () => { ok('Arrivée horodatée'); rendreTout(); }); });
+        p.querySelectorAll('input[data-m]').forEach(i => { i.disabled = verrou; i.onchange = () => maj(v.voyage, 'mag', { i: +i.dataset.m, champs: { [i.dataset.mk]: i.value } }, () => ok('Enregistré')); });
+        $('#chgApercu').onclick = () => ouvrirSynthese(v);
+        p.querySelectorAll('[data-carla]').forEach(i => i.onchange = () => maj(v.voyage, 'carla', { id: i.dataset.carla, carla: i.value }, () => ok('N° Carla enregistré')));
+        p.querySelectorAll('[data-redit]').forEach(b => b.onclick = () => { const r = v.restes.find(x => x.id === b.dataset.redit); ouvrirReste(v, r.code, r.id); });
+        $('#chgNc').disabled = verrou;
+        $('#chgNc').onchange = () => maj(v.voyage, 'nonCharge', { oui: !!$('#chgNc').value, raison: $('#chgNcR').value });
+        $('#chgNcR').onchange = () => { if (v.nonCharge) maj(v.voyage, 'nonCharge', { oui: true, raison: $('#chgNcR').value }, () => ok('Enregistré')); };
+        if ($('#chgRetirer')) $('#chgRetirer').onclick = () => chgConfirmer('Retirer le voyage à ' + v.agent + ' ? Sa synthèse en cours est gardée.', () => maj(v.voyage, 'rendre'));
+    }
+
+    // ---------- RESTES (RAL / RAQ) ----------
+    function choix(key, opts, cur) { return '<div class="choix">' + opts.map(o => '<button type="button" data-ch="' + key + '" data-val="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + '</button>').join('') + '</div>'; }
+    function listeRestesHtml(v, editable) {
+        const rs = v.restes || []; if (!rs.length) return '<p class="note">Aucun reste déclaré.</p>';
+        return '<div class="tab"><table class="mini"><tr><th>Type</th><th>Magasin</th><th>N° support</th><th>Motif</th><th>Reprog.</th><th>N° Carla</th><th></th></tr>'
+            + rs.map(r => '<tr><td><span class="st ' + (r.type === 'RAL' ? 'st-ret' : 'st-arr') + '">' + r.type + '</span></td><td>' + esc(r.code) + ' ' + esc((v.plan.lignes.find(l => l.code === r.code) || {}).nom || '') + '</td><td class="mono">' + esc(r.support) + '</td>'
+                + '<td>' + esc(r.motif === 'AUTRE' ? r.precision : ((MOTIFS.find(m => m[0] === r.motif) || [])[1] || '')) + '</td><td>' + esc(r.reprog) + '</td>'
+                + '<td>' + (editable ? '<input data-carla="' + esc(r.id) + '" value="' + esc(r.carla) + '" placeholder="à compléter" style="width:110px">' : esc(r.carla || '—')) + '</td>'
+                + '<td><button type="button" class="btn s" style="min-height:32px;padding:0 10px" data-redit="' + esc(r.id) + '">✎</button></td></tr>').join('') + '</table></div>';
+    }
+    function ouvrirReste(v, code, id, apres) {
+        const ex = id ? (v.restes || []).find(r => r.id === id) : null;
+        const r = ex ? Object.assign({}, ex) : { type: '', motif: '', reprog: '', support: '', precision: '', carla: '' };
+        const mag = v.plan.lignes.find(l => l.code === code) || {};
+        const dessin = () => {
+            $('#chgModalC').innerHTML = '<h2>' + (ex ? 'Modifier' : 'Déclarer') + ' un reste : ' + esc(mag.nom || code) + ' <span class="note">(' + esc(code) + ' · tournée ' + esc(nomT(v)) + ')</span></h2>'
+                + '<div class="champ"><label>Type *</label></div>' + choix('type', [['RAL', 'Reste à livrer : non chargé, non facturé'], ['RAQ', 'Reste à quai : non chargé, facturé']], r.type)
+                + '<div class="champs" style="margin-top:12px"><div class="champ"><label>N° support *</label><input id="chgRSup" value="' + esc(r.support) + '" inputmode="numeric"></div>'
+                + '<div class="champ"><label>N° Carla <span style="font-weight:600">(facultatif, peut être ajouté plus tard au bureau)</span></label><input id="chgRCarla" value="' + esc(r.carla) + '"></div></div>'
+                + '<div class="champ" style="margin-top:12px"><label>Motif *</label></div>' + choix('motif', MOTIFS, r.motif)
+                + (r.motif === 'AUTRE' ? '<div class="champ" style="margin-top:10px"><label>Précisez *</label><input id="chgRPrec" value="' + esc(r.precision) + '"></div>' : '')
+                + '<div class="champ" style="margin-top:12px"><label>Palettes reprogrammées en chargement *</label></div>' + choix('reprog', [['OUI', 'OUI'], ['NON', 'NON']], r.reprog)
+                + '<p id="chgRErr" style="color:var(--red);font-weight:700"></p>'
+                + '<div class="barre"><button type="button" class="btn p" id="chgROk">Enregistrer</button>' + (ex ? '' : '<button type="button" class="btn s" id="chgROk2">Enregistrer + autre support</button>')
+                + (ex ? '<button type="button" class="btn d" id="chgRDel">Supprimer</button>' : '') + '<span style="flex:1"></span><button type="button" class="btn s" id="chgRAn">Annuler</button></div>';
+            modal(true);
+            const lire = () => { r.support = $('#chgRSup').value.trim(); r.carla = $('#chgRCarla').value.trim(); if ($('#chgRPrec')) r.precision = $('#chgRPrec').value.trim(); };
+            $('#chgModalC').querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { lire(); r[b.dataset.ch] = b.dataset.val; dessin(); });
+            const valider = encore => {
+                lire();
+                const e = []; if (!r.type) e.push('type RAL / RAQ'); if (!r.support) e.push('N° support'); if (!r.motif) e.push('motif'); if (r.motif === 'AUTRE' && !r.precision) e.push('précision'); if (!r.reprog) e.push('palettes reprogrammées');
+                if (e.length) { $('#chgRErr').textContent = 'Manque : ' + e.join(', '); return; }
+                if (r.motif !== 'AUTRE') r.precision = '';
+                maj(v.voyage, 'reste', { reste: Object.assign({}, r, { code: code, par: T.agent || 'BUREAU' }) }, nv => {
+                    ok('Reste enregistré');
+                    if (encore) { Object.assign(r, { id: '', type: '', motif: '', reprog: '', precision: '', support: '', carla: '' }); v = nv; dessin(); }
+                    else modal(false);
+                    rendreTout(); if (apres) apres();
+                });
+            };
+            $('#chgROk').onclick = () => valider(false);
+            if ($('#chgROk2')) $('#chgROk2').onclick = () => valider(true);
+            if ($('#chgRDel')) $('#chgRDel').onclick = () => maj(v.voyage, 'resteSuppr', { id: id }, () => { modal(false); rendreTout(); if (apres) apres(); });
+            $('#chgRAn').onclick = () => modal(false);
+        };
+        dessin();
+    }
+    function choisirReste(v, code) {
+        const rs = restesMag(v, code);
+        $('#chgModalC').innerHTML = '<h2>Restes : ' + esc((v.plan.lignes.find(l => l.code === code) || {}).nom || code) + '</h2>'
+            + '<div class="choix" style="flex-direction:column">' + rs.map(r => '<button type="button" data-rid="' + esc(r.id) + '" style="text-align:left">' + r.type + ' · support ' + esc(r.support) + ' · ' + esc(r.motif === 'AUTRE' ? r.precision : ((MOTIFS.find(m => m[0] === r.motif) || [])[1] || '')) + '</button>').join('') + '</div>'
+            + '<div class="barre" style="margin-top:12px"><button type="button" class="btn p" id="chgRcAdd">＋ Ajouter un support</button><button type="button" class="btn s" id="chgRcAn">Fermer</button></div>';
+        modal(true);
+        $('#chgModalC').querySelectorAll('[data-rid]').forEach(b => b.onclick = () => ouvrirReste(v, code, b.dataset.rid));
+        $('#chgRcAdd').onclick = () => ouvrirReste(v, code, null);
+        $('#chgRcAn').onclick = () => modal(false);
+    }
+    function modal(ouvert) { $('#chgModal').hidden = !ouvert; }
+    function chgConfirmer(texte, oui) {
+        $('#chgModalC').innerHTML = '<h2>' + esc(texte) + '</h2><div class="barre" style="margin-top:12px"><button type="button" class="btn p" id="chgCfOui">Confirmer</button><button type="button" class="btn s" id="chgCfNon">Annuler</button></div>';
+        modal(true);
+        $('#chgCfOui').onclick = () => { modal(false); oui(); };
+        $('#chgCfNon').onclick = () => modal(false);
+    }
+
+    // ---------- Synthèse A4 (OMP.003.D03 V19) ----------
+    const val = x => (x === undefined || x === null || x === '') ? '' : '<span class="v">' + esc(x) + '</span>';
+    const box = on => '<span class="box">' + (on ? 'X' : '') + '</span>';
+    function syntheseHtml(v) {
+        const s = v.saisie, a = agentData(v), c = calc(v), L = labels(v);
+        const rows = v.plan.lignes.map((l, i) => { const m = v.mag[i] || {}, am = (a.mag || {})[i] || {};
+            const rs = restesMag(v, l.code), q = rs.filter(r => r.type === 'RAQ').length, nL = rs.length - q;
+            return '<tr><td>' + esc(L[i]) + '</td><td>' + esc(l.code) + '</td><td colspan="3">' + esc(l.nom) + '</td><td>' + val(m.gares ?? garesTxt(v)) + '</td><td>' + val(m.supT) + '</td><td>' + val(m.charger) + '</td><td>'
+                + val([q ? q : '', nL ? nL + ' RAL' : ''].filter(Boolean).join(' + ')) + '</td><td>' + val(am.chep) + '</td><td>' + val(am.demi) + '</td><td>' + val(am.autres) + '</td></tr>'; });
+        while (rows.length < 28) rows.push('<tr><td></td><td></td><td colspan="3"></td>' + '<td></td>'.repeat(7) + '</tr>');
+        const emb = EMB.map(e => '<tr><td colspan="2">' + e[0] + ' - ' + e[1] + '</td><td style="width:40px">' + val((a.emb || {})[e[0]]) + '</td></tr>').join('');
+        const ouinon = x => box(x === 'OUI') + ' OUI &nbsp; ' + box(x === 'NON') + ' NON';
+        return '<div class="a4">'
+            + '<table><tr><td style="width:22%;border-right:0"></td><td class="titre" style="border-left:0;border-right:0">Synthèse chargement</td><td style="width:26%;font-size:9px">VERSION 19<br>OMP.003.D03</td></tr></table>'
+            + '<table style="margin-top:4px"><tr><th colspan="6" style="text-align:left">Informations chargement</th></tr>'
+            + '<tr><td>Date de chargement</td><td>' + val(dateFr(v.prevue)) + '</td><td>Heure prévue</td><td>' + val(heure(v)) + '</td><td>Transporteur donneur d\'ordre</td><td>' + val(v.plan.transporteur) + '</td></tr>'
+            + '<tr><td>Numéro voyage</td><td>' + val(v.voyage) + '</td><td>N° de tournée</td><td>' + val(v.tournee) + '</td><td>Transporteur affrété</td><td>' + val(s.affrete) + '</td></tr>'
+            + '<tr><td>Contrôle 10 %</td><td>' + box(v.controle10) + ' oui ' + box(!v.controle10) + ' non</td><td>T°c d\'arrivée</td><td>' + val(s.tArrivee) + '</td><td>FRC (MM/AA) : ' + val(s.frc) + '</td><td>Plomb : ' + val(s.plomb) + '</td></tr>'
+            + '<tr><td>N° quai</td><td>' + val(s.quai) + '</td><td>Nbr total de supports</td><td>' + val(nbSup(v)) + '</td><td>Tonnage</td><td>' + val(s.tonnage || (+v.plan.poids || 0).toFixed(2)) + '</td></tr></table>'
+            + '<table style="margin-top:4px"><tr><th style="width:62px">Dédié</th><th style="width:48px">Code client</th><th colspan="3">Nom client</th><th>Gares</th><th>Nb sup. par tournée</th><th>Nb sup. à charger</th><th>Reste à quai</th><th>Pal. CHEP</th><th>Pal. ½ CHEP</th><th>Autres</th></tr>' + rows.join('') + '</table>'
+            + '<table style="margin-top:4px"><tr><th colspan="3" style="text-align:left">Traçabilité du chargement</th><th colspan="2">Total supports chargés par emballages : ' + val(c.totSup || '') + '</th></tr>'
+            + '<tr><td style="width:34%;vertical-align:top"><b>TEMPÉRATURE</b><br>T°c du groupe au chargement : ' + val(a.tGroupe) + '<br><i style="font-size:9px">Conforme si &lt; −18 °C</i><br>T°c de la paroi : ' + val(a.tParoi) + '<br><i style="font-size:9px">Conforme si &lt; −10 °C</i><br><br>Propreté semi : ' + ouinon(a.proprete) + '<br>Présence de nuisibles : ' + ouinon(a.nuisibles) + '</td>'
+            + '<td style="width:30%;vertical-align:top" colspan="2"><b>HORAIRES</b><br>Heure d\'arrivée : ' + val(s.arrivee) + '<br>Heure de mise à quai : ' + val(a.quai) + '<br>Fin du chargement : ' + val(a.fin) + '<br>Départ : ' + val(a.depart) + '<br><br>Présence chauffeur :<br>' + box(a.chauffeur === 'OUI') + ' OUI ' + box(a.chauffeur === 'NON') + ' NON ' + box(a.chauffeur === 'CAISSE') + ' CAISSE À QUAI<br>Remise des docs au chauffeur : ' + ouinon(a.docs) + '</td>'
+            + '<td colspan="2" style="padding:0;vertical-align:top"><table>' + emb + '</table></td></tr>'
+            + '<tr><td>Double contrôle, contrôleur : ' + val(a.dcNom) + ' T° : ' + val(a.dcT) + '<br><i style="font-size:9px">Second contrôle T° sur 10 % des départs</i></td><td colspan="4" style="vertical-align:top">COMMENTAIRES : ' + val(a.comment) + '</td></tr>'
+            + '<tr><td style="height:70px;vertical-align:top">Nom et signature de l\'agent d\'expédition :<br>' + val(v.agent || '') + (a.sigAgent ? '<img class="s" src="' + a.sigAgent + '">' : '') + '</td>'
+            + '<td colspan="2" style="vertical-align:top">Nom et signature du chauffeur :<br>' + val(a.nomChauffeur) + (a.sigChauffeur ? '<img class="s" src="' + a.sigChauffeur + '">' : '') + '</td>'
+            + '<td colspan="2" style="vertical-align:top">Dérogation si température groupe ou paroi hors seuils, infos + nom et prénom du donneur d\'ordre :<br>' + val(a.derog) + '</td></tr></table></div>';
+    }
+    function ouvrirSynthese(v) {
+        $('#chgModalC').innerHTML = '<div class="barre"><h2 style="margin:0">Synthèse, tournée ' + esc(nomT(v)) + '</h2><span style="flex:1"></span>'
+            + '<button type="button" class="btn p" id="chgPrint">🖨️ Imprimer</button><button type="button" class="btn s" id="chgFermer">Fermer</button></div>'
+            + '<p class="note">Valeurs en bleu = préremplies par l\'appli. Champs vides = à compléter (tablette, ou à la main si imprimée avant).</p>'
+            + '<div class="a4-wrap">' + syntheseHtml(v) + '</div>';
+        modal(true);
+        $('#chgFermer').onclick = () => modal(false);
+        $('#chgPrint').onclick = () => imprimer(v);
+    }
+    function imprimer(v) {
+        const zone = document.getElementById('chgImpression');
+        zone.innerHTML = syntheseHtml(v);
+        document.documentElement.classList.add('chg-imp');
+        const fin = () => { document.documentElement.classList.remove('chg-imp'); zone.innerHTML = ''; window.removeEventListener('afterprint', fin); };
+        window.addEventListener('afterprint', fin);
+        setTimeout(() => { window.print(); setTimeout(fin, 1500); }, 60);
+    }
+
+    // ---------- TABLETTE AGENT ----------
+    function agents() { return (typeof EQUIPE_EXPEDITION !== 'undefined' && EQUIPE_EXPEDITION.length) ? EQUIPE_EXPEDITION : []; }
+    function rendreTablette() {
+        $('#chgQui').innerHTML = T.agent ? '<b>' + esc(T.agent) + '</b> <button type="button" class="btn s" id="chgDeco" style="min-height:44px">Changer d\'agent</button>' : '';
+        if ($('#chgDeco')) $('#chgDeco').onclick = () => { enregistrerBrouillon(); T = { agent: null, voyage: null }; try { localStorage.removeItem(CLE_AGENT); } catch (e) {} rendreTablette(); };
+        if (!T.agent) return renderLogin();
+        if (T.voyage && S.voyages[T.voyage]) return renderForm();
+        T.voyage = null;
+        renderListe();
+    }
+    function renderLogin() {
+        $('#chgTBody').innerHTML = '<div class="form-group" style="background:var(--card);border:2px solid var(--line);border-radius:12px;padding:18px 16px">'
+            + '<label class="field-label">Agent d\'expédition <span class="required">*</span></label>'
+            + '<div class="btn-select-group">' + agents().map(a => '<button type="button" class="btn-select-item" data-ag="' + esc(a) + '">' + esc(a) + '</button>').join('') + '</div>'
+            + '<p class="note" style="margin-top:10px">L\'agent reste choisi sur cette tablette jusqu\'à « Changer d\'agent ».</p></div>';
+        $('#chgTBody').querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { T.agent = b.dataset.ag; try { localStorage.setItem(CLE_AGENT, T.agent); } catch (e) {} rendreTablette(); });
+    }
+    function tuile(v, mode) {
+        const s = v.saisie, n = nbSup(v);
+        const info = '<b class="n">Tournée ' + esc(nomT(v)) + '</b><span>' + esc(transp(v)) + ' · prévu ' + heure(v) + ' · ' + v.plan.lignes.length + ' mag.</span>'
+            + '<span>' + garesChips(v) + (s.quai ? ' Quai ' + esc(s.quai) + ' · ' : ' ') + (n !== '' ? esc(n) + ' supports' : '') + '</span>';
+        if (mode === 'moi') return '<button type="button" class="tuile moi" data-ouvre="' + v.voyage + '">' + info + '<span class="st st-chg">Reprendre ▶</span></button>';
+        if (mode === 'dispo') return '<button type="button" class="tuile" data-prend="' + v.voyage + '">' + info + '<span class="st st-dispo">Prendre ce voyage</span></button>';
+        const raison = v.nonCharge ? 'Non chargé : ' + esc(v.nonCharge.raison || '') : v.agent ? 'Pris par ' + esc(v.agent) : !s.arrivee ? 'En attente arrivée chauffeur' : 'Nb de supports à saisir au bureau';
+        return '<div class="tuile off">' + info + '<span class="st st-plan">' + raison + '</span></div>';
+    }
+    function renderListe() {
+        const vs = S.ordre.map(k => S.voyages[k]).filter(v => !v.valideLe);
+        const moi = vs.filter(v => v.agent === T.agent), dispo = vs.filter(v => statut(v) === 'dispo'), autres = vs.filter(v => !moi.includes(v) && !dispo.includes(v));
+        const partis = S.ordre.map(k => S.voyages[k]).filter(v => v.valideLe && v.agent === T.agent);
+        const B = $('#chgTBody');
+        B.innerHTML = !S.ordre.length ? '<p class="alerte a">Aucun plan reçu pour l\'instant.</p>' :
+            (moi.length ? '<h2>Mes chargements en cours</h2><div class="tuiles">' + moi.map(v => tuile(v, 'moi')).join('') + '</div><br>' : '')
+            + '<h2>Disponibles (' + dispo.length + ')</h2>' + (dispo.length ? '<div class="tuiles">' + dispo.map(v => tuile(v, 'dispo')).join('') + '</div>' : '<p class="note">Aucun. Le bureau saisit l\'heure d\'arrivée du chauffeur, le nb de supports vient du plan des gares.</p>')
+            + '<br><h2>Pas encore disponibles (' + autres.length + ')</h2><div class="tuiles">' + autres.slice(0, 60).map(v => tuile(v, 'off')).join('') + '</div>'
+            + (partis.length ? '<br><h2>Mes voyages validés</h2><div class="tuiles">' + partis.map(v => '<button type="button" class="tuile" data-voir="' + v.voyage + '"><b class="n">Tournée ' + esc(nomT(v)) + '</b><span class="st st-parti">Parti ' + esc((v.agentData || {}).depart || '') + '</span><span>Revoir / réimprimer la synthèse</span></button>').join('') + '</div>' : '');
+        B.querySelectorAll('[data-prend]').forEach(b => b.onclick = () => {
+            const k = b.dataset.prend;
+            maj(k, 'prendre', { agent: T.agent }, nv => { T.voyage = nv.voyage; brouillon = JSON.parse(JSON.stringify(nv.agentData || {})); rendreTablette(); window.scrollTo(0, 0); });
+        });
+        B.querySelectorAll('[data-ouvre]').forEach(b => b.onclick = () => { T.voyage = b.dataset.ouvre; brouillon = JSON.parse(JSON.stringify(S.voyages[T.voyage].agentData || {})); rendreTablette(); window.scrollTo(0, 0); });
+        B.querySelectorAll('[data-voir]').forEach(b => b.onclick = () => ouvrirSynthese(S.voyages[b.dataset.voir]));
+    }
+    // Synthèse en cours : enregistrée 1 s après la dernière action (et en quittant l'écran)
+    function brouillonModifie() { clearTimeout(minuteurBrouillon); minuteurBrouillon = setTimeout(enregistrerBrouillon, 1000); }
+    function enregistrerBrouillon() {
+        clearTimeout(minuteurBrouillon); minuteurBrouillon = null;
+        if (!T.voyage || !brouillon) return;
+        const v = S.voyages[T.voyage];
+        if (!v || v.valideLe || v.agent !== T.agent) return;
+        if (JSON.stringify(brouillon) === JSON.stringify(v.agentData || {})) return;
+        const data = JSON.parse(JSON.stringify(brouillon));
+        maj(v.voyage, 'agent', { agent: T.agent, data: data }, nv => { S.voyages[nv.voyage] = nv; });
+    }
+    function stepper(key, x) { return '<div class="stepper"><button type="button" data-st="' + key + '" data-d="-1">−</button><input data-sti="' + key + '" type="number" min="0" inputmode="numeric" value="' + esc(x ?? '') + '"><button type="button" data-st="' + key + '" data-d="1">+</button></div>'; }
+    function renderForm() {
+        const v = S.voyages[T.voyage], s = v.saisie;
+        if (!brouillon) brouillon = JSON.parse(JSON.stringify(v.agentData || {}));
+        const a = brouillon; a.emb = a.emb || {}; a.mag = a.mag || {};
+        const c = calc(v), L = labels(v);
+        const tg = a.tGroupe === '' || a.tGroupe == null ? null : +a.tGroupe, tp = a.tParoi === '' || a.tParoi == null ? null : +a.tParoi;
+        const horsSeuil = (tg !== null && tg >= -18) || (tp !== null && tp >= -10);
+        const H = [['quai', 'Mise à quai'], ['fin', 'Fin chargement'], ['depart', 'Départ']];
+        const pasAMoi = v.agent !== T.agent;
+        $('#chgTBody').innerHTML = (pasAMoi ? '<div class="alerte r">Ce voyage a été retiré ou pris par ' + esc(v.agent || 'personne') + ' : ta saisie n\'est plus enregistrée.</div>' : '')
+            + '<div class="barre"><button type="button" class="btn s" id="chgFRetour">◀ Mes voyages</button><span style="flex:1"></span>'
+            + '<button type="button" class="btn s" id="chgFApercu">📄 Aperçu synthèse</button><button type="button" class="btn s" id="chgFRendre">Rendre le voyage</button></div>'
+            + '<div class="etape"><div class="etape-t"><span class="etape-n">1</span>En-tête <small>prérempli par le plan, le plan des gares et le bureau</small></div>'
+            + '<div class="champs c4">'
+            + '<div class="champ"><label>Tournée / voyage</label><input disabled value="' + esc(nomT(v)) + ' / ' + v.voyage + '"></div>'
+            + '<div class="champ"><label>Transporteur</label><input disabled value="' + esc(v.plan.transporteur) + '"></div>'
+            + '<div class="champ"><label>Prévu</label><input disabled value="' + heure(v) + '"></div>'
+            + '<div class="champ"><label>Arrivée chauffeur</label><input disabled value="' + esc(s.arrivee || '') + (c.retardCamion ? ' (retard)' : '') + '"></div>'
+            + '<div class="champ"><label>Gares <span class="src g">plan des gares</span></label><input disabled value="' + esc(garesTxt(v) || '—') + '"></div>'
+            + [['quai', 'N° quai'], ['tArrivee', 'T° arrivée (°C)'], ['plomb', 'Plomb'], ['nbSup', 'Nb supports prévu'], ['affrete', 'Transporteur affrété']]
+                .map(([k, l]) => '<div class="champ"><label>' + l + '</label><input data-sk="' + k + '" value="' + esc(k === 'nbSup' ? nbSup(v) : (s[k] || '')) + '"' + (k === 'nbSup' || k === 'tArrivee' ? ' inputmode="decimal"' : '') + '></div>').join('')
+            + '<div class="champ"><label>FRC (MM/AA)</label><input data-sk="frc" class="frc" inputmode="numeric" placeholder="12/26" value="' + esc(s.frc || '') + '"></div>'
+            + '<div class="champ"><label>Contrôle 10 %</label><input disabled value="' + (v.controle10 ? 'OUI, double contrôle T° requis' : 'non') + '"></div>'
+            + '</div>' + (frcExpire(s.frc) ? '<div class="alerte r">⛔ FRC expiré (' + esc(s.frc) + ') : prévenir le chef d\'équipe avant de charger.</div>' : '') + '</div>'
+
+            + '<div class="etape"><div class="etape-t"><span class="etape-n">2</span>Ordre de chargement <small>' + v.plan.lignes.length + ' magasins · ' + (+v.plan.eut || 0).toFixed(1) + ' EUT au plan</small></div>'
+            + '<div class="legende">' + ['dédié', 'groupage1', 'groupage2', 'groupage3'].map(labHtml).join('') + '<span class="note">Trié par heure de livraison client (1re en haut).</span></div>'
+            + '<div class="tab" style="max-height:420px"><table class="mag"><tr><th>#</th><th></th><th>Code</th><th>Magasin</th><th>Livr.</th><th>Gares</th><th>Sup/tournée</th><th>À charger</th><th>Reste (RAL/RAQ)</th><th>CHEP</th><th>½ CHEP</th><th>Autres</th></tr>'
+            + v.plan.lignes.map((l, i) => { const m = a.mag[i] || {}, mb = v.mag[i] || {}, rs = restesMag(v, l.code), q = rs.filter(r => r.type === 'RAQ').length, nL = rs.length - q;
+                return '<tr><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td class="mono">' + esc(mb.gares ?? garesTxt(v)) + '</td><td>' + esc(mb.supT || '') + '</td><td><b>' + esc(mb.charger || '') + '</b></td>'
+                    + '<td><button type="button" class="btn ' + (rs.length ? 'd' : 's') + '" data-reste="' + esc(l.code) + '" style="min-height:44px;padding:0 10px;font-size:14px">' + (rs.length ? [q ? q + ' RAQ' : '', nL ? nL + ' RAL' : ''].filter(Boolean).join(' · ') + ' ✎' : '＋') + '</button></td>'
+                    + ['chep', 'demi', 'autres'].map(k => '<td><input data-mg="' + i + '" data-mgk="' + k + '" type="number" min="0" inputmode="numeric" value="' + esc(m[k] ?? '') + '"></td>').join('') + '</tr>'; }).join('')
+            + '</table></div><div style="margin-top:10px">' + ((v.restes || []).length ? listeRestesHtml(v, false) : '') + '</div></div>'
+
+            + '<div class="etape"><div class="etape-t"><span class="etape-n">3</span>Horaires <small>un appui = heure actuelle ; appui long pour corriger</small></div>'
+            + '<div class="horo"><button type="button" disabled class="' + (s.arrivee ? 'fait' : '') + '">Arrivée<b>' + esc(s.arrivee || '--:--') + '</b><span class="note">saisie bureau</span></button>'
+            + H.map(([k, l], i) => { const prev = i === 0 ? true : !!a[H[i - 1][0]]; return '<button type="button" data-h="' + k + '" class="' + (a[k] ? 'fait' : '') + '"' + (prev || a[k] ? '' : ' disabled') + '>' + l + '<b>' + esc(a[k] || '--:--') + '</b>' + (a[k] ? '<span class="note">✓</span>' : '') + '</button>'; }).join('') + '</div>'
+            + (c.retardChgt ? '<div class="alerte r">Chargement en retard (fin &gt; prévu + 1 h 30)</div>' : '') + '</div>'
+
+            + '<div class="etape"><div class="etape-t"><span class="etape-n">4</span>Température et contrôles</div>'
+            + '<div class="champs c4">'
+            + '<div class="champ"><label>T° groupe au chargement (°C)</label><input class="t-num" data-ak="tGroupe" inputmode="decimal" value="' + esc(a.tGroupe ?? '') + '"></div>'
+            + '<div class="champ"><label>T° paroi (°C)</label><input class="t-num" data-ak="tParoi" inputmode="decimal" value="' + esc(a.tParoi ?? '') + '"></div>'
+            + (v.controle10 ? '<div class="champ"><label>Double contrôle, contrôleur</label><input data-ak="dcNom" value="' + esc(a.dcNom || '') + '"></div><div class="champ"><label>Double contrôle, T°</label><input data-ak="dcT" inputmode="decimal" value="' + esc(a.dcT || '') + '"></div>' : '')
+            + '</div>'
+            + (tg !== null && tg >= -18 ? '<div class="alerte r">Groupe ≥ −18 °C : régler le groupe froid.</div>' : '')
+            + (tp !== null && tp >= -10 ? '<div class="alerte r">Paroi ≥ −10 °C : fermer les portes et régler le groupe froid.</div>' : '')
+            + (tg !== null && tp !== null && !horsSeuil ? '<div class="alerte v">Températures conformes.</div>' : '')
+            + (horsSeuil ? '<div class="champ" style="margin-top:10px"><label>Dérogation obligatoire : infos + nom et prénom du donneur d\'ordre</label><input data-ak="derog" value="' + esc(a.derog || '') + '"></div>' : '')
+            + '<div class="champs" style="margin-top:12px">'
+            + '<div><div class="champ"><label>Propreté semi</label></div>' + choix('proprete', [['OUI', 'OUI'], ['NON', 'NON']], a.proprete) + '</div>'
+            + '<div><div class="champ"><label>Présence de nuisibles</label></div>' + choix('nuisibles', [['NON', 'NON'], ['OUI', 'OUI']], a.nuisibles) + '</div>'
+            + '<div><div class="champ"><label>Présence chauffeur</label></div>' + choix('chauffeur', [['OUI', 'OUI'], ['NON', 'NON'], ['CAISSE', 'Caisse à quai']], a.chauffeur) + '</div>'
+            + '<div><div class="champ"><label>Remise des docs au chauffeur</label></div>' + choix('docs', [['OUI', 'OUI'], ['NON', 'NON']], a.docs) + '</div>'
+            + '<div><div class="champ"><label>Palette manquante (PAL MQ)</label></div>' + choix('palmq', [['NON', 'NON'], ['OUI', 'OUI']], a.palmq) + '</div>'
+            + '</div></div>'
+
+            + '<div class="etape"><div class="etape-t"><span class="etape-n">5</span>Supports chargés par emballage <small>total ' + c.totSup + ' / prévu ' + esc(nbSup(v) || '?') + '</small></div>'
+            + '<div class="emb">' + EMB.map(e => '<div><span>' + e[0] + ' · ' + e[1] + '</span>' + stepper('emb.' + e[0], a.emb[e[0]]) + '</div>').join('') + '</div>'
+            + (c.reste !== null ? '<div class="alerte ' + (c.reste === 0 ? 'v' : 'a') + '">Reste à charger : ' + c.reste + ' support(s)</div>' : '') + '</div>'
+
+            + '<div class="etape"><div class="etape-t"><span class="etape-n">6</span>Commentaires et signatures</div>'
+            + '<div class="champ"><label>Commentaires</label><textarea data-ak="comment" rows="2">' + esc(a.comment || '') + '</textarea></div>'
+            + '<div class="champ" style="margin:10px 0"><label>Nom du chauffeur</label><input data-ak="nomChauffeur" value="' + esc(a.nomChauffeur || '') + '"></div>'
+            + '<div class="sigs"><div><div class="champ"><label>Signature agent : ' + esc(T.agent) + '</label></div><canvas class="sig" data-sig="sigAgent"></canvas><button type="button" class="btn s" data-sigc="sigAgent" style="margin-top:6px">Effacer</button></div>'
+            + '<div><div class="champ"><label>Signature chauffeur</label></div><canvas class="sig" data-sig="sigChauffeur"></canvas><button type="button" class="btn s" data-sigc="sigChauffeur" style="margin-top:6px">Effacer</button></div></div></div>'
+            + '<div id="chgFManque"></div>'
+            + '<div class="barre"><button type="button" class="btn s xl" id="chgFBrouillon">💾 Enregistrer et quitter</button><button type="button" class="btn p xl" id="chgFValider" style="flex:1">✅ Valider le départ et imprimer l\'exemplaire chauffeur</button></div>';
+
+        const B = $('#chgTBody');
+        brancherFRC(B);
+        const changer = re => { brouillonModifie(); if (re) renderFormGarderScroll(); };
+        B.querySelectorAll('[data-sk]').forEach(i => i.onchange = () => {
+            if (i.dataset.sk === 'frc' && i.value && !frcValide(i.value)) { err('FRC au format MM/AA, ex. 12/26'); return; }
+            maj(v.voyage, 'saisie', { champs: { [i.dataset.sk]: i.value } }, () => { ok('Enregistré'); renderFormGarderScroll(); });
+        });
+        B.querySelectorAll('[data-ak]').forEach(i => i.onchange = () => { a[i.dataset.ak] = i.value; changer(['tGroupe', 'tParoi'].includes(i.dataset.ak)); });
+        B.querySelectorAll('[data-mg]').forEach(i => i.onchange = () => { (a.mag[i.dataset.mg] = a.mag[i.dataset.mg] || {})[i.dataset.mgk] = i.value; changer(false); });
+        B.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { a[b.dataset.ch] = b.dataset.val; changer(true); });
+        B.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const k = b.dataset.st.split('.')[1]; a.emb[k] = Math.max(0, (+a.emb[k] || 0) + (+b.dataset.d)); changer(true); });
+        B.querySelectorAll('[data-sti]').forEach(i => i.onchange = () => { a.emb[i.dataset.sti.split('.')[1]] = Math.max(0, +i.value || 0); changer(true); });
+        B.querySelectorAll('[data-h]').forEach(b => {
+            let t;
+            b.onpointerdown = () => { t = setTimeout(() => { t = null; corrigerHeure(b.dataset.h); }, 650); };
+            b.onpointerup = () => { if (t) { clearTimeout(t); a[b.dataset.h] = maintenant(); changer(true); ok('Horodaté'); } };
+            b.onpointerleave = () => { if (t) clearTimeout(t); };
+        });
+        B.querySelectorAll('[data-reste]').forEach(b => b.onclick = () => { if (restesMag(v, b.dataset.reste).length) choisirReste(v, b.dataset.reste); else ouvrirReste(v, b.dataset.reste, null); });
+        B.querySelectorAll('canvas[data-sig]').forEach(cv => initSig(cv, a));
+        B.querySelectorAll('[data-sigc]').forEach(b => b.onclick = () => { delete a[b.dataset.sigc]; changer(true); });
+        $('#chgFRetour').onclick = $('#chgFBrouillon').onclick = () => { enregistrerBrouillon(); T.voyage = null; brouillon = null; rendreTablette(); window.scrollTo(0, 0); };
+        $('#chgFApercu').onclick = () => ouvrirSynthese(v);
+        $('#chgFRendre').onclick = () => chgConfirmer('Rendre ce voyage ? Un autre agent pourra le prendre (ta saisie est gardée).', () => {
+            enregistrerBrouillon(); maj(v.voyage, 'rendre', null, () => { T.voyage = null; brouillon = null; rendreTablette(); });
+        });
+        $('#chgFValider').onclick = () => {
+            const m = []; if (s.frc && !frcValide(s.frc)) m.push('FRC au format MM/AA'); if (!a.quai) m.push('heure de mise à quai'); if (!a.fin) m.push('fin de chargement'); if (!a.depart) m.push('départ');
+            if (a.tGroupe == null || a.tGroupe === '') m.push('T° groupe'); if (a.tParoi == null || a.tParoi === '') m.push('T° paroi');
+            if (horsSeuil && !a.derog) m.push('dérogation'); if (v.controle10 && (!a.dcNom || !a.dcT)) m.push('double contrôle');
+            ['proprete', 'nuisibles', 'chauffeur', 'docs'].forEach(k => { if (!a[k]) m.push({ proprete: 'propreté', nuisibles: 'nuisibles', chauffeur: 'présence chauffeur', docs: 'remise docs' }[k]); });
+            if (!c.totSup) m.push('supports par emballage'); if (!a.sigAgent) m.push('signature agent'); if (!a.sigChauffeur) m.push('signature chauffeur');
+            if (m.length) { $('#chgFManque').innerHTML = '<div class="alerte r">Manque : ' + esc(m.join(', ')) + '</div>'; $('#chgFManque').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+            clearTimeout(minuteurBrouillon);
+            const fige = { gares: garesDe(v).slice(), portes: portesDe(v).slice() };
+            const champsNb = (s.nbSup === undefined || s.nbSup === '') && supGares(v) ? { champs: { nbSup: String(supGares(v)) } } : null;
+            const valider = () => maj(v.voyage, 'valider', { agent: T.agent, data: JSON.parse(JSON.stringify(a)), fige: fige }, nv => {
+                T.voyage = null; brouillon = null; rendreTablette(); window.scrollTo(0, 0); apresDepart(nv);
+            });
+            if (champsNb) maj(v.voyage, 'saisie', champsNb, valider); else valider();
+        };
+    }
+    // Départ validé : impression de l'exemplaire chauffeur, tournée « partie » au plan des gares, libération proposée
+    function apresDepart(v) {
+        imprimer(v);
+        const t = v.tournee, gs = garesDe(v);
+        const jour = gaDateIso(new Date());
+        const marquerPartie = () => { if (t) google.script.run.withFailureHandler(() => {}).marquerTourneesParties(jour, [t], true); };
+        if (!t || !(gs.length || portesDe(v).length)) { marquerPartie(); return; }
+        $('#chgModalC').innerHTML = '<h2>Départ validé, tournée ' + esc(nomT(v)) + '</h2>'
+            + '<p>La synthèse est envoyée à l\'imprimante (exemplaire chauffeur) et reste consultable dans « Mes voyages validés ».</p>'
+            + '<div class="lien-gares">Plan des gares : tournée notée <b>🚚 Partie</b>. Emplacements occupés : ' + garesChips(v) + '</div>'
+            + '<div class="barre" style="margin-top:12px"><button type="button" class="btn p xl" id="chgAdLib">Libérer ses gares</button><button type="button" class="btn s xl" id="chgAdGarde">Garder les gares occupées</button></div>';
+        modal(true);
+        $('#chgAdLib').onclick = () => {
+            modal(false);
+            google.script.run.withSuccessHandler(r => { if (r && r.success) ok('Gares libérées'); else err((r && r.error) || 'Libération impossible.'); chgCharger(true); })
+                .withFailureHandler(e => err('Libération impossible : ' + e.message)).libererTournee(jour, t);
+        };
+        $('#chgAdGarde').onclick = () => { modal(false); marquerPartie(); };
+    }
+    function renderFormGarderScroll() { const y = window.scrollY; renderForm(); window.scrollTo(0, y); }
+    function corrigerHeure(k) {
+        const a = brouillon;
+        $('#chgModalC').innerHTML = '<h2>Corriger l\'heure</h2><div class="champ"><input type="time" id="chgMH" value="' + esc(a[k] || maintenant()) + '" style="font-size:24px"></div>'
+            + '<div class="barre" style="margin-top:12px"><button type="button" class="btn p" id="chgMOk">OK</button><button type="button" class="btn s" id="chgMEff">Effacer</button><button type="button" class="btn s" id="chgMAn">Annuler</button></div>';
+        modal(true);
+        $('#chgMOk').onclick = () => { a[k] = $('#chgMH').value; modal(false); brouillonModifie(); renderFormGarderScroll(); };
+        $('#chgMEff').onclick = () => { delete a[k]; modal(false); brouillonModifie(); renderFormGarderScroll(); };
+        $('#chgMAn').onclick = () => modal(false);
+    }
+    function initSig(cv, a) {
+        const k = cv.dataset.sig, r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+        cv.width = r.width * dpr; cv.height = r.height * dpr; const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+        ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.strokeStyle = '#1a1a1a';
+        if (a[k]) { const im = new Image(); im.onload = () => ctx.drawImage(im, 0, 0, r.width, r.height); im.src = a[k]; }
+        let on = false; const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+        cv.onpointerdown = e => { on = true; cv.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...pos(e)); };
+        cv.onpointermove = e => { if (!on) return; ctx.lineTo(...pos(e)); ctx.stroke(); };
+        cv.onpointerup = () => { if (!on) return; on = false; a[k] = cv.toDataURL('image/png'); brouillonModifie(); };
+    }
+
+    // ---------- BILAN RAL / RAQ ----------
+    function renderBilan() {
+        const corps = $('#chgBilan');
+        $('#chgBilanEtat').textContent = S.bilanEnvoye ? 'Dernier envoi : ' + new Date(S.bilanEnvoye).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Pas encore envoyé pour cette journée.';
+        if (!S.ordre.length) { corps.innerHTML = '<p class="alerte a">Aucun plan reçu pour l\'instant.</p>'; return; }
+        const L = [];
+        S.ordre.forEach(k => { const v = S.voyages[k]; (v.restes || []).forEach(r => L.push({ v, r })); });
+        const nc = S.ordre.map(k => S.voyages[k]).filter(v => v.nonCharge);
+        const x = on => on ? 'X' : '';
+        const sect = (titre, def, rows) => '<div class="carte"><h2>➜ ' + titre + ' : ' + rows.length + '</h2><p class="note" style="margin-top:-6px">' + def + '</p>'
+            + '<div class="tab"><table class="mini"><tr><th>N° tournée</th><th>N° voyage</th><th>N° magasin</th><th>N° support</th><th>Pal. Europe dans le camion</th><th>Pas assez de ½ pal. dans la cde</th><th>Autre (précisez)</th><th>N° Carla</th><th>Pal. reprogrammées</th><th></th></tr>'
+            + (rows.length ? rows.map(({ v, r }) => '<tr><td>' + esc(nomT(v)) + '</td><td>' + esc(v.voyage) + '</td><td>' + esc(r.code) + '</td><td class="mono">' + esc(r.support) + '</td><td style="text-align:center">' + x(r.motif === 'EUROPE') + '</td><td style="text-align:center">' + x(r.motif === 'DEMI') + '</td><td>' + esc(r.motif === 'AUTRE' ? r.precision : '') + '</td>'
+                + '<td><input data-bcarla="' + esc(r.id) + '" data-bv="' + v.voyage + '" value="' + esc(r.carla) + '" placeholder="à compléter" style="width:110px"></td><td>' + esc(r.reprog) + '</td><td><button type="button" class="btn s" style="min-height:30px;padding:0 8px" data-bedit="' + esc(r.id) + '" data-bv="' + v.voyage + '">✎</button></td></tr>').join('')
+                : '<tr><td colspan="10" class="note">Aucun.</td></tr>') + '</table></div></div>';
+        corps.innerHTML = '<p><b>Bilan de la journée du : ' + dateFr(S.journee) + '</b></p>'
+            + sect('Reste à Livrer (RAL)', 'Support non chargé et non facturé', L.filter(o => o.r.type === 'RAL'))
+            + sect('Reste à Quai (RAQ)', 'Support non chargé et facturé (flashé ou post-chargement)', L.filter(o => o.r.type === 'RAQ'))
+            + '<div class="carte"><h2>➜ Camions non chargés : ' + nc.length + '</h2><p class="note" style="margin-top:-6px">Se déclare dans le panneau du voyage (onglet Voyages du jour).</p>'
+            + '<div class="tab"><table class="mini"><tr><th>N° tournée</th><th>N° voyage</th><th>Raison</th></tr>' + (nc.length ? nc.map(v => '<tr><td>' + esc(nomT(v)) + '</td><td>' + esc(v.voyage) + '</td><td>' + esc(v.nonCharge.raison) + '</td></tr>').join('') : '<tr><td colspan="3" class="note">Aucun.</td></tr>') + '</table></div></div>';
+        corps.querySelectorAll('[data-bcarla]').forEach(i => i.onchange = () => maj(i.dataset.bv, 'carla', { id: i.dataset.bcarla, carla: i.value }, () => ok('N° Carla enregistré')));
+        corps.querySelectorAll('[data-bedit]').forEach(b => b.onclick = () => { const v = S.voyages[b.dataset.bv]; const r = v.restes.find(y => y.id === b.dataset.bedit); ouvrirReste(v, r.code, r.id); });
+    }
+    function declarerResteBureau() {
+        if (!S.ordre.length) { err('Aucun plan reçu.'); return; }
+        $('#chgModalC').innerHTML = '<h2>Déclarer un reste depuis le bureau</h2><div class="champs">'
+            + '<div class="champ"><label>Voyage</label><select id="chgBaV">' + S.ordre.map(k => '<option value="' + k + '">Tournée ' + esc(nomT(S.voyages[k])) + ' · ' + k + '</option>').join('') + '</select></div>'
+            + '<div class="champ"><label>Magasin</label><select id="chgBaM"></select></div></div>'
+            + '<div class="barre" style="margin-top:12px"><button type="button" class="btn p" id="chgBaOk">Continuer</button><button type="button" class="btn s" id="chgBaAn">Annuler</button></div>';
+        modal(true);
+        const remplir = () => { const v = S.voyages[$('#chgBaV').value]; $('#chgBaM').innerHTML = v.plan.lignes.map(l => '<option value="' + esc(l.code) + '">' + esc(l.code) + ' · ' + esc(l.nom) + '</option>').join(''); };
+        $('#chgBaV').onchange = remplir; remplir();
+        $('#chgBaOk').onclick = () => ouvrirReste(S.voyages[$('#chgBaV').value], $('#chgBaM').value, null);
+        $('#chgBaAn').onclick = () => modal(false);
+    }
+    function envoyerBilan() {
+        if (!S.journee) { err('Aucun plan reçu.'); return; }
+        chgConfirmer('Envoyer le bilan RAL / RAQ du ' + dateFr(S.journee) + ' à la liste « chargement » ?', () => {
+            showLoading();
+            google.script.run
+                .withSuccessHandler(r => { hideLoading(); if (r && r.success) { ok('Bilan envoyé : ' + r.ral + ' RAL, ' + r.raq + ' RAQ'); chgCharger(true); } else err((r && r.error) || 'Envoi impossible.'); })
+                .withFailureHandler(e => { hideLoading(); err('Envoi impossible : ' + e.message); })
+                .chgEnvoyerBilan(S.journee);
+        });
+    }
+
+    // ---------- SUIVI EXCEL (aperçu de ce que lit la macro ImporterMutualConnect) ----------
+    const COLS = [['B', 'Transporteur'], ['C', 'N° Tournée'], ['D', 'N° voyage'], ['E', 'Mise à quai prévue'], ['F', 'Nb sup prévu'], ['G', 'Reste à charger'], ['H', 'H. arrivée'], ['J', 'Retard'], ['K', 'H. mise à quai'], ['L', 'H. fin chgt'], ['M', 'H. départ'], ['N', 'T° arrivée'], ['O', 'T° chgt'], ['Q', 'Chgt à l\'heure'], ['R', 'N° FRC'], ['S', 'PAL SNCF'], ['T', 'PAL CHEP'], ['U', 'PAL LPR'], ['V', 'PAL PERDUE'], ['W', '½ CHEP'], ['X', 'PAL ISO'], ['Y', 'ROLL'], ['Z', 'PAL CASSÉE'], ['AA', 'TOTAL SUP'], ['AB', 'PAL MQ'], ['AC', 'Caisse à quai'], ['AD', 'Présence chauffeur'], ['AE', 'Commentaires'], ['AF', 'Agent'], ['AG', 'Nuisible'], ['AH', 'Propreté'], ['AI', 'Double T°']];
+    function ligneExcel(v) {
+        const s = v.saisie, a = v.agentData || {}, c = calc(v), e = a.emb || {}, tr = transp(v);
+        return { B: tr, C: v.tournee, D: v.voyage, E: heure(v), F: nbSup(v), G: c.reste ?? '', H: s.arrivee || '', J: c.retardCamion === null ? '' : (c.retardCamion ? tr : 'OK'), K: a.quai || '', L: a.fin || '', M: a.depart || '',
+            N: s.tArrivee ?? '', O: a.tGroupe ?? '', Q: c.retardChgt === null ? '' : (c.retardChgt ? tr : 'OK'), R: s.frc || '', S: e['055'] || '', T: e['052'] || '', U: e['243'] || '', V: e['058'] || '', W: e['026'] || '', X: e['1450'] || '', Y: e['340'] || '', Z: e['888'] || '',
+            AA: c.totSup || '', AB: a.palmq || '', AC: a.chauffeur === 'CAISSE' ? 1 : '', AD: a.chauffeur ? (a.chauffeur === 'OUI' ? 'oui' : 'non') : '', AE: a.comment || '', AF: v.agent || '', AG: a.nuisibles || '', AH: a.proprete || '', AI: v.controle10 ? 'OUI' : 'NON' };
+    }
+    function renderExcel() {
+        const vs = S.ordre.map(k => S.voyages[k]).filter(v => !v.absent);
+        const j = S.journee ? new Date(S.journee + 'T12:00:00') : null;
+        $('#chgXlOnglet').innerHTML = j ? '<div class="rapport" style="background:var(--blue-bg);color:var(--blue)">Onglet cible : <b>' + ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'][j.getDay()] + '</b>, journée du ' + dateFr(S.journee) + ' (cellule K12). Tout le plan va dans cet onglet, tournées de nuit comprises.</div>' : '';
+        const rows = vs.map(ligneExcel);
+        $('#chgTXl').innerHTML = '<tr>' + COLS.map(([c, l]) => '<th>' + c + '<br>' + l + '</th>').join('') + '</tr>'
+            + (rows.length ? rows.map(r => '<tr>' + COLS.map(([c]) => '<td>' + esc(r[c]) + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + COLS.length + '" class="note">Aucun voyage.</td></tr>');
+        const k = TRANSP.map(t => { const rs = rows.filter(r => r.B === t); return [t, rs.length, rs.filter(r => r.J === t).length, rs.filter(r => r.Q === t).length]; });
+        const U = k.reduce((s, x) => s + x[1], 0), V = k.reduce((s, x) => s + x[2], 0), X = k.reduce((s, x) => s + x[3], 0);
+        const pct = (n, d) => d ? Math.round((d - n) / d * 100) + ' %' : '';
+        $('#chgTKpi').innerHTML = '<tr><th>Transporteur</th><th>Nb camions</th><th>Cas retard</th><th>Ponctualité</th><th>Chgt en retard</th><th>Chgt à l\'heure</th></tr>'
+            + k.map(([t, u, v, x]) => '<tr><td>' + t + '</td><td>' + u + '</td><td>' + v + '</td><td>' + pct(v, u) + '</td><td>' + x + '</td><td>' + pct(x, u) + '</td></tr>').join('')
+            + '<tr style="font-weight:800"><td>TOTAL SITE</td><td>' + U + '</td><td>' + V + '</td><td>' + pct(V, U) + '</td><td>' + X + '</td><td>' + pct(X, U) + '</td></tr>';
+    }
+
+    // ---------- dépôt manuel d'un fichier PLAN MUTUAL (secours) ----------
+    async function deposerFichier(f) {
+        if (!f) return;
+        showLoading();
+        try {
+            await beChargerLib(GA_IMP_LIB);
+            const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+            const nomOnglet = wb.SheetNames.find(n => n.trim().toLowerCase() === 'copie fichier') || wb.SheetNames[0];
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[nomOnglet], { header: 1, raw: true, defval: null });
+            google.script.run
+                .withSuccessHandler(r => { hideLoading(); rapport(r, f.name); vueJour = null; chgCharger(true); })
+                .withFailureHandler(e => { hideLoading(); err('Import impossible : ' + e.message); })
+                .chgImporterFichier(rows, f.name);
+        } catch (e) { hideLoading(); err('Fichier illisible : ' + (e.message || e)); }
+    }
+    function rapport(r, source) {
+        const z = $('#chgRapport');
+        if (!r || !r.success) { z.innerHTML = '<div class="rapport amber">Import impossible : ' + esc((r && r.error) || '?') + '</div>'; return; }
+        z.innerHTML = '<div class="rapport' + ((r.alertes || []).length ? ' amber' : '') + '">' + esc(source) + ' : ' + r.voyages + ' voyages. ' + r.crees + ' créé(s), ' + r.maj + ' mis à jour, ' + r.inchanges + ' inchangé(s), ' + r.retires + ' retiré(s)' + (r.conserves ? ', ' + r.conserves + ' conservé(s)' : '') + '.'
+            + (r.alertes || []).map(a => '<br>⚠️ ' + esc(a)).join('') + '</div>';
+    }
+
+    // ---------- branchements ----------
+    function onglet(id) {
+        document.querySelectorAll('#formChgBureau .sc-onglets button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === id)));
+        document.querySelectorAll('#formChgBureau .sc-pane').forEach(p => p.classList.toggle('on', p.id === 'chgP-' + id));
+    }
+    document.querySelectorAll('#formChgBureau .sc-onglets button').forEach(b => b.onclick = () => onglet(b.dataset.p));
+    $('#chgJour').onchange = () => { vueJour = $('#chgJour').value || null; selV = null; chgCharger(false); };
+    $('#chgFichier').onchange = e => { const f = e.target.files[0]; e.target.value = ''; deposerFichier(f); };
+    $('#chgBilanAjout').onclick = declarerResteBureau;
+    $('#chgBilanMail').onclick = envoyerBilan;
+    $('#chgModal').onclick = e => { if (e.target.id === 'chgModal') modal(false); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) enregistrerBrouillon(); });
+
+    // API pour showForm / synchro
+    window.chgOuvrirBureau = () => { vueJour = null; onglet('voy'); chgCharger(false); };
+    window.chgOuvrirAgent = () => { vueJour = null; T.voyage = null; brouillon = null; rendreTablette(); chgCharger(false); };
+    window.chgRelire = () => chgCharger(true);
+    window.chgOccupe = () => envois > 0 || chargement || !$('#chgModal').hidden || minuteurBrouillon !== null;
+    window.chgQuitter = () => enregistrerBrouillon();
+})();
+
 </script>
 <!-- ===== COQUILLE PWA (fin) ===== -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
