@@ -12,9 +12,13 @@ try {
     firebase.messaging().onBackgroundMessage(p => {
       const d = p.data || {};
       if (p.notification) return; // ancien format : déjà affiché par Firebase
+      // Notification urgente (entretien) : reste affichée jusqu'à l'appui, vibration longue, ouvre l'écran demandé
+      const urgent = d.urgent === '1';
       return self.registration.showNotification(d.title || 'Mutual TEST', {
         body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || undefined,
-        data: { url: self.registration.scope }
+        requireInteraction: urgent, renotify: !!(urgent && d.tag),
+        vibrate: urgent ? [400, 200, 400, 200, 400] : undefined,
+        data: { url: self.registration.scope, ecran: d.ecran || '' }
       });
     });
   }
@@ -28,12 +32,17 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   try { if (self.navigator.clearAppBadge) self.navigator.clearAppBadge(); } catch (err) {}
   const url = self.registration.scope;
+  const ecran = (e.notification.data && e.notification.data.ecran) || '';
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const ouverte = list.find(c => c.url.startsWith(url));
-    return ouverte ? ouverte.focus() : clients.openWindow(url);
+    if (ouverte) {
+      if (ecran) ouverte.postMessage({ mc: 'ouvrir', ecran: ecran }); // l'appli ouvre l'écran (ex. Entretien)
+      return ouverte.focus();
+    }
+    return clients.openWindow(ecran ? url + '#' + ecran : url);
   }));
 });
-const CACHE = 'mutual-test-shell-v4';
+const CACHE = 'mutual-test-shell-v5';
 const SHELL = ['./', 'index.html', 'manifest.json', 'firebase-config.js', 'icon-192.png', 'icon-512.png', 'assets/logo-mutual.png'];
 
 self.addEventListener('install', e => {

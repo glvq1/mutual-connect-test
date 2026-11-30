@@ -7930,7 +7930,7 @@ gaMajBoutonPapier();
 
 // ===== [ENTRETIEN] TÂCHES DES AGENTS D'ENTRETIEN (Supabase : ent_tableau, ent_debuter… ; urgences : Entretien.gs) =====
 // Chaque tâche a un agent « favori », mais chacun peut valider les tâches de l'autre.
-// Horodatage : « Début » puis « Fin ». Urgences = remontées « Chambre » non traitées (la fin les passe en « traitée »).
+// Horodatage : « Début » puis « Fin ». Urgences = remontées « Chambre » et « mouchoirs » non traitées (la fin les passe en « traitée »).
 const ENT_FREQ = { J2: '2 fois par jour', J1: 'Chaque jour', S2: '2 fois par semaine', S1: 'Chaque semaine', W3: 'Toutes les 3 semaines', M1: 'Chaque mois' };
 const ENT_STATUTS = { a_faire: 'À faire', en_cours: 'En cours', retard: 'En retard', fait: 'Fait', fait_retard: 'Fait en retard', non_fait: 'Non fait' };
 const ENT_RANG = { retard: 0, en_cours: 1, a_faire: 2, fait_retard: 3, fait: 3, non_fait: 3 };
@@ -8163,7 +8163,7 @@ function entAction_(action, tache, occ) {
     else run[fn](tache, occ, entAgent);
 }
 
-// Fin d'une urgence : la remontée « Chambre » passe en « traitée » (Apps Script : archive, push « traitée »)
+// Fin d'une urgence : la remontée (Chambre, mouchoirs) passe en « traitée » (Apps Script : archive, push « traitée »)
 function entTraiterUrgence_(id, u) {
     const duree = u && u.debut ? Math.round((Date.now() - new Date(u.debut).getTime()) / 60000) : null;
     const commentaire = 'Traité par ' + entNomAgent_(entAgent) + ' (entretien' + (duree !== null ? ', ' + entDuree_(duree) : '') + ')';
@@ -8173,7 +8173,7 @@ function entTraiterUrgence_(id, u) {
             if (typeof rafraichirRemontees === 'function') rafraichirRemontees();
         })
         .withFailureHandler(err => showError('Tâche terminée, mais la remontée n\'a pas pu passer en « traitée » (' + dbEsc(err.message) + '). Cochez-la dans Remontées.'))
-        .traiterRemonteeEntretien(id, commentaire, pushToken);
+        .traiterRemonteeEntretien(id, commentaire, pushToken, u && u.form);
 }
 
 // ----- Écran « Suivi » -----
@@ -8303,7 +8303,7 @@ async function entExporterExcel() {
         });
         const ct = compte(taches);
         synth.push(['Tous les agents', 'Total', ct.prevues, ct.faites, ct.faites_retard, ct.non_faites, ct.retard, ct.en_cours, ct.a_faire, ct.taux, ct.minutes]);
-        synth.push([], ['Urgences (remontées chambre)', '', urg.length, urg.filter(u => u.fin).length, '', '', '', urg.filter(u => !u.fin).length, '', '',
+        synth.push([], ['Urgences (chambre, mouchoirs)', '', urg.length, urg.filter(u => u.fin).length, '', '', '', urg.filter(u => !u.fin).length, '', '',
             urg.reduce((m, u) => m + (Number(u.duree_min) || 0), 0)]);
         const ws1 = XLSX.utils.aoa_to_sheet(synth);
         ws1['!cols'] = [{ wch: 26 }, { wch: 14 }].concat(Array(9).fill({ wch: 14 }));
@@ -8331,7 +8331,7 @@ async function entExporterExcel() {
                 entDateCellule_(t.debut), entDateCellule_(t.fin || t.non_fait_le), duree(t),
                 t.fait_par ? nom(t.fait_par) : '', t.termine_par ? nom(t.termine_par) : '', t.justification || '']);
         });
-        urg.forEach(u => detail.push([entDateCellule_(u.debut), 'Urgence', 'Chambre', u.libelle, '', u.fin ? 'Fait' : 'En cours',
+        urg.forEach(u => detail.push([entDateCellule_(u.debut), 'Urgence', (/^Urgence toilettes/.test(u.libelle || '') ? 'Toilettes' : 'Chambre'), u.libelle, '', u.fin ? 'Fait' : 'En cours',
             entDateCellule_(u.debut), entDateCellule_(u.fin), duree(u),
             u.fait_par ? nom(u.fait_par) : '', u.termine_par ? nom(u.termine_par) : '', '']));
         const ws3 = XLSX.utils.aoa_to_sheet(detail, { cellDates: true, dateNF: 'dd/mm/yyyy hh:mm' });
@@ -11693,8 +11693,23 @@ function mcSousMenuBadges(pending) {
         .catch(() => updateAllBadges());
 })();
 
+// [ENTRETIEN] Appui sur une notification de l'entretien : ouvre l'écran Entretien
+// (sw.js : message { mc: 'ouvrir', ecran } si l'appli est déjà ouverte, sinon adresse #entretien).
+function mcOuvrirEcranNotif_(ecran) {
+    if (ecran === 'entretien' && document.getElementById('formEntretien')) showForm('formEntretien');
+}
+try {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+        if (e.data && e.data.mc === 'ouvrir') mcOuvrirEcranNotif_(e.data.ecran);
+    });
+} catch (e) {}
+
 window.onload = function() {
   updateAllBadges();
+  if (location.hash === '#entretien') { // [ENTRETIEN] ouverture depuis une notification
+    mcOuvrirEcranNotif_('entretien');
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
   mcChargerPersonnes(); // [CONFIG] liste Équipe pour la saisie du nom
   atChargerCompteur();  // [RH] compteur « jours sans AT » de l'accueil
   google.script.run
@@ -11746,7 +11761,7 @@ const NOTIF_BLOCS = [
     { id: 'suivi', titre: 'Suivi',             detail: 'Remontée traitée, demandes de vêtements',
       evenements: ['traitee', 'vetements'] },
     // [ENTRETIEN] appareils des agents d'entretien (Push.gs → prefs.entretien, Entretien.gs → rappels)
-    { id: 'entretien', titre: 'Entretien',     detail: 'Rappels et retards des tâches, urgences chambre (plaque de glace)',
+    { id: 'entretien', titre: 'Entretien',     detail: 'Rappels et retards des tâches, urgences chambre et distributeurs de mouchoirs',
       evenements: ['entretien'] }
 ];
 
@@ -11907,7 +11922,7 @@ function rafraichirRemontees() {
             if (activeId === 'form6' && !saisieEnCours('#imprimanteTableBody tr')) renderImprimanteTable();
             if (activeId === 'formEngins' && !saisieEnCours('#enginsAccordion tbody tr')) renderEnginsForm();
             if (activeId === 'form8' && !saisieEnCours('#porteTableBody tr')) renderPorteTable();
-            if (activeId === 'formEntretien' && !entEnvoi) entRecharger_(); // [ENTRETIEN] urgences « Chambre »
+            if (activeId === 'formEntretien' && !entEnvoi) entRecharger_(); // [ENTRETIEN] urgences chambre / mouchoirs
         })
         .finally(function() { pollingEnCours = false; });
 }
