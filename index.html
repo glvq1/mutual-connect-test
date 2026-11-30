@@ -3942,7 +3942,7 @@ html.mc-sombre .ent-kpi.rouge b { color: #ff8a7a; }
                 </div>
                 <div class="menu-card" onclick="showForm('formVestiaire')">
                     <div class="menu-card-icon">🔐</div>
-                    <div class="menu-card-text"><div class="menu-card-title">Vestiaire</div><div class="menu-card-description">Hommes / Femmes : nettoyage douches, casier, armoire chauffage</div></div>
+                    <div class="menu-card-text"><div class="menu-card-title">Vestiaire</div><div class="menu-card-description">Hommes / Femmes / accueil chauffeurs : douches, casier, chauffage</div></div>
                 </div>
                 <div class="menu-card" onclick="showForm('formDivers')">
                     <div class="menu-card-icon">✏️</div>
@@ -6037,7 +6037,7 @@ const LOCAUX_FORMS = {
     formPause:     { type: 'pause',     probs: ['Micro-ondes HS', 'Frigo HS', 'Machine à café en panne', 'Distributeur en panne', 'Casse', 'Micro-ondes à nettoyer', 'Frigo à nettoyer', 'Salle à nettoyer'] },
     formChambre:   { type: 'chambre',   probs: ['Plaque de glace', 'Flaque au sol', 'Givre sur une porte'] },
     formToilettes: { type: 'toilettes', probs: ['Toilette bouchée', 'Lunette cassée', 'Lavabo cassé', 'Distributeur de mouchoirs vide', 'Toilettes à nettoyer', 'Papier toilette vide', 'Savon vide'], cotes: ['Hommes', 'Femmes', 'Chauffeurs'] },
-    formVestiaire: { type: 'vestiaire', probs: ['Casier cassé', 'Armoire chauffage HS', 'Douches à nettoyer', 'Vestiaire à nettoyer'], cotes: ['Hommes', 'Femmes'] },
+    formVestiaire: { type: 'vestiaire', probs: ['Casier cassé', 'Armoire chauffage HS', 'Douches à nettoyer', 'Vestiaire à nettoyer'], cotes: ['Hommes', 'Femmes', 'Accueil chauffeurs'] },
     formDivers:    { type: 'divers' }
 };
 // ===== [VÊTEMENTS] RÉPARATION / CHANGEMENT DE VESTE OU COTTE =====
