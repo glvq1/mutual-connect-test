@@ -1534,6 +1534,9 @@ html.mc-sombre .xr-dates span, html.mc-sombre .xr-aide { color: #a9a294; }
 
 /* [v2.2] Statut « En attente » des remontées techniques */
 .issue-card.en-attente { border-color: #e0a84a; background: #fffaf0; }
+/* [TRAITÉ PAR] qui a coché « traité » */
+.traite-bloc { margin-top: 10px; background: #e3f4e6; color: #1e7a3c; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+.traite-bloc b { font-weight: 700; }
 .attente-bloc { margin: 10px 0 4px; padding: 10px 14px; border-radius: 10px; background: #fdf0d8; border: 1px solid #f0d199; color: #6b4a12; font-size: 14px; line-height: 1.5; }
 .attente-bloc b { display: block; font-size: 14.5px; }
 .attente-bloc .attente-date { font-size: 12.5px; color: #8a6a2e; }
@@ -2690,6 +2693,7 @@ html.mc-sombre .checkbox-treated:hover { background: #2e2e2e; }
 html.mc-sombre .btn-delete-issue { background: #e74c3c; color: white; border: none; }
 html.mc-sombre .btn-delete-issue:hover { background: #c0392b; }
 html.mc-sombre .issue-card.en-attente { border-color: #e0a84a; background: #2f2512; }
+html.mc-sombre .traite-bloc { background: #1d3a22; color: #9ee0ad; }
 html.mc-sombre .attente-bloc { background: #403218; border: 1px solid #675637; color: #f0d3a3; }
 html.mc-sombre .attente-bloc .attente-date { color: #dec69b; }
 html.mc-sombre .btn-attente-issue { background: #26231f; color: #f3ce93; border: 2px solid #e0a84a; }
@@ -3364,8 +3368,8 @@ html.mc-sombre .ent-kpi.rouge b { color: #ff8a7a; }
         <div class="modal-content">
             <div class="modal-header" id="techModalTitre">Accès service technique</div>
             <div class="modal-body">
-                <label id="techPasswordLabel">Mot de passe technique requis pour marquer cette remontée comme traitée :</label>
-                <input type="password" id="techPassword" placeholder="Mot de passe technique">
+                <label id="techPasswordLabel">Mot de passe ou code PIN :</label>
+                <input type="password" id="techPassword" placeholder="Mot de passe ou code PIN" autocomplete="off">
                 <label style="margin-top:10px;display:block;" id="techCommentLabel">Commentaire (optionnel) :</label>
                 <textarea id="techComment" placeholder="Précisions sur le traitement..." style="width:100%;min-height:60px;"></textarea>
                 <div class="error-message" id="techPasswordError">Mot de passe incorrect</div>
@@ -7467,7 +7471,7 @@ function createIssueCard(issue) {
     let detailsHTML = '';
     for (let key in issue) {
         // [BORNE] Valeurs échappées : la borne est en libre-service, un texte saisi ne doit jamais devenir du HTML
-        if (!['timestamp','id','formType','treated','sortTs','Source','Nb signalements','archivee'].concat(CHAMPS_ATTENTE).includes(key)) {
+        if (!['timestamp','id','formType','treated','sortTs','Source','Nb signalements','archivee','Traité le','Traité par'].concat(CHAMPS_ATTENTE).includes(key)) {
             const multi = key === 'Signalements' ? ' multi' : '';
             detailsHTML += `<div class="issue-field"><span class="issue-field-label">${dbEsc(key)} : </span><span class="issue-field-value${multi}">${dbEsc(issue[key])}</span></div>`;
         }
@@ -7482,6 +7486,7 @@ function createIssueCard(issue) {
         <div class="issue-type ${issue.formType}">${getFormTypeLabel(issue.formType)}</div>${chips ? `<span class="issue-chips">${chips}</span>` : ''}
         ${detailsHTML}
         <div class="issue-timestamp">📅 ${issue.timestamp}</div>
+        ${issue.treated && (issue['Traité par'] || issue['Traité le']) ? `<div class="traite-bloc">✅ <b>${issue['Traité par'] ? 'Traité par ' + dbEsc(issue['Traité par']) : 'Traité'}</b>${issue['Traité le'] ? ' · ' + dbEsc(issue['Traité le']) : ''}</div>` : ''}
         ${attente ? `<div class="attente-bloc"><b>⏳ En attente</b>${issue.commentaireAttente ? dbEsc(issue.commentaireAttente) + '<br>' : ''}<span class="attente-date">Depuis le ${dbEsc(issue.dateAttente || '')}</span></div>` : ''}
         ${issue.archivee ? '' : `<div class="issue-actions">
             ${avecAttente && !issue.treated ? `<button class="btn-attente-issue" onclick="requestAttente('${issue.id}')">${attente ? '✏️ Modifier l\'attente' : '⏳ Mettre en attente'}</button>` : ''}
@@ -7527,79 +7532,54 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target && e.target.id === 'attentePassword') confirmAttente(false);
 });
 
-// ===== MOT DE PASSE TECHNIQUE (marquer traité) =====
+// ===== MARQUER TRAITÉ / REMETTRE À TRAITER =====
+// [TRAITÉ PAR] Toutes les remontées : mot de passe de l'appli (Admin, Technique, QHSE, Inventaire EPI, RH)
+// ou code PIN d'un agent d'entretien. Le serveur revérifie et note « Traité par » (nom de l'agent ou du mot de passe).
 let issueToTreat = null;
+let issueDecocher = false;
 
 let traitementLocaux = false;
-function modeModaleTraitement(locaux) {
+function modeModaleTraitement(locaux, decocher) {
     traitementLocaux = locaux;
-    document.getElementById('techModalTitre').textContent = locaux ? 'Marquer comme traitée' : 'Accès service technique';
-    document.getElementById('techPasswordLabel').style.display = locaux ? 'none' : '';
-    document.getElementById('techPassword').style.display = locaux ? 'none' : '';
+    issueDecocher = !!decocher;
+    document.getElementById('techModalTitre').textContent = decocher ? 'Remettre à traiter' : 'Marquer comme traitée';
     document.getElementById('techCommentLabel').textContent = locaux ? 'Commentaire (visible sur la borne, sans nom) :' : 'Commentaire (optionnel) :';
+    document.getElementById('techCommentLabel').style.display = decocher ? 'none' : 'block';
+    document.getElementById('techComment').style.display = decocher ? 'none' : '';
 }
 function requestTechTreated(id, formType) {
-    // [BORNE] Locaux : pas de mot de passe, mais un commentaire (affiché dans le suivi de la borne)
-    if (TYPES_LOCAUX.includes(formType)) {
-        const coche = document.getElementById('treated_' + id);
-        const carte = coche && coche.closest('.issue-card');
-        if (carte && carte.classList.contains('treated')) { toggleTreated(id); return; } // décocher : directement
-        if (coche) coche.checked = false; // coché seulement après validation
-        issueToTreat = id;
-        modeModaleTraitement(true);
-        document.getElementById('techComment').value = '';
-        document.getElementById('techPasswordError').classList.remove('show');
-        document.getElementById('techPasswordModal').classList.add('show');
-        setTimeout(() => document.getElementById('techComment').focus(), 50);
-        return;
-    }
-    if (TYPES_TECHNIQUE.includes(formType)) {
-        modeModaleTraitement(false);
-        issueToTreat = id;
-        document.getElementById('techPassword').value = '';
-        document.getElementById('techComment').value = '';
-        const errEl = document.getElementById('techPasswordError');
-        errEl.textContent = 'Mot de passe incorrect';
-        errEl.classList.remove('show');
-        document.getElementById('techPasswordModal').classList.add('show');
-        setTimeout(() => document.getElementById('techPassword').focus(), 50);
-    } else {
-        toggleTreated(id);
-    }
+    const coche = document.getElementById('treated_' + id);
+    const carte = coche && coche.closest('.issue-card');
+    const decocher = !!(carte && carte.classList.contains('treated'));
+    if (coche) coche.checked = decocher; // l'état ne change qu'après validation
+    issueToTreat = id;
+    modeModaleTraitement(TYPES_LOCAUX.includes(formType), decocher);
+    document.getElementById('techPassword').value = '';
+    document.getElementById('techComment').value = '';
+    document.getElementById('techPasswordError').classList.remove('show');
+    document.getElementById('techPasswordModal').classList.add('show');
+    setTimeout(() => document.getElementById('techPassword').focus(), 50);
 }
 function closeTechPasswordModal() {
     document.getElementById('techPasswordModal').classList.remove('show');
     issueToTreat = null;
 }
+function erreurModaleTraitement(message) {
+    const errEl = document.getElementById('techPasswordError');
+    errEl.textContent = message;
+    errEl.classList.add('show');
+}
 function confirmTechTreated() {
     const pwd = document.getElementById('techPassword').value.trim();
-    const commentaire = document.getElementById('techComment').value.trim();
+    const commentaire = issueDecocher ? '' : document.getElementById('techComment').value.trim();
     if (!issueToTreat) { closeTechPasswordModal(); return; }
-    if (traitementLocaux) {
-        const id = issueToTreat;
+    if (!pwd) { erreurModaleTraitement('Saisissez un mot de passe ou un code PIN.'); return; }
+    const id = issueToTreat;
+    // La modale reste ouverte tant que l'identifiant est refusé
+    toggleTreated(id, commentaire, pwd, erreur => {
+        if (erreur) { erreurModaleTraitement(erreur); return; }
         closeTechPasswordModal();
-        toggleTreated(id, commentaire, '');
-        return;
-    }
-    showLoading();
-    google.script.run
-        .withSuccessHandler(result => {
-            hideLoading();
-            if (result && result.ok) {
-                const id = issueToTreat;
-                closeTechPasswordModal();
-                toggleTreated(id, commentaire, pwd); // [v2.1] revérifié côté serveur
-            } else {
-                document.getElementById('techPasswordError').textContent = 'Mot de passe incorrect';
-                document.getElementById('techPasswordError').classList.add('show');
-            }
-        })
-        .withFailureHandler(err => {
-            hideLoading();
-            document.getElementById('techPasswordError').textContent = 'Erreur : ' + err;
-            document.getElementById('techPasswordError').classList.add('show');
-        })
-        .verifyTechPassword(pwd);
+    });
 }
 
 // ===== [v2.2] MISE EN ATTENTE (remontées techniques) =====
@@ -7669,7 +7649,9 @@ function confirmAttente(retirer) {
 }
 
 // ===== TOGGLE TRAITÉ — déclenche l'archivage automatique =====
-async function toggleTreated(issueId, commentaire, motDePasse) {
+// fin(erreur) : appelée à la fin (erreur = texte si l'identifiant est refusé, sinon null)
+async function toggleTreated(issueId, commentaire, motDePasse, fin) {
+    const terminer = typeof fin === 'function' ? fin : () => {};
     for (const i of FORM_NUMBERS) {
         const records = await getCachedRecords(i);
         if (!records.some(r => String(r.id) === String(issueId))) continue;
@@ -7678,6 +7660,8 @@ async function toggleTreated(issueId, commentaire, motDePasse) {
         google.script.run
             .withSuccessHandler(r => {
                 hideLoading();
+                if (r && r.identifiant) { terminer(r.error || 'Mot de passe ou code PIN incorrect.'); return; } // [TRAITÉ PAR]
+                terminer(null);
                 if (!r || !r.success) {
                     invalidateCache(i);
                     showError('Erreur : ' + ((r && r.error) || 'mise à jour impossible'));
@@ -7690,12 +7674,14 @@ async function toggleTreated(issueId, commentaire, motDePasse) {
             })
             .withFailureHandler(err => {
                 hideLoading();
+                terminer(null);
                 invalidateCache(i);
                 showError('Erreur : ' + (err && err.message || err));
             })
             .basculerTraite(i, issueId, commentaire || '', motDePasse || '', pushToken);
         return;
     }
+    terminer(null);
 }
 
 async function deleteIssueSecure(issueId, pwd) {
@@ -8272,7 +8258,7 @@ function entAction_(action, tache, occ) {
             if (action === 'nonfait_ok') { entJustif = null; entJustifBrouillon = ''; showInfo('Tâche notée « non faite ».'); }
             entAppliquer_(r, true);
             if (action === 'fin') showInfo('✅ Tâche terminée.');
-            if (action === 'fin' && urgence) entTraiterUrgence_(occ, avant);
+            if (action === 'fin' && urgence) entTraiterUrgence_(occ, avant, ident);
         })
         .withFailureHandler(err => { hideLoading(); entEnvoi--; showError('Connexion impossible : ' + dbEsc(err.message)); });
     if (action === 'nonfait_ok') run[fn](tache, occ, ident, justif);
@@ -8280,16 +8266,17 @@ function entAction_(action, tache, occ) {
 }
 
 // Fin d'une urgence : la remontée (Chambre, mouchoirs) passe en « traitée » (Apps Script : archive, push « traitée »)
-function entTraiterUrgence_(id, u) {
+// [TRAITÉ PAR] ident = code PIN : le serveur en déduit le nom (« Traité par »). Le commentaire reste sans nom (visible sur la borne).
+function entTraiterUrgence_(id, u, ident) {
     const duree = u && u.debut ? Math.round((Date.now() - new Date(u.debut).getTime()) / 60000) : null;
-    const commentaire = 'Traité par ' + entNomAgent_(entAgent) + ' (entretien' + (duree !== null ? ', ' + entDuree_(duree) : '') + ')';
+    const commentaire = 'Entretien' + (duree !== null ? ', ' + entDuree_(duree) : '');
     google.script.run
         .withSuccessHandler(r => {
             if (!r || !r.success) { showError('Tâche terminée, mais la remontée n\'a pas pu passer en « traitée » : ' + dbEsc((r && r.error) || '') + '. Cochez-la dans Remontées.'); return; }
             if (typeof rafraichirRemontees === 'function') rafraichirRemontees();
         })
         .withFailureHandler(err => showError('Tâche terminée, mais la remontée n\'a pas pu passer en « traitée » (' + dbEsc(err.message) + '). Cochez-la dans Remontées.'))
-        .traiterRemonteeEntretien(id, commentaire, pushToken, u && u.form);
+        .traiterRemonteeEntretien(id, commentaire, pushToken, u && u.form, typeof ident === 'string' ? ident : '');
 }
 
 // ----- Écran « Suivi » -----
@@ -8473,8 +8460,8 @@ function entEditionAgents(ouvrir) {
             + '<input type="text" data-c="nom" maxlength="60" placeholder="Nom" value="' + dbEsc(a.nom) + '" style="flex:1 1 160px;min-height:48px;font-size:16px;padding:0 10px;border:2px solid var(--line);border-radius:10px;font-family:inherit">'
             + '<input type="text" data-c="secteur" maxlength="60" placeholder="Secteur" value="' + dbEsc(a.secteur) + '" style="flex:1 1 160px;min-height:48px;font-size:16px;padding:0 10px;border:2px solid var(--line);border-radius:10px;font-family:inherit">'
             + '<label style="font-size:14px">Fin de poste <input type="time" data-c="fin_poste" value="' + dbEsc(a.fin_poste) + '" style="min-height:48px;font-size:16px;border:2px solid var(--line);border-radius:10px;font-family:inherit"></label>'
-            // [ENTRETIEN PIN] jamais réaffiché : vide = inchangé
-            + '<input type="password" data-c="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="' + (a.pin ? 'PIN défini ✓ (vide = inchangé)' : 'Code PIN (4 chiffres)') + '" style="flex:1 1 160px;min-height:48px;font-size:16px;padding:0 10px;border:2px solid var(--line);border-radius:10px;font-family:inherit">'
+            // [TRAITÉ PAR] codes PIN : Configuration → Gestion des mots de passe
+            + '<span style="font-size:14px;color:var(--text-muted)">' + (a.pin ? 'PIN défini ✓' : 'Pas de PIN') + '</span>'
             + '</div>').join('')
         + '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">'
         + '<input type="password" id="entMdpAgents" placeholder="Mot de passe QHSE ou admin" autocomplete="off" style="flex:1 1 200px;min-height:48px;font-size:16px;padding:0 10px;border:2px solid var(--line);border-radius:10px;font-family:inherit">'
@@ -8488,12 +8475,10 @@ function entEnregistrerAgents() {
         nom: l.querySelector('[data-c="nom"]').value.trim(),
         secteur: l.querySelector('[data-c="secteur"]').value.trim(),
         fin_poste: l.querySelector('[data-c="fin_poste"]').value,
-        pin: l.querySelector('[data-c="pin"]').value.trim()
+        pin: '' // inchangé (les PIN se règlent dans Configuration)
     }));
     if (agents.some(a => !a.nom)) { showError('Chaque agent doit avoir un nom.'); return; }
-    if (agents.some(a => a.pin && !/^\d{4}$/.test(a.pin))) { showError('Le code PIN doit faire 4 chiffres.'); return; }
-    const pins = agents.map(a => a.pin).filter(Boolean);
-    if (new Set(pins).size !== pins.length) { showError('Deux agents ne peuvent pas avoir le même code PIN.'); return; }
+    const pins = [];
     const mdp = document.getElementById('entMdpAgents').value;
     if (!mdp) { showError('Saisissez le mot de passe QHSE ou admin.'); return; }
     showLoading();
@@ -8943,11 +8928,27 @@ function cfgAfficherMdp(liste) {
         b.textContent = m.nom;
         b.dataset.value = m.id;
         b.dataset.group = 'cfgMdpChoix';
-        b.onclick = function() { selectSingle(this, 'cfgMdpChoix'); cfgMdpCible = m.id; document.getElementById('cfgMdpAncien').focus(); };
+        if (m.pin) b.textContent = m.nom + (m.defini ? ' ✓' : '');
+        b.onclick = function() { selectSingle(this, 'cfgMdpChoix'); cfgMdpCible = m.id; cfgModeMdp_(!!m.pin); };
         box.appendChild(b);
     });
     cfgMdpCible = '';
     ['cfgMdpAncien', 'cfgMdpNouveau', 'cfgMdpConfirm'].forEach(i => { document.getElementById(i).value = ''; });
+    cfgModeMdp_(false, true);
+}
+// [TRAITÉ PAR] Code PIN d'un agent : 4 chiffres, pas d'ancien PIN (la session Admin suffit)
+function cfgModeMdp_(pin, sansFocus) {
+    const ancien = document.getElementById('cfgMdpAncien');
+    const nouveau = document.getElementById('cfgMdpNouveau');
+    const confirm = document.getElementById('cfgMdpConfirm');
+    ancien.style.display = pin ? 'none' : '';
+    [nouveau, confirm].forEach(el => {
+        el.setAttribute('inputmode', pin ? 'numeric' : 'text');
+        el.maxLength = pin ? 4 : 524288;
+    });
+    nouveau.placeholder = pin ? 'Nouveau code PIN (4 chiffres)' : 'Nouveau mot de passe';
+    confirm.placeholder = pin ? 'Confirmer le code PIN' : 'Confirmer le nouveau';
+    if (!sansFocus) (pin ? nouveau : ancien).focus();
 }
 
 function cfgChangerMdp() {
@@ -8957,7 +8958,9 @@ function cfgChangerMdp() {
     if (!requireFields([
         [cfgMdpCible, 'Choisir le mot de passe à changer.'],
         // [INVENTAIRE EPI] [RH] mot de passe actuel vide accepté pour un 1er réglage (le serveur l'exige s'il existe déjà)
-        [nouveau.length >= 6, 'Nouveau mot de passe : 6 caractères minimum.'],
+        cfgMdpCible.indexOf('pin:') === 0
+            ? [/^\d{4}$/.test(nouveau), 'Le code PIN doit faire exactement 4 chiffres.']
+            : [nouveau.length >= 6, 'Nouveau mot de passe : 6 caractères minimum.'],
         [nouveau === confirm, 'Les deux nouveaux mots de passe sont différents.']
     ])) return;
     const cible = cfgMdpCible;
@@ -8969,8 +8972,14 @@ function cfgChangerMdp() {
         clearGroup('cfgMdpChoix');
         cfgMdpCible = '';
         ['cfgMdpAncien', 'cfgMdpNouveau', 'cfgMdpConfirm'].forEach(i => { document.getElementById(i).value = ''; });
+        cfgModeMdp_(false, true);
         cfgAfficherJournal(res.journal);
-        showToast('Mot de passe changé', 'success');
+        if (cible.indexOf('pin:') === 0) {
+            entPinOublier_(); // un PIN gardé sur cet appareil a peut-être changé
+            const b = document.querySelector('#cfgMdpChoix [data-value="' + cible + '"]');
+            if (b && !/✓$/.test(b.textContent)) b.textContent += ' ✓';
+            showToast('Code PIN enregistré : à communiquer à l\'agent', 'success');
+        } else showToast('Mot de passe changé', 'success');
     }).withFailureHandler(cfgEchec_).cfgChangerMotDePasse(cfgMdpSession, cible, ancien, nouveau);
 }
 
