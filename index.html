@@ -5732,9 +5732,17 @@ function mcNormaliser(t) {
     return String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-function mcChargerPersonnes() {
+function mcChargerPersonnes(apres) {
     google.script.run
-        .withSuccessHandler(res => { if (res && res.success && Array.isArray(res.personnes)) mcPersonnes = res.personnes; })
+        .withSuccessHandler(res => {
+            if (res && res.success && Array.isArray(res.personnes)) mcPersonnes = res.personnes;
+            // [AGENTS] liste « Agents d'expédition » de Configuration : palettes iso, synthèses et « Mes chargements » suivent
+            if (res && res.success && Array.isArray(res.agentsExpedition) && res.agentsExpedition.length
+                && res.agentsExpedition.join('|') !== EQUIPE_EXPEDITION.join('|')) {
+                EQUIPE_EXPEDITION.splice(0, EQUIPE_EXPEDITION.length, ...res.agentsExpedition);
+                if (apres) apres(true);
+            }
+        })
         .withFailureHandler(err => console.warn('Liste équipe :', err && err.message))
         .getParametresClient();
 }
@@ -9320,7 +9328,7 @@ async function cfgEnregistrer() {
         cfgTable = res;
         cfgAfficherTable();
         showToast(res.message || 'Enregistré', 'success');
-        if (id === 'equipe') mcChargerPersonnes();
+        if (id === 'equipe' || id === 'agents') mcChargerPersonnes(); // [AGENTS]
         if (res.journal) cfgAfficherJournal(res.journal);
     }).withFailureHandler(cfgEchec_).cfgEnregistrer(cfgMdpSession, id, cfgTable.empreinte, c);
 }
@@ -9691,6 +9699,7 @@ function resetRollsIso() {
     riMajBandeauDate();
     riBuildAgents();
     riAjouterClient(false);
+    mcChargerPersonnes(change => { if (change && !riAgent) riBuildAgents(); }); // [AGENTS] liste modifiée dans Configuration
 }
 
 function submitRollsIso() {
@@ -15041,12 +15050,13 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
     $('#chgSemPrec').onclick = () => { semDebut = isoPlus(semDebut, -7); chgSemaine(false); };
     $('#chgSemSuiv').onclick = () => { semDebut = isoPlus(semDebut, 7); chgSemaine(false); };
-    window.chgOuvrirSemaine = () => { semDebut = null; chgSemaine(false); };
+    window.chgOuvrirSemaine = () => { semDebut = null; chgSemaine(false); mcChargerPersonnes(change => { if (change) chgSemaine(true); }); }; // [AGENTS]
     window.chgRelireSemaine = () => chgSemaine(true);
 
     // API pour showForm / synchro
     window.chgOuvrirBureau = () => { vueJour = null; onglet('voy'); chgCharger(false); };
-    window.chgOuvrirAgent = () => { vueJour = null; T.voyage = null; brouillon = null; rendreTablette(); chgCharger(false); };
+    window.chgOuvrirAgent = () => { vueJour = null; T.voyage = null; brouillon = null; rendreTablette(); chgCharger(false);
+        mcChargerPersonnes(change => { if (change && !T.agent) rendreTablette(); }); }; // [AGENTS]
     window.chgRelire = () => chgCharger(true);
     window.chgOccupe = () => envois > 0 || chargement || !$('#chgModal').hidden || minuteurBrouillon !== null;
     window.chgQuitter = () => enregistrerBrouillon();
