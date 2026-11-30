@@ -3186,6 +3186,18 @@ html.mc-sombre .ga-extra input.ga-autre-t, html.mc-sombre .ga-extra input.ga-po-
 .ent-agent.on { border-color: #1e8449; box-shadow: inset 0 0 0 2px #1e8449; background: #f1faf4; }
 .ent-aide { margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: #fdf0d8; color: #7a4a00; font-weight: 700; }
 .ent-titre { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 8px; font-size: 15px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--secondary); }
+/* [ENTRETIEN BACKUP] bascule Mes tâches / Toutes les tâches */
+.ent-perimetre { display: flex; gap: 0; margin: 14px 0 4px; border: 2px solid var(--secondary); border-radius: 12px; overflow: hidden; }
+.ent-perimetre button { flex: 1; min-height: 56px; border: 0; background: #fff; color: var(--secondary); font-family: inherit; font-size: 16px; font-weight: 800; cursor: pointer; touch-action: manipulation; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ent-perimetre button small { font-size: 12px; font-weight: 700; opacity: .85; }
+.ent-perimetre button.on { background: var(--secondary); color: #fff; }
+.ent-relais { width: 100%; min-height: 56px; margin-top: 12px; border-radius: 12px; border: 2px dashed #e0a84a; background: #fffaf0; color: #8a5a10; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.ent-pill.ent-qui { background: #efe9dc; color: var(--secondary); }
+.ent-pill.ent-qui.moi { background: var(--secondary); color: #fff; }
+html.mc-sombre .ent-perimetre button { background: #1c1a17; color: var(--primary); }
+html.mc-sombre .ent-perimetre button.on { background: var(--primary); color: #171512; }
+html.mc-sombre .ent-relais { background: #2f2512; color: #f0c47a; }
+html.mc-sombre .ent-pill.ent-qui { background: #33302a; color: var(--primary); }
 .ent-titre button { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 2px solid var(--line); background: #fff; color: var(--secondary); font-family: inherit; font-weight: 700; font-size: 14px; text-transform: none; letter-spacing: 0; cursor: pointer; }
 .ent-liste { display: flex; flex-direction: column; border: 2px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
 .ent-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); }
@@ -4370,7 +4382,7 @@ html.mc-sombre .ent-kpi.rouge b { color: #ff8a7a; }
             <button class="back-button" onclick="backToMenu()">← Retour à l'accueil</button>
             <div class="form-header"><div class="form-icon">🧹</div><div class="form-title">Entretien</div></div>
             <div class="ent-onglets">
-                <button type="button" class="ent-onglet on" id="entOngletTaches" onclick="entChoisirVue('taches')">Mes tâches</button>
+                <button type="button" class="ent-onglet on" id="entOngletTaches" onclick="entChoisirVue('taches')">Tâches</button>
                 <button type="button" class="ent-onglet" id="entOngletSuivi" onclick="entChoisirVue('suivi')">Suivi</button>
             </div>
             <div id="entVueTaches">
@@ -7952,7 +7964,15 @@ let entSuiviDonnees = null;   // dernier ent_suivi
 let entEnvoi = 0;             // appels d'écriture en cours
 let entAgent = 0;
 try { entAgent = Number(localStorage.getItem(ENT_CLE_AGENT)) || 0; } catch (e) {}
-let entAutresOuvertes = false;
+// [ENTRETIEN BACKUP] Vue des tâches : « Mes tâches » ou « Toutes les tâches » (les deux agents se relaient
+// en cas de rush ou d'absence). Choix gardé sur l'appareil.
+const ENT_CLE_VUE = 'mc_ent_vue_toutes';
+let entVueToutes = (() => { try { return localStorage.getItem(ENT_CLE_VUE) === '1'; } catch (e) { return false; } })();
+function entChoisirPerimetre_(toutes) {
+    entVueToutes = !!toutes;
+    try { localStorage.setItem(ENT_CLE_VUE, entVueToutes ? '1' : '0'); } catch (e) {}
+    entRendre_();
+}
 let entSuiviPeriode = 'semaine', entSuiviAgent = 0, entSuiviStatut = 'tous';
 let entJustif = null;         // tâche dont la justification « non fait » est en cours de saisie : 'tache|occurrence'
 let entJustifBrouillon = '';
@@ -8195,18 +8215,33 @@ function entRendre_() {
     const miennes = entAgent ? taches.filter(t => t.agent === entAgent) : taches;
     const autres = entAgent ? taches.filter(t => t.agent !== entAgent) : [];
     const reste = l => l.filter(t => ENT_RANG[entStatut_(t)] < 3).length;
-    h += '<div class="ent-titre">' + (entAgent ? 'Mes tâches' : 'Toutes les tâches') + ' · ' + reste(miennes) + ' à faire</div>';
-    h += entListeGroupee_(miennes, true);
-    if (autres.length) {
-        const nomAutre = Array.from(new Set(autres.map(t => entNomAgent_(t.agent)))).join(', ');
-        h += '<div class="ent-titre">Tâches de ' + dbEsc(nomAutre) + ' · ' + reste(autres) + ' à faire'
-            + '<button type="button" id="entBasculeAutres">' + (entAutresOuvertes ? 'Masquer' : 'Afficher') + '</button></div>';
-        if (entAutresOuvertes) h += entListeGroupee_(autres, true);
+    const toutes = !entAgent || entVueToutes;
+    if (entAgent) {
+        // [ENTRETIEN BACKUP] bascule Mes tâches / Toutes les tâches
+        h += '<div class="ent-perimetre" role="tablist">'
+            + '<button type="button" role="tab" class="' + (toutes ? '' : 'on') + '" aria-selected="' + !toutes + '" data-vue="0">Mes tâches<small>' + reste(miennes) + ' à faire</small></button>'
+            + '<button type="button" role="tab" class="' + (toutes ? 'on' : '') + '" aria-selected="' + toutes + '" data-vue="1">Toutes les tâches<small>' + reste(taches) + ' à faire</small></button>'
+            + '</div>';
+    }
+    if (!toutes) {
+        h += '<div class="ent-titre">Mes tâches · ' + reste(miennes) + ' à faire</div>';
+        h += entListeGroupee_(miennes, true);
+        // Rappel discret : des tâches de l'autre agent sont en retard → on peut prendre le relais
+        const retardAutres = autres.filter(t => entStatut_(t) === 'retard').length;
+        if (retardAutres) {
+            h += '<button type="button" class="ent-relais" data-vue="1">⚠️ ' + retardAutres + ' tâche' + (retardAutres > 1 ? 's' : '')
+                + ' en retard chez ' + dbEsc(Array.from(new Set(autres.filter(t => entStatut_(t) === 'retard').map(t => entNomAgent_(t.agent)))).join(', '))
+                + ' · Voir toutes les tâches</button>';
+        }
+    } else {
+        h += '<div class="ent-titre">Toutes les tâches · ' + reste(taches) + ' à faire</div>';
+        // Chaque tâche affiche son agent ; les miennes sont repérées « Moi »
+        h += entListeGroupee_(taches, true, undefined, t => '<span class="ent-pill ent-qui' + (entAgent && t.agent === entAgent ? ' moi' : '') + '">👤 '
+            + (entAgent && t.agent === entAgent ? 'Moi' : dbEsc(entNomAgent_(t.agent))) + '</span> ');
     }
     const box = document.getElementById('entTaches');
     box.innerHTML = h;
-    const bascule = document.getElementById('entBasculeAutres');
-    if (bascule) bascule.onclick = () => { entAutresOuvertes = !entAutresOuvertes; entRendre_(); };
+    box.querySelectorAll('[data-vue]').forEach(b => { b.onclick = () => { entChoisirPerimetre_(b.dataset.vue === '1'); box.scrollIntoView({ block: 'start', behavior: 'smooth' }); }; });
     box.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => entAction_(b.dataset.a, b.dataset.t, b.dataset.o); });
     const zone = document.getElementById('entJustifTexte');
     if (zone) {
