@@ -52,7 +52,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     // [ENTRETIEN] tâches des agents d'entretien : tout en direct (pas de version Apps Script)
     entretien: { entTableau: 'ent_tableau', entSuivi: 'ent_suivi', entDebuter: 'ent_debuter', entTerminer: 'ent_terminer', entAnnuler: 'ent_annuler', entNonFait: 'ent_non_fait', entIdentifier: 'ent_identifier' },
     // [CHARGEMENT] synthèses de chargement : lecture / écriture directes (import, bilan mail et trame suivi : Apps Script)
-    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj' }
+    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine' }
   };
   var routeSb = {};
   if (SB && SB.url && SB.cle) {
@@ -3481,6 +3481,20 @@ html.mc-sombre .sc .lien-gares{background:#2b1840;color:#d6c4f2}
 .sc .modal{z-index:3000}
 .sc .modal>div{max-height:none}
 #chgImpression{display:none}
+.sc table.sem{font-size:14px;text-align:center}
+.sc table.sem th,.sc table.sem td{border:1px solid var(--line);padding:5px 5px;white-space:nowrap}
+.sc table.sem thead th{background:var(--soft);color:var(--dark);font-size:12px}
+.sc table.sem thead th.auj{background:#e7dcc3}
+.sc table.sem tbody th{text-align:left;font-size:13px;background:var(--card)}
+.sc table.sem tr.rf th{color:var(--muted);font-style:italic}
+.sc table.sem td.zero{color:#c9c2b2}
+.sc table.sem td.pals{font-weight:800}
+.sc table.sem td.tc{background:var(--sel);font-weight:800}
+.sc table.sem tfoot tr.total th,.sc table.sem tfoot tr.total td{background:linear-gradient(135deg,var(--secondary),var(--primary));color:#fff;font-weight:800}
+.sc table.sem tfoot tr.suivi th,.sc table.sem tfoot tr.suivi td{background:var(--soft);font-weight:700}
+.sc table.sem td.ecart{background:#fdf0dc!important;color:#a85400;font-weight:800}
+html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
+
 @media print{
   html.chg-imp body>*:not(#chgImpression){display:none!important}
   html.chg-imp body{background:#fff!important;padding:0!important}
@@ -4312,11 +4326,18 @@ html.mc-sombre .sc .lien-gares{background:#2b1840;color:#d6c4f2}
                         <div class="menu-card-description">Bureau : plan du jour, arrivées, préremplissage, bilan RAL / RAQ, suivi Excel</div>
                     </div>
                 </div>
+                <div class="menu-card" onclick="showForm('formChgSemaine')">
+                    <div class="menu-card-icon">📊</div>
+                    <div class="menu-card-text">
+                        <div class="menu-card-title">Mes chargements</div>
+                        <div class="menu-card-description">Camions et palettes chargés par agent, jour par jour, sur la semaine</div>
+                    </div>
+                </div>
                 <div class="menu-card" onclick="showForm('formChgAgent')">
                     <div class="menu-card-icon">✅</div>
                     <div class="menu-card-text">
-                        <div class="menu-card-title">Mes chargements</div>
-                        <div class="menu-card-description">Tablette agent : prendre un voyage et remplir la synthèse au stylet</div>
+                        <div class="menu-card-title">Saisie des synthèses</div>
+                        <div class="menu-card-description">En attendant la tablette d'expédition : prendre un voyage et remplir la synthèse</div>
                     </div>
                 </div>
                 <div class="menu-card" onclick="showForm('formRollsIso')">
@@ -4396,10 +4417,20 @@ html.mc-sombre .sc .lien-gares{background:#2b1840;color:#d6c4f2}
             </div>
         </div>
 
-        <!-- ===== [CHARGEMENT] MES CHARGEMENTS : TABLETTE AGENT ===== -->
+        <!-- ===== [CHARGEMENT] MES CHARGEMENTS : TABLEAU DE LA SEMAINE ===== -->
+        <div id="formChgSemaine" class="form-section sc">
+            <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
+            <div class="form-header"><div class="form-icon">📊</div><div class="form-title">Mes chargements</div></div>
+            <div class="barre"><button type="button" class="btn s" id="chgSemPrec">◀ Semaine précédente</button><b id="chgSemTitre" style="font-size:17px"></b><button type="button" class="btn s" id="chgSemSuiv">Semaine suivante ▶</button></div>
+            <p class="note">Rempli tout seul par les synthèses validées : 1 camion = 1 voyage parti, Nb pals = supports chargés (total par emballage). « Total suivi jour » = total de la journée, tous agents confondus. Un renfort compte dans la ligne de son équipe.</p>
+            <div id="chgSemNote"></div>
+            <div class="tab"><table id="chgTSem" class="sem"></table></div>
+        </div>
+
+        <!-- ===== [CHARGEMENT] SAISIE DES SYNTHÈSES (provisoire, en attendant la tablette d'expédition) ===== -->
         <div id="formChgAgent" class="form-section sc">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
-            <div class="form-header"><div class="form-icon">✅</div><div class="form-title">Mes chargements</div></div>
+            <div class="form-header"><div class="form-icon">✅</div><div class="form-title">Saisie des synthèses</div></div>
             <div class="chg-qui" id="chgQui"></div>
             <div id="chgTBody"></div>
         </div>
@@ -8886,7 +8917,7 @@ const FORM_TO_BLOC = {
     form2: 'menuTechnique', form6: 'menuTechnique', form4: 'menuTechnique', formEngins: 'menuTechnique',
     form8: 'menuTechnique', form9: 'menuTechnique',
     formRollsIso: 'menuExpedition', formRollsIsoHisto: 'menuExpedition', formBonEmballage: 'menuExpedition', formBonsHisto: 'menuExpedition',
-    formChgBureau: 'menuExpedition', formChgAgent: 'menuExpedition', // [CHARGEMENT]
+    formChgBureau: 'menuExpedition', formChgAgent: 'menuExpedition', formChgSemaine: 'menuExpedition', // [CHARGEMENT]
     formPause: 'menuLocaux', formChambre: 'menuLocaux', formToilettes: 'menuLocaux', formVestiaire: 'menuLocaux', formDivers: 'menuLocaux',
     formVetements: 'menuVetements', formVetRep: 'menuVetements', formVetEpi: 'menuVetements', formRefEpi: 'menuVetements', formInvEpi: 'menuVetements',
     formQhse: 'menuQhse', formQhseSuivi: 'menuQhse',
@@ -8951,6 +8982,7 @@ function showForm(formId) {
     if (formId === 'formBonsHisto') bhOuvrir(); // [HISTORIQUE]
     if (formId === 'formChgBureau') chgOuvrirBureau(); // [CHARGEMENT]
     if (formId === 'formChgAgent') chgOuvrirAgent();
+    if (formId === 'formChgSemaine') chgOuvrirSemaine();
     if (formId === 'formGares') gaOuvrirEcran();
     if (LOCAUX_FORMS[formId]) resetLocaux(formId);
     if (formId === 'formRemontees') {
@@ -12110,7 +12142,7 @@ const MC_ICONE_ECRAN = {
     formAnomalie: 'alerte', form5: 'recond', formRollHorsZone: 'roll', formBacCasse: 'bac', formTransfertPicking: 'transf', formColisFragiles: 'fragile',
     form2: 'warn', form6: 'print', form4: 'film', formEngins: 'engin', form8: 'porte', form9: 'crayon',
     formRollsIso: 'neige', formRollsIsoHisto: 'agenda', formBonEmballage: 'bon', formBonsHisto: 'liste',
-    formChgBureau: 'synthese', formChgAgent: 'tablette', // [CHARGEMENT]
+    formChgBureau: 'synthese', formChgAgent: 'tablette', formChgSemaine: 'chart', // [CHARGEMENT]
     formRemontees: 'chart', formDemande: 'idee',
     menuLocaux: 'locaux', formPause: 'tasse', formChambre: 'neige', formToilettes: 'wc', formVestiaire: 'cadenas', formDivers: 'crayon',
     menuVetements: 'tshirt', formVetements: 'liste', formVetEpi: 'botte', formVetRep: 'veste', formRefEpi: 'fiches', formInvEpi: 'inventaire',
@@ -12679,7 +12711,8 @@ const SY_ECRANS = {
                          message: 'L\'enregistrement sera refusé pour ne rien écraser : notez vos changements, rechargez, puis ressaisissez-les.' },
     formEntretien:     { modules: ['entretien'],  relire: () => entRecharger_(), occupe: () => entEnvoi > 0 || entJustif !== null }, // [ENTRETIEN]
     formChgBureau:     { modules: ['chargement'], relire: () => chgRelire(), occupe: () => chgOccupe() }, // [CHARGEMENT]
-    formChgAgent:      { modules: ['chargement'], relire: () => chgRelire(), occupe: () => chgOccupe() }
+    formChgAgent:      { modules: ['chargement'], relire: () => chgRelire(), occupe: () => chgOccupe() },
+    formChgSemaine:    { modules: ['chargement'], relire: () => chgRelireSemaine() }
 };
 let syVu = null;              // dernières heures de modification connues { module: version }
 let syAttente = null;         // id de l'écran à relire dès que possible
@@ -14321,6 +14354,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const TRANSP = ['CARREFOUR', 'STEF', 'MUTUAL', 'SOFRILOG', 'PERRENOT', 'BESNIER', 'FIRST', 'BERTO'];
     const MOTIFS = [['EUROPE', 'Palettes Europe dans le camion'], ['DEMI', 'Pas assez de ½ palettes dans la cde'], ['AUTRE', 'Autre (précisez)']];
     const CLE_AGENT = 'mc_chg_agent';
+    const RENFORTS = ['Après-midi', 'Matin', 'Nuit'];
 
     // ---------- état ----------
     let S = { journee: null, journees: [], voyages: {}, ordre: [], gares: {}, portes: {}, bilanEnvoye: null, recu: null, fichier: '' };
@@ -14650,8 +14684,15 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         $('#chgTBody').innerHTML = '<div class="form-group" style="background:var(--card);border:2px solid var(--line);border-radius:12px;padding:18px 16px">'
             + '<label class="field-label">Agent d\'expédition <span class="required">*</span></label>'
             + '<div class="btn-select-group">' + agents().map(a => '<button type="button" class="btn-select-item" data-ag="' + esc(a) + '">' + esc(a) + '</button>').join('') + '</div>'
-            + '<p class="note" style="margin-top:10px">L\'agent reste choisi sur cette tablette jusqu\'à « Changer d\'agent ».</p></div>';
-        $('#chgTBody').querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { T.agent = b.dataset.ag; try { localStorage.setItem(CLE_AGENT, T.agent); } catch (e) {} rendreTablette(); });
+            + '<label class="field-label" style="margin-top:16px">Renfort</label>'
+            + '<div class="btn-select-group">' + RENFORTS.map(a => '<button type="button" class="btn-select-item" data-rf="' + esc(a) + '">' + esc(a) + '</button>').join('') + '</div>'
+            + '<div id="chgRf" hidden style="margin-top:12px"><div class="champ"><label>Nom du renfort *</label><input id="chgRfNom" placeholder="NOM Prénom" maxlength="40"></div><button type="button" class="btn p" id="chgRfOk" style="margin-top:10px">Continuer</button></div>'
+            + '<p class="note" style="margin-top:10px">L\'agent reste choisi sur cette tablette jusqu\'à « Changer d\'agent ». Un renfort compte dans la ligne de son équipe du tableau « Mes chargements ».</p></div>';
+        const choisir = nom => { T.agent = nom; try { localStorage.setItem(CLE_AGENT, T.agent); } catch (e) {} rendreTablette(); };
+        $('#chgTBody').querySelectorAll('[data-ag]').forEach(b => b.onclick = () => choisir(b.dataset.ag));
+        let rf = null;
+        $('#chgTBody').querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { rf = b.dataset.rf; $('#chgRf').hidden = false; $('#chgRfNom').focus(); });
+        $('#chgRfOk').onclick = () => { const n = $('#chgRfNom').value.trim().replace(/[()]/g, ''); if (!n) { err('Nom du renfort obligatoire.'); return; } choisir(n + ' (renfort ' + rf.toLowerCase() + ')'); };
     }
     function tuile(v, mode) {
         const s = v.saisie, n = nbSup(v);
@@ -14944,6 +14985,64 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     $('#chgBilanMail').onclick = envoyerBilan;
     $('#chgModal').onclick = e => { if (e.target.id === 'chgModal') modal(false); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) enregistrerBrouillon(); });
+
+
+    // ---------- MES CHARGEMENTS : semaine du dimanche au samedi ----------
+    const JOURS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+    let semDebut = null, semChargement = false;
+    const normNom = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+    const isoPlus = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+    // ligne du tableau d'un agent : son nom (liste des agents d'expédition) ou l'équipe d'un renfort
+    function ligneDe(agent) {
+        const m = String(agent || '').match(/\(renfort ([^)]+)\)\s*$/i);
+        if (m) { const e = RENFORTS.find(r => normNom(r) === normNom(m[1])); return e || null; }
+        const a = agents().find(x => normNom(x) === normNom(agent));
+        return a || null;
+    }
+    function chgSemaine(silencieux) {
+        if (semChargement) return;
+        semChargement = true;
+        if (!silencieux) showLoading();
+        google.script.run
+            .withSuccessHandler(r => { semChargement = false; if (!silencieux) hideLoading(); if (!r || !r.success) { if (!silencieux) err((r && r.error) || 'Tableau indisponible.'); return; } semDebut = String(r.debut); rendreSemaine(r.jours || []); })
+            .withFailureHandler(e => { semChargement = false; if (!silencieux) { hideLoading(); err('Tableau : ' + e.message); } })
+            .chgSemaine(semDebut);
+    }
+    function rendreSemaine(jours) {
+        const dates = [0, 1, 2, 3, 4, 5, 6].map(i => isoPlus(semDebut, i));
+        const parJour = {}; jours.forEach(j => parJour[String(j.journee)] = j);
+        const lignes = agents().concat(RENFORTS);
+        const c = {}; // c[ligne][i] = [camions, pals]
+        const horsListe = {};
+        dates.forEach((d, i) => ((parJour[d] || {}).agents || []).forEach(a => {
+            const l = ligneDe(a.agent);
+            if (!l) { horsListe[a.agent || '(sans agent)'] = true; return; }
+            ((c[l] = c[l] || {})[i] = c[l][i] || [0, 0]);
+            c[l][i][0] += +a.camions || 0; c[l][i][1] += Math.round(+a.pals || 0);
+        }));
+        const tot = new Array(16).fill(0);
+        const corps = lignes.map(l => {
+            let tc = 0, tp = 0;
+            const cases = dates.map((d, i) => { const x = (c[l] || {})[i] || [0, 0]; tc += x[0]; tp += x[1]; tot[i * 2] += x[0]; tot[i * 2 + 1] += x[1];
+                return '<td class="' + (x[0] ? '' : 'zero') + '">' + x[0] + '</td><td class="' + (x[1] ? 'pals' : 'zero') + '">' + x[1] + '</td>'; }).join('');
+            tot[14] += tc; tot[15] += tp;
+            return '<tr class="' + (RENFORTS.includes(l) ? 'rf' : '') + '"><th>' + esc(l.toUpperCase()) + '</th>' + cases + '<td class="tc">' + tc + '</td><td class="tc pals">' + tp + '</td></tr>';
+        }).join('');
+        const suivi = dates.map(d => Math.round(+((parJour[d] || {}).suivi) || 0));
+        const ecarts = dates.map((d, i) => suivi[i] !== tot[i * 2 + 1]);
+        const auj = gaDateIso(new Date());
+        $('#chgSemTitre').textContent = 'Semaine du ' + dateFr(dates[0]) + ' au ' + dateFr(dates[6]);
+        $('#chgTSem').innerHTML = '<thead><tr><th rowspan="2">Agent d\'expédition</th>' + dates.map((d, i) => '<th colspan="2" class="' + (d === auj ? 'auj' : '') + '">' + JOURS[i] + '<br><small>' + dateFr(d).slice(0, 5) + '</small></th>').join('') + '<th colspan="2">Total semaine</th></tr>'
+            + '<tr>' + new Array(8).fill('<th>nb camion</th><th>Nb pals</th>').join('') + '</tr></thead><tbody>' + corps + '</tbody>'
+            + '<tfoot><tr class="total"><th>TOTAL</th>' + tot.map((n, i) => '<td>' + n + '</td>').join('') + '</tr>'
+            + '<tr class="suivi"><th>Total suivi jour</th>' + suivi.map((n, i) => '<td></td><td class="' + (ecarts[i] ? 'ecart' : '') + '">' + n + '</td>').join('') + '<td></td><td>' + suivi.reduce((a, b) => a + b, 0) + '</td></tr></tfoot>';
+        const hors = Object.keys(horsListe);
+        $('#chgSemNote').innerHTML = ecarts.some(Boolean) ? '<div class="alerte a">⚠️ Total des agents différent du total du jour (case en orange)' + (hors.length ? ' : synthèse(s) validée(s) par ' + esc(hors.join(', ')) + ', absent(s) de la liste des agents d\'expédition (Configuration).' : '.') + '</div>' : '';
+    }
+    $('#chgSemPrec').onclick = () => { semDebut = isoPlus(semDebut, -7); chgSemaine(false); };
+    $('#chgSemSuiv').onclick = () => { semDebut = isoPlus(semDebut, 7); chgSemaine(false); };
+    window.chgOuvrirSemaine = () => { semDebut = null; chgSemaine(false); };
+    window.chgRelireSemaine = () => chgSemaine(true);
 
     // API pour showForm / synchro
     window.chgOuvrirBureau = () => { vueJour = null; onglet('voy'); chgCharger(false); };
