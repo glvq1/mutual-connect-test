@@ -42,7 +42,7 @@ self.addEventListener('notificationclick', e => {
     return clients.openWindow(ecran ? url + '#' + ecran : url);
   }));
 });
-const CACHE = 'mutual-test-shell-v15';
+const CACHE = 'mutual-test-shell-v16';
 const SHELL = ['./', 'index.html', 'manifest.json', 'firebase-config.js', 'icon-192.png', 'icon-512.png', 'assets/logo-mutual.png'];
 
 self.addEventListener('install', e => {
