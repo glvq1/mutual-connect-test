@@ -8477,7 +8477,7 @@ function entEditionAgents(ouvrir) {
             + '<input type="password" data-c="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="' + (a.pin ? 'PIN défini ✓ (vide = inchangé)' : 'Code PIN (4 chiffres)') + '" style="flex:1 1 160px;min-height:48px;font-size:16px;padding:0 10px;border:2px solid var(--line);border-radius:10px;font-family:inherit">'
             + '</div>').join('')
         + '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">'
-        + '<input type="password" id="entMdpAgents" placeholder="Mot de passe encadrant entretien ou admin" autocomplete="off" style="flex:1 1 200px;min-height:48px;font-size:16px;padding:0 10px;border:2px solid var(--line);border-radius:10px;font-family:inherit">'
+        + '<input type="password" id="entMdpAgents" placeholder="Mot de passe QHSE ou admin" autocomplete="off" style="flex:1 1 200px;min-height:48px;font-size:16px;padding:0 10px;border:2px solid var(--line);border-radius:10px;font-family:inherit">'
         + '<button type="button" class="ent-btn debut" onclick="entEnregistrerAgents()">Enregistrer</button>'
         + '<button type="button" class="ent-btn annuler" onclick="entEditionAgents(false)">Fermer</button></div></div>';
     box.style.display = '';
@@ -8495,7 +8495,7 @@ function entEnregistrerAgents() {
     const pins = agents.map(a => a.pin).filter(Boolean);
     if (new Set(pins).size !== pins.length) { showError('Deux agents ne peuvent pas avoir le même code PIN.'); return; }
     const mdp = document.getElementById('entMdpAgents').value;
-    if (!mdp) { showError('Saisissez le mot de passe encadrant entretien ou admin.'); return; }
+    if (!mdp) { showError('Saisissez le mot de passe QHSE ou admin.'); return; }
     showLoading();
     google.script.run
         .withSuccessHandler(r => {
