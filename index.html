@@ -4562,7 +4562,6 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                 <p class="bn-aide">Obligatoire. Photographiez la lettre de voiture à plat, en entier et lisible (3 pages au maximum). Elle sera ajoutée au PDF du bon.</p>
                 <div class="bn-lv-btns">
                     <label class="bn-lv-btn" id="beLvBtnPhoto">📸 Prendre la photo<input type="file" accept="image/*" capture="environment" hidden onchange="beLvAjouter(this)"></label>
-                    <label class="bn-lv-btn bn-lv-btn-sec" id="beLvBtnGalerie">🖼️ Choisir dans la galerie<input type="file" accept="image/*" hidden onchange="beLvAjouter(this)"></label>
                 </div>
                 <div class="bn-lv-vignettes" id="beLvVignettes"></div>
                 <div class="bn-lv-etat" id="beLvEtat"></div>
@@ -10513,7 +10512,7 @@ function beLvRendre() {
         zone.appendChild(v);
     });
     const n = beLvPhotos.length, plein = n >= BE_LV_MAX;
-    ['beLvBtnPhoto', 'beLvBtnGalerie'].forEach(id => document.getElementById(id).classList.toggle('bn-lv-off', plein));
+    document.getElementById('beLvBtnPhoto').classList.toggle('bn-lv-off', plein);
     const etat = document.getElementById('beLvEtat');
     etat.className = 'bn-lv-etat' + (n ? ' ok' : '');
     etat.textContent = n ? '✓ ' + n + ' page(s) de lettre de voiture' + (plein ? ' (maximum atteint)' : '')
