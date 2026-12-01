@@ -13647,6 +13647,7 @@ function gaGrpRendreFenetre() {
                 + ' title="' + gaEsc(gr.lab) + '"><span class="o">' + gr.ordre + '</span><small>' + gaGrpSup(gr.eut) + ' sup.</small></button>'; }).join('')
         + '</div><div class="ga-small ga-grp-info" data-info="' + g + '"></div></div>').join('')
         + '<button type="button" class="ga-btn ga-btn-s ga-btn-sm" id="gaGrpBtnNum">✏️ Changer les n° d\'ordre</button>'
+        + '<div id="gaGrpReste"></div>'
         + '<div id="gaGrpNums" style="display:none">' + ordreAff.map(k => { const gr = gaGrpBrouillon.groupes[k];
             return '<label class="ga-grp-o"><span class="lab ' + gaGrpCls(gr.lab) + '">' + gaEsc(gr.lab) + '</span>'
                 + '<input type="number" inputmode="numeric" min="1" max="999" step="5" data-o="' + k + '" value="' + gr.ordre + '"></label>'; }).join('') + '</div>';
@@ -13676,28 +13677,35 @@ function gaGrpRendreFenetre() {
 // [SUPPORTS] nb de supports d'un ordre : EUT du plan détaillé arrondi au supérieur
 function gaGrpSup(eut) { return Math.ceil(Math.round(eut * 1000) / 1000); }
 // Ordres touchés → nb de supports des gares de la fenêtre remplis tout seuls (toujours modifiables à la main).
-// Répartition sur toute la tournée : ordres du plus haut (1er chargé) au plus bas ; un ordre sur plusieurs gares
-// remplit ses gares dans l'ordre des n° jusqu'à leur nb de places (9, ou 8), le reste va dans sa dernière gare.
-// Une porte rouge n'a pas de limite (elle prend ce qui reste).
+// Répartition sur toute la tournée : ordres du plus haut (1er chargé) au plus bas ; chaque gare est remplie au plus
+// jusqu'à sa capacité nominale (9, ou 8), dans l'ordre des n°. Ce qui ne rentre pas = reste à garer dans une autre gare.
+// Une porte rouge n'a pas de limite.
 function gaGrpRepartir() {
-    const br = gaGrpBrouillon, pris = {}, part = {};
-    if (!br) return part;
+    const br = gaGrpBrouillon, pris = {}, part = {}, restes = [];
+    if (!br) return { part: part, restes: restes };
     br.groupes.slice().sort((a, b) => b.ordre - a.ordre).forEach(gr => {
-        const gs = gr.gares.slice().sort(gaGrpTri);
+        if (!gr.gares.length) return;
         let reste = gaGrpSup(gr.eut);
-        gs.forEach((g, i) => {
+        gr.gares.slice().sort(gaGrpTri).forEach(g => {
             const capa = g[0] === 'P' ? Infinity : gaCapa(+g);
-            const n = i === gs.length - 1 ? reste : Math.max(0, Math.min(reste, capa - (pris[g] || 0)));
+            const n = Math.max(0, Math.min(reste, capa - (pris[g] || 0)));
             pris[g] = (pris[g] || 0) + n;
             reste -= n;
             (part[g] = part[g] || []).push({ ordre: gr.ordre, n: n });
         });
+        if (reste > 0) restes.push({ gr: gr, n: reste });
     });
-    return part;
+    return { part: part, restes: restes };
+}
+// Prochaine gare libre pour la tournée après les gares de la fenêtre (même sens que les raccourcis « Autres gares »)
+function gaGrpGareSuivante(t) {
+    const deja = [gaSel].concat(gaExtras.map(e => e.g), gaGaresDeTournee(t));
+    for (let g = Math.max.apply(null, deja) + 1; g <= 90; g++) if (deja.indexOf(g) === -1 && gaEtatGroupe_(g, t).ok) return g;
+    return null;
 }
 function gaGrpAutoSupports() {
     if (!gaGrpBrouillon) return;
-    const part = gaGrpRepartir();
+    const r = gaGrpRepartir(), part = r.part;
     const fenetre = [String(gaSel)].concat(gaExtras.map(e => String(e.g)));
     let extrasModifies = false;
     fenetre.forEach(g => {
@@ -13714,6 +13722,25 @@ function gaGrpAutoSupports() {
         const info = document.querySelector('#gaGrpListe [data-info="' + g + '"]'), p = part[g];
         if (info) info.textContent = p ? 'Nb de supports : ' + Math.min(30, p.reduce((x, o) => x + o.n, 0))
             + ' (' + p.map(o => 'ordre ' + o.ordre + ' : ' + o.n).join(' + ') + ')' : '';
+    });
+    // Ce qui ne rentre pas dans la capacité des gares : proposer la gare libre suivante
+    const zone = document.getElementById('gaGrpReste');
+    if (!zone) return;
+    const t = gaGrpBrouillon.t;
+    zone.innerHTML = r.restes.map((x, i) => {
+        const g = gaGrpGareSuivante(t);
+        return '<div class="ga-info warn">Ordre ' + x.gr.ordre + ' : <b>' + x.n + ' support' + (x.n > 1 ? 's' : '') + '</b> ne rentrent pas (capacité des gares atteinte).'
+            + (g && gaExtras.length + 1 < GA_MAX_GROUPE ? ' <button type="button" class="ga-btn ga-btn-s ga-btn-sm" data-reste="' + i + '" data-g="' + g + '">➕ Mettre en gare ' + g + '</button>'
+                : ' Ajouter une gare ou mettre le surplus à la main.') + '</div>';
+    }).join('');
+    zone.querySelectorAll('button[data-reste]').forEach(btn => {
+        btn.onclick = () => {
+            const x = r.restes[+btn.dataset.reste], g = +btn.dataset.g;
+            if (!gaExtras.some(e => e.g === g)) { gaExtras.push({ g: g, s: gaCapa(g) }); gaExtras.sort((a, b) => a.g - b.g); }
+            if (x.gr.gares.indexOf(String(g)) === -1) x.gr.gares.push(String(g));
+            gaRendreGroupe();
+            gaGrpAutoSupports();
+        };
     });
 }
 // À la validation de la gare : envoi des groupages modifiés (un seul appel pour tout le voyage)
