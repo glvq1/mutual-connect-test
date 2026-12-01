@@ -3206,6 +3206,12 @@ html.mc-sombre .db-kpi-sub { color: #b5b5b5; }
 .db-mods { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-auto-rows: 1fr; gap: 14px; }
 .db-mods > .db-mod { min-width: 0; min-height: 168px; }
 .db-mods > .db-mod .db-mod-d { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* [SIGNALER] choix du module depuis le bouton de l'en-tête */
+#signalerModal .modal-content { max-width: 560px; max-height: 92vh; overflow-y: auto; }
+.sig-intro { text-align: center; color: #666; margin: -8px 0 16px; }
+.sig-choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.sig-choix > .db-mod { min-height: 0; padding: 14px 14px 14px 12px; }
+html.mc-sombre .sig-intro { color: #b8b0a2; }
 .mcp-pills { display: flex; flex-wrap: nowrap; gap: 4px; overflow: hidden; min-height: 22px; }
 .mcp-zone { margin-top: auto; }
 .sm-pills { margin-top: 6px; }
@@ -3606,6 +3612,41 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         </div>
     </div>
 
+    <!-- ===== [SIGNALER] CHOIX DU MODULE (bouton « Signaler un problème » de l'en-tête) ===== -->
+    <div class="modal-overlay" id="signalerModal" onclick="if (event.target === this) fermerSignaler()">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="signalerTitre">
+            <div class="modal-header" id="signalerTitre">Signaler un problème</div>
+            <div class="modal-body">
+                <div class="sig-intro">Où se situe le problème ?</div>
+                <div class="sig-choix">
+                    <div class="db-mod m-tech" role="button" tabindex="0" onclick="choisirSignaler('menuTechnique')">
+                        <span class="db-mod-top"><span class="db-mod-ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.07 10.81A5 5 0 0 1 17.62 3.97L15 6.59l2.41 2.41 2.62-2.62A5 5 0 0 1 13.19 12.93L5.86 20.26a1.5 1.5 0 0 1-2.12-2.12z"/></svg></span></span>
+                        <span class="db-mod-t">Technique</span>
+                        <span class="db-mod-d">Équipement, engin, porte, filmeuse, imprimante</span>
+                    </div>
+                    <div class="db-mod m-borne" role="button" tabindex="0" onclick="choisirSignaler('menuLocaux')">
+                        <span class="db-mod-top"><span class="db-mod-ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 6.5h6"/><path d="M9 10.5h6"/><path d="M9 14.5h3"/><circle cx="12" cy="18.5" r=".6"/></svg></span></span>
+                        <span class="db-mod-t">Locaux</span>
+                        <span class="db-mod-d">Salle de pause, toilettes, vestiaires, chambre</span>
+                    </div>
+                    <div class="db-mod m-qual" role="button" tabindex="0" onclick="choisirSignaler('menuQhse')">
+                        <span class="db-mod-top"><span class="db-mod-ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M14 6a6 6 0 0 1 6 6v3"/><path d="M4 15v-3a6 6 0 0 1 6-6"/><rect x="2" y="15" width="20" height="4" rx="1"/></svg></span></span>
+                        <span class="db-mod-t">QHSE</span>
+                        <span class="db-mod-d">Qualité, hygiène, sécurité, environnement</span>
+                    </div>
+                    <div class="db-mod m-gv" role="button" tabindex="0" onclick="choisirSignaler('menuGV')">
+                        <span class="db-mod-top"><span class="db-mod-ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5"/><path d="M12 12v9"/></svg></span></span>
+                        <span class="db-mod-t">GV</span>
+                        <span class="db-mod-d">Zone anomalie, picking à reconditionner</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal btn-modal-cancel" onclick="fermerSignaler()">Annuler</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ===== MODAL NOTIFICATIONS PUSH ===== -->
     <div class="modal-overlay" id="notifModal">
         <div class="modal-content">
@@ -3747,7 +3788,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                 <button type="button" class="mc-pill mc-theme" id="navConfig" onclick="showForm('formConfig')" aria-label="Configuration" title="Configuration">⚙️</button>
                 <button type="button" class="mc-pill mc-pill-notif" id="navNotif" hidden onclick="ouvrirNotifs()" aria-label="Notifications" title="Notifications">🔔</button>
             </nav>
-            <button type="button" class="mc-cta" onclick="showBloc('menuTechnique')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Signaler un problème</button>
+            <button type="button" class="mc-cta" onclick="ouvrirSignaler()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Signaler un problème</button>
         </div>
     </header>
 
@@ -9038,6 +9079,17 @@ function hideAllMenus() {
     document.getElementById('menuPrincipal').style.display = 'none';
     document.querySelectorAll('.sous-menu').forEach(m => m.classList.remove('active'));
 }
+
+// [SIGNALER] Bouton « Signaler un problème » : choix du module au lieu d'ouvrir toujours la Technique
+function ouvrirSignaler() { document.getElementById('signalerModal').classList.add('show'); }
+function fermerSignaler() { document.getElementById('signalerModal').classList.remove('show'); }
+function choisirSignaler(blocId) { fermerSignaler(); showBloc(blocId); }
+document.addEventListener('keydown', e => {
+    const m = document.getElementById('signalerModal');
+    if (!m || !m.classList.contains('show')) return;
+    if (e.key === 'Escape') fermerSignaler();
+    else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#signalerModal .db-mod')) { e.preventDefault(); e.target.click(); }
+});
 
 function showBloc(blocId) {
     blocCourant = blocId;
