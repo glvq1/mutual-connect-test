@@ -14724,10 +14724,19 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         L[i] = h[i] !== h[i - 1] ? 'dédié' : (niv(p) >= 1 ? p : 'groupage2');
         return L;
     }
+    // Groupages numérotés dans l'ordre de la synthèse (1re livraison en haut = groupage1) ; découpage de la macro gardé
+    function numeroterHaut(L) {
+        let n = 0;
+        return L.map((x, i) => {
+            if (x === 'dédié') return x;
+            if (!i || L[i - 1] !== x) n++;
+            return 'groupage' + n;
+        });
+    }
     function labels(v) {
         if (v._lab) return v._lab;
         const h = v.plan.lignes.map(l => l.liv.slice(11)).reverse();
-        v._lab = labelsVoyage(h).reverse();
+        v._lab = numeroterHaut(labelsVoyage(h).reverse());
         return v._lab;
     }
     const labCls = l => l === 'dédié' ? 'lab-d' : 'lab-g' + Math.min(4, +String(l).slice(8) || 1);
@@ -15420,7 +15429,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         mcChargerPersonnes(change => { if (change && !T.agent) rendreTablette(); }); }; // [AGENTS]
     window.chgRelire = () => chgCharger(true);
     // [GROUPAGES] libellés dédié / groupageN d'une liste de magasins (plan des gares)
-    window.chgLabelsLignes = lignes => labelsVoyage(lignes.map(l => String(l.liv || '').slice(11)).reverse()).reverse();
+    window.chgLabelsLignes = lignes => numeroterHaut(labelsVoyage(lignes.map(l => String(l.liv || '').slice(11)).reverse()).reverse());
     window.chgOrdresLignes = ordresLignes; // [ORDRE]
     window.chgOccupe = () => envois > 0 || chargement || !$('#chgModal').hidden || minuteurBrouillon !== null;
     window.chgQuitter = () => enregistrerBrouillon();
