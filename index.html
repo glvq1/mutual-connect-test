@@ -52,7 +52,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     // [ENTRETIEN] tâches des agents d'entretien : tout en direct (pas de version Apps Script)
     entretien: { entTableau: 'ent_tableau', entSuivi: 'ent_suivi', entDebuter: 'ent_debuter', entTerminer: 'ent_terminer', entAnnuler: 'ent_annuler', entNonFait: 'ent_non_fait', entIdentifier: 'ent_identifier' },
     // [CHARGEMENT] synthèses de chargement : lecture / écriture directes (import, bilan mail et trame suivi : Apps Script)
-    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine' }
+    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares' }
   };
   var routeSb = {};
   if (SB && SB.url && SB.cle) {
@@ -3238,6 +3238,21 @@ html.mc-sombre .rem-filtre button { background: #26231f; }
 .ga-bloc .ga-tt small { display: block; font-size: 9px; font-weight: 600; }
 .ga-bloc td.t-multi { padding: 0 1px; vertical-align: middle; height: auto; }
 .ga-plein .ga-bloc .ga-tt { font-size: 14px; }
+/* [GROUPAGES] pastilles sur les gares + liste dans la fenêtre d'une gare */
+.ga-bloc .ga-grp { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin-top: 2px; }
+.ga-grp b { display: inline-block; min-width: 18px; padding: 0 3px; border-radius: 5px; font-size: 10px; font-weight: 800; line-height: 14px; text-align: center; }
+.ga-plein .ga-grp b { font-size: 12px; line-height: 16px; }
+.ga-grp .gd, .ga-grp-l .gd { background: #1f4f7a; color: #fff; }
+.ga-grp .g1, .ga-grp-l .g1 { background: #e0a800; color: #3a2a00; }
+.ga-grp .g2, .ga-grp-l .g2 { background: #2e8b57; color: #fff; }
+.ga-grp .g3, .ga-grp-l .g3 { background: #a0368a; color: #fff; }
+.ga-grp .g4, .ga-grp-l .g4 { background: #555; color: #fff; }
+.ga-grp-l { padding: 8px 0; border-top: 1px solid #eee5d3; }
+.ga-grp-l:first-child { border-top: 0; }
+.ga-grp-l .lab { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 12px; font-weight: 800; margin-right: 6px; }
+.ga-grp-l .noms { font-size: 13px; color: #666; }
+.ga-grp-l .ga-chips { margin-top: 6px; }
+#gaBtnGrp.on { background: var(--secondary); border-color: var(--secondary); color: #fff; }
 .ga-bloc td.t-coupe { border-top: 3px solid #000; }
 .ga-extra input.ga-autre-t { width: 120px; min-height: 48px; font-size: 18px; border: 2px solid #ddd; border-radius: 8px; padding: 0 8px; font-family: inherit; }
 .ga-extra input.ga-po-s { width: 110px; min-height: 48px; font-size: 18px; border: 2px solid #ddd; border-radius: 8px; padding: 0 8px; text-align: center; font-family: inherit; }
@@ -3872,6 +3887,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                 <input type="file" id="gaImpFic" accept=".xlsm,.xlsx,.xls,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onchange="gaImpLire(this)">
                 <button class="ga-btn ga-btn-s ga-btn-sm" id="gaBtnPlein" onclick="gaBasculerPlein()" style="display:none">⛶ Plein écran</button>
                 <button class="ga-btn ga-btn-s ga-btn-sm ga-btn-theme" id="gaBtnTheme" onclick="gaBasculerPapier()">📄 Plan papier</button>
+                <button class="ga-btn ga-btn-s ga-btn-sm" id="gaBtnGrp" onclick="gaGrpBasculer()" title="Afficher ou cacher les groupages sur les gares">🏷️ Groupages</button>
                 <span class="ga-aide-trace">🖐️ Glisser dans tous les sens pour se déplacer · ✏️ appui long sur les cases puis glisser vers le bas pour tracer · toucher le n° de gare pour saisir</span>
                 <span class="ga-maj" id="gaMaj"></span>
             </div>
@@ -3972,6 +3988,12 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                             </div>
                             <div id="gaExtras"></div>
                             <div class="ga-total-groupe" id="gaTotalGroupe"></div>
+                        </div>
+                        <!-- [GROUPAGES] gare(s) de chaque groupage, reprises dans la synthèse de chargement -->
+                        <div class="ga-field" id="gaBlocGrp" style="display:none">
+                            <label>Groupages de la tournée</label>
+                            <div class="ga-small" style="margin-bottom:6px">Toucher la ou les gares de chaque groupage. Repris dans la colonne « Gares » de la synthèse de chargement (l'agent peut corriger).</div>
+                            <div id="gaGrpListe"></div>
                         </div>
                         <div class="ga-row-btn">
                             <button class="ga-btn ga-btn-p" onclick="gaValider()">✅ Valider</button>
@@ -13140,6 +13162,7 @@ function gaRetirerTourneeLocal(g, t) {
 
 // ----- Chargement -----
 function gaOuvrirEcran() {
+    gaGrpMajBouton(); // [GROUPAGES]
     gaAppliquerPlein();
     gaCharger();
     clearInterval(gaMinuteur);
@@ -13194,6 +13217,7 @@ function gaRecevoir(r) {
     gaMajRetour();
     document.getElementById('gaMaj').textContent = '🕒 À jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     gaRendu();
+    gaGrpCharger(); // [GROUPAGES]
     gaImpRendreListe(); // [IMPORT] suggestions recalculées sur le plan à jour
     if (gaImp && gaImp.auto && r.pcMaj && r.pcMaj !== gaImp.maj) gaImpAuto(true); // [IMPORT] nouveau plan envoyé par le fichier Excel
     return true;
@@ -13256,7 +13280,7 @@ function gaRendu() {
                     const pn = GA_PORTES_ORDRE[iPorte++], lp = gaPortes()[pn] || [];
                     rows.nb.push(gaTd('porte pr click' + (lp.length ? ' pr-occ' : ''),
                         '<div class="pr-l">' + lp.map(x => '<span class="ga-tt" style="background:' + gaCouleur(x.t) + '">' + gaEsc(x.t)
-                            + (x.s != null ? '<small>' + x.s + ' sup.</small>' : '') + '</span>').join('') + '</div><div class="pr-lab">PORTE ROUGE</div>',
+                            + (x.s != null ? '<small>' + x.s + ' sup.</small>' : '') + '</span>').join('') + gaGrpPastilles('P' + pn, lp.map(x => x.t)) + '</div><div class="pr-lab">PORTE ROUGE</div>',
                         ' rowspan="' + hauteur + '" onclick="gaOuvrirPorte(' + pn + ')" title="Porte rouge ' + pn + ' : noter des tournées"'));
                 }
                 return; // 'mur' : pas de colonne, trait épais sur la gare suivante
@@ -13294,8 +13318,9 @@ function gaRendu() {
             else if (indispo) rows.tou.push(gaTd(bord, ''));
             else if (sg) rows.tou.push(gaTd('ga-sug' + bord + clic + etatCls, gaEsc(sg.t), on + ' title="Suggestion (non enregistrée)"'));
             else if (liste.length > 1) rows.tou.push(gaTd('t-attr t-multi' + bord + clic + etatCls, // [MULTI] tournées empilées
-                liste.map(o => '<span class="ga-tt" style="background:' + gaCouleur(o.t) + '">' + gaEsc(o.t) + '</span>').join(''), on));
-            else rows.tou.push(gaTd((a ? 't-attr' : (ref.occasionnelle ? 'occ' : '')) + bord + clic + etatCls, a ? gaEsc(a.t) : '',
+                liste.map(o => '<span class="ga-tt" style="background:' + gaCouleur(o.t) + '">' + gaEsc(o.t) + '</span>').join('')
+                + gaGrpPastilles(g, liste.map(o => o.t)), on));
+            else rows.tou.push(gaTd((a ? 't-attr' : (ref.occasionnelle ? 'occ' : '')) + bord + clic + etatCls, a ? gaEsc(a.t) + gaGrpPastilles(g, [a.t]) : '',
                 on + (a ? ' style="background:' + gaCouleur(a.t) + '"' : '')));
             // 9 cases supports
             const debutRun = (() => { let d = g; while (gaRef(d - 1).indispo === 'Filmeuse' && d > 1) d--; return d; })();
@@ -13455,6 +13480,7 @@ function gaOuvrir(g, n) {
     const ref = gaRef(g);
     if (ref.indispo) { showInfo('Gare ' + g + ' : ' + ref.indispo); return; }
     gaSel = g;
+    gaGrpBrouillon = null; // [GROUPAGES]
     const a = gaPlan.attr[g], b = gaPlan.bloc[g];
     document.getElementById('gaShTitre').textContent = 'Gare ' + g;
     document.getElementById('gaShSous').textContent = [gaChambre(g), ref.caisson ? 'Caisson ' + ref.caisson : '', ref.equip,
@@ -13515,6 +13541,116 @@ function gaOuvrir(g, n) {
     gaOnglet('attr');
     gaOuvrirFenetre();
     setTimeout(() => { const f = document.getElementById('gaTournee'); f.focus(); f.select(); }, 50); // ouvre le pavé numérique
+}
+// ===== [GROUPAGES] GROUPAGES PAR GARE =====
+// Lus dans les synthèses de chargement (chgGroupages) ; saisis dans la fenêtre d'une gare (chgMajGares),
+// rangés dans la colonne « Gares » de chaque magasin de la synthèse.
+let gaGrp = {};            // tournée → { voyage, groupes: [{ lab, idx: [i], noms: [], gares: ['12', 'P3'] }] }
+let gaGrpBrouillon = null; // fenêtre ouverte : { t, voyage, groupes (copie modifiable), avant (texte d'origine) }
+function gaGrpVoir() { try { return localStorage.getItem('gaGrp') !== '0'; } catch (e) { return true; } }
+function gaGrpBasculer() {
+    try { localStorage.setItem('gaGrp', gaGrpVoir() ? '0' : '1'); } catch (e) {}
+    gaGrpMajBouton();
+    gaRendu();
+}
+function gaGrpMajBouton() { const b = document.getElementById('gaBtnGrp'); if (b) b.classList.toggle('on', gaGrpVoir()); }
+function gaGrpCourt(lab) { return lab === 'dédié' ? 'D' : 'G' + (String(lab).slice(8) || '1'); }
+function gaGrpCls(lab) { return lab === 'dédié' ? 'gd' : 'g' + Math.min(4, +String(lab).slice(8) || 1); }
+function gaGrpLire(txt) { return (String(txt || '').toUpperCase().match(/P?\d{1,2}/g) || []).filter((x, i, a) => a.indexOf(x) === i); }
+function gaGrpTri(a, b) {
+    const pa = a[0] === 'P', pb = b[0] === 'P';
+    return pa !== pb ? (pa ? 1 : -1) : Number(a.replace('P', '')) - Number(b.replace('P', ''));
+}
+function gaGrpTexte(gares) { return gares.slice().sort(gaGrpTri).join(' · '); }
+function gaGrpCharger() {
+    if (typeof window.chgLabelsLignes !== 'function') return;
+    google.script.run
+        .withSuccessHandler(r => {
+            if (!r || !r.success || !Array.isArray(r.voyages)) return;
+            const m = {};
+            r.voyages.forEach(v => {
+                if (!v.tournee || m[v.tournee] || !Array.isArray(v.lignes) || !v.lignes.length) return; // journée la plus récente d'abord
+                const L = window.chgLabelsLignes(v.lignes), groupes = [];
+                v.lignes.forEach((l, i) => {
+                    if (!i || L[i] !== L[i - 1] || L[i] === 'dédié') groupes.push({ lab: L[i], idx: [], noms: [], gares: [] });
+                    const gr = groupes[groupes.length - 1];
+                    gr.idx.push(i);
+                    gr.noms.push(l.nom || l.code || '');
+                    gaGrpLire((v.gares || [])[i]).forEach(x => { if (gr.gares.indexOf(x) === -1) gr.gares.push(x); });
+                });
+                m[v.tournee] = { voyage: v.voyage, groupes: groupes };
+            });
+            gaGrp = m;
+            gaRendu();
+        })
+        .withFailureHandler(() => {}) // module Chargement absent : pas de pastilles
+        .chgGroupages();
+}
+// Pastilles sous le n° de tournée d'une gare (ou d'une porte rouge : cle = 'P' + n°)
+function gaGrpPastilles(cle, tournees) {
+    if (!gaGrpVoir()) return '';
+    const b = [];
+    tournees.forEach(t => {
+        const x = gaGrp[t];
+        if (x) x.groupes.forEach(gr => {
+            if (gr.gares.indexOf(String(cle)) !== -1) b.push('<b class="' + gaGrpCls(gr.lab) + '" title="' + gaEsc(t + ' · ' + gr.lab + ' : ' + gr.noms.join(', ')) + '">' + gaGrpCourt(gr.lab) + '</b>');
+        });
+    });
+    return b.length ? '<div class="ga-grp">' + b.join('') + '</div>' : '';
+}
+// Bloc « Groupages de la tournée » de la fenêtre d'une gare
+function gaGrpRendreFenetre() {
+    const bloc = document.getElementById('gaBlocGrp');
+    const t = gaLireTournee(), x = t && gaGrp[t];
+    if (!x || !gaSel) { bloc.style.display = 'none'; gaGrpBrouillon = null; return; }
+    if (!gaGrpBrouillon || gaGrpBrouillon.t !== t) {
+        const groupes = x.groupes.map(gr => ({ lab: gr.lab, idx: gr.idx.slice(), noms: gr.noms.slice(), gares: gr.gares.slice() }));
+        gaGrpBrouillon = { t: t, voyage: x.voyage, groupes: groupes, avant: groupes.map(gr => gaGrpTexte(gr.gares)) };
+        // Une seule gare pour la tournée et rien de noté : tous les groupages y sont
+        const seule = gaGaresDeTournee(t).concat([gaSel]).filter((g, i, a) => a.indexOf(g) === i);
+        if (seule.length === 1 && !gaExtras.length && !gaPortesDeTournee(t).length && groupes.every(gr => !gr.gares.length)) {
+            groupes.forEach(gr => { gr.gares = [String(gaSel)]; });
+        }
+    }
+    // Gares proposées : celle ouverte, celles ajoutées, celles déjà occupées par la tournée, ses portes rouges
+    const cand = [String(gaSel)].concat(gaExtras.map(e => String(e.g)), gaGaresDeTournee(t).map(String), gaPortesDeTournee(t).map(p => 'P' + p));
+    gaGrpBrouillon.groupes.forEach(gr => gr.gares.forEach(g => cand.push(g)));
+    const liste = cand.filter((g, i, a) => a.indexOf(g) === i).sort(gaGrpTri);
+    const zone = document.getElementById('gaGrpListe');
+    zone.innerHTML = gaGrpBrouillon.groupes.map((gr, k) => '<div class="ga-grp-l"><span class="lab ' + gaGrpCls(gr.lab) + '">' + gaEsc(gr.lab) + '</span>'
+        + '<span class="noms">' + gaEsc(gr.noms.join(', ')) + '</span><div class="ga-chips">'
+        + liste.map(g => '<button type="button" class="ga-btn ga-btn-s ga-btn-sm' + (gr.gares.indexOf(g) !== -1 ? ' on' : '') + '" data-k="' + k + '" data-g="' + g + '">'
+            + (g[0] === 'P' ? 'Porte ' + g.slice(1) : 'Gare ' + g) + '</button>').join('') + '</div></div>').join('');
+    zone.querySelectorAll('button[data-k]').forEach(btn => {
+        btn.onclick = () => {
+            const gr = gaGrpBrouillon.groupes[+btn.dataset.k], i = gr.gares.indexOf(btn.dataset.g);
+            if (i === -1) gr.gares.push(btn.dataset.g); else gr.gares.splice(i, 1);
+            btn.classList.toggle('on', i === -1);
+        };
+    });
+    bloc.style.display = '';
+}
+// À la validation de la gare : envoi des groupages modifiés (un seul appel pour tout le voyage)
+function gaGrpEnregistrer(t) {
+    const br = gaGrpBrouillon;
+    gaGrpBrouillon = null;
+    if (!br || br.t !== t) return;
+    const liste = [];
+    br.groupes.forEach((gr, k) => {
+        const txt = gaGrpTexte(gr.gares);
+        if (txt !== br.avant[k]) gr.idx.forEach(i => liste.push({ i: i, gares: txt }));
+    });
+    if (!liste.length) return;
+    const x = gaGrp[t];
+    if (x) br.groupes.forEach((gr, k) => { if (x.groupes[k]) x.groupes[k].gares = gr.gares.slice(); }); // affichage immédiat
+    google.script.run
+        .withSuccessHandler(r => {
+            if (!r || !r.success) showError('Groupages non enregistrés : ' + ((r && r.error) || 'erreur'));
+            gaGrpCharger();
+            if (typeof window.chgRelire === 'function' && /formChg/.test((document.querySelector('.form-section.active') || {}).id || '')) window.chgRelire();
+        })
+        .withFailureHandler(e => { showError('Groupages non enregistrés : ' + e.message); gaGrpCharger(); })
+        .chgMajGares({ voyage: br.voyage, liste: liste });
 }
 function gaMajSupports() {
     document.getElementById('gaCapa').textContent = 'Places : ' + gaCapa(gaSel);
@@ -13615,6 +13751,7 @@ function gaRendreGroupe() {
     });
     liste.querySelectorAll('button[data-x]').forEach(b => { b.onclick = () => { gaExtras.splice(+b.dataset.x, 1); gaRendreGroupe(); }; });
     gaMajTotalGroupe();
+    gaGrpRendreFenetre(); // [GROUPAGES] gares proposées = celles de la tournée
 }
 function gaMajTotalGroupe() {
     const el = document.getElementById('gaTotalGroupe');
@@ -13682,6 +13819,7 @@ function gaValider() {
     extras.forEach(x => { const ex = gaPlan.attr[x.g]; gaPlan.attr[x.g] = { t: t, s: x.s, autres: ex && ex.t === t ? (ex.autres || []) : [] }; });
     const nbG = gaGaresDeTournee(t).length;
     const resume = nbG > 1 ? ' (total ' + gaTotalTournee(t) + ' sup. sur ' + nbG + ' gares)' : '';
+    gaGrpEnregistrer(t); // [GROUPAGES]
     gaFermer();
     if (!extras.length) {
         gaAppel('enregistrerGare', [{ date: gaPlan.date, gare: g, tournee: t, supports: s, autres: autres.map(x => ({ tournee: x.t, supports: x.s })) }],
@@ -15247,6 +15385,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     window.chgOuvrirAgent = () => { vueJour = null; T.voyage = null; brouillon = null; rendreTablette(); chgCharger(false);
         mcChargerPersonnes(change => { if (change && !T.agent) rendreTablette(); }); }; // [AGENTS]
     window.chgRelire = () => chgCharger(true);
+    // [GROUPAGES] libellés dédié / groupageN d'une liste de magasins (plan des gares)
+    window.chgLabelsLignes = lignes => labelsVoyage(lignes.map(l => String(l.liv || '').slice(11)).reverse()).reverse();
     window.chgOccupe = () => envois > 0 || chargement || !$('#chgModal').hidden || minuteurBrouillon !== null;
     window.chgQuitter = () => enregistrerBrouillon();
 })();
