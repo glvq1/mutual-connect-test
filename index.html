@@ -3459,6 +3459,9 @@ html.mc-sombre .ent-kpi.rouge b { color: #ff8a7a; }
 .sc .a4 table{border-collapse:collapse;width:100%}
 .sc .a4 td,.sc .a4 th{border:1px solid #000;padding:2px 4px;height:16px;vertical-align:middle}
 .sc .a4 th{background:#e8e8e8;font-weight:700;text-align:center}
+/* [CHARGEMENT] Trait épais entre deux groupages (ou dédiés) différents */
+.sc .a4 tr.grp-sep td{border-top:2.5px solid #000}
+.sc .mini tr.grp-sep td,.sc .mag tr.grp-sep td{border-top:3px solid var(--secondary)}
 .sc .a4 .titre{font-size:20px;font-weight:700;text-align:center}
 .sc .a4 .v{font-weight:700;color:#003a8c}
 .sc .a4 .box{display:inline-block;width:10px;height:10px;border:1px solid #000;margin-right:3px;vertical-align:-1px;text-align:center;line-height:9px;font-size:10px;font-weight:700}
@@ -3526,6 +3529,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
   html.chg-imp #chgImpression table{border-collapse:collapse;width:100%}
   html.chg-imp #chgImpression td,html.chg-imp #chgImpression th{border:1px solid #000;padding:1px 3px;height:14px}
   html.chg-imp #chgImpression th{background:#e8e8e8}
+  html.chg-imp #chgImpression tr.grp-sep td{border-top:2.5px solid #000}
   html.chg-imp #chgImpression .titre{font-size:18px;font-weight:700;text-align:center}
   html.chg-imp #chgImpression .v{font-weight:700;color:#003a8c}
   html.chg-imp #chgImpression .box{display:inline-block;width:9px;height:9px;border:1px solid #000;margin-right:3px;text-align:center;line-height:8px;font-size:9px;font-weight:700}
@@ -14570,6 +14574,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
     const labCls = l => l === 'dédié' ? 'lab-d' : 'lab-g' + Math.min(4, +String(l).slice(8) || 1);
     const labHtml = l => '<span class="lab ' + labCls(l) + '">' + esc(l) + '</span>';
+    // Nouveau groupe de livraison : groupage différent du magasin précédent, ou magasin dédié
+    const sepGrp = (L, i) => i > 0 && (L[i] !== L[i - 1] || L[i] === 'dédié') ? ' class="grp-sep"' : '';
     const heure = v => v.prevue.slice(11);
     const dateFr = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
     const transp = v => { const t = String(v.plan.transporteur || ''); if (t.startsWith('STEF')) return 'STEF';
@@ -14722,7 +14728,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="legende">' + ['dédié', 'groupage1', 'groupage2', 'groupage3'].map(labHtml).join('') + '<span class="note">Gares à noter par magasin (vide par défaut). En grisé : gares de la tournée au plan des gares, à titre indicatif.</span></div>'
             + '<div class="tab" style="max-height:320px"><table class="mini"><tr><th>#</th><th></th><th>Code</th><th>Magasin</th><th>Livraison</th><th>EUT</th><th>Gares</th><th>Sup/tournée</th><th>À charger</th></tr>'
             + v.plan.lignes.map((l, i) => { const m = v.mag[i] || {};
-                return '<tr><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td>' + l.eut + '</td>'
+                return '<tr' + sepGrp(L, i) + '><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td>' + l.eut + '</td>'
                     + '<td><input data-m="' + i + '" data-mk="gares" value="' + esc(m.gares || '') + '" placeholder="' + esc(garesTxt(v)) + '" style="width:86px"></td><td><input data-m="' + i + '" data-mk="supT" inputmode="numeric" value="' + esc(m.supT || '') + '"></td><td><input data-m="' + i + '" data-mk="charger" inputmode="numeric" value="' + esc(m.charger || '') + '"></td></tr>'; }).join('')
             + '</table></div>'
             + '<h2 style="margin-top:14px">Restes déclarés (RAL / RAQ)</h2>' + listeRestesHtml(v, true)
@@ -14821,7 +14827,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const s = v.saisie, a = agentData(v), c = calc(v), L = labels(v);
         const rows = v.plan.lignes.map((l, i) => { const m = v.mag[i] || {}, am = (a.mag || {})[i] || {};
             const rs = restesMag(v, l.code), q = rs.filter(r => r.type === 'RAQ').length, nL = rs.length - q;
-            return '<tr><td>' + esc(L[i]) + '</td><td>' + esc(l.code) + '</td><td colspan="3">' + esc(l.nom) + '</td><td>' + val(am.gares || m.gares || '') + '</td><td>' + val(m.supT) + '</td><td>' + val(m.charger) + '</td><td>'
+            return '<tr' + sepGrp(L, i) + '><td>' + esc(L[i]) + '</td><td>' + esc(l.code) + '</td><td colspan="3">' + esc(l.nom) + '</td><td>' + val(am.gares || m.gares || '') + '</td><td>' + val(m.supT) + '</td><td>' + val(m.charger) + '</td><td>'
                 + val([q ? q : '', nL ? nL + ' RAL' : ''].filter(Boolean).join(' + ')) + '</td><td>' + val(am.chep) + '</td><td>' + val(am.demi) + '</td><td>' + val(am.autres) + '</td></tr>'; });
         while (rows.length < 28) rows.push('<tr><td></td><td></td><td colspan="3"></td>' + '<td></td>'.repeat(7) + '</tr>');
         const emb = EMB.map(e => '<tr><td colspan="2">' + e[0] + ' - ' + e[1] + '</td><td style="width:40px">' + val((a.emb || {})[e[0]]) + '</td></tr>').join('');
@@ -14953,7 +14959,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="legende">' + ['dédié', 'groupage1', 'groupage2', 'groupage3'].map(labHtml).join('') + '<span class="note">Trié par heure de livraison client (1re en haut). Gares : notez celles du magasin ; en grisé, gares de la tournée à titre indicatif.</span></div>'
             + '<div class="tab" style="max-height:420px"><table class="mag"><tr><th>#</th><th></th><th>Code</th><th>Magasin</th><th>Livr.</th><th>Gares</th><th>Sup/tournée</th><th>À charger</th><th>Reste (RAL/RAQ)</th><th>CHEP</th><th>½ CHEP</th><th>Autres</th></tr>'
             + v.plan.lignes.map((l, i) => { const m = a.mag[i] || {}, mb = v.mag[i] || {}, rs = restesMag(v, l.code), q = rs.filter(r => r.type === 'RAQ').length, nL = rs.length - q;
-                return '<tr><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td><input class="mono" data-mg="' + i + '" data-mgk="gares" value="' + esc(m.gares || mb.gares || '') + '" placeholder="' + esc(garesTxt(v)) + '" style="width:86px"></td><td>' + esc(mb.supT || '') + '</td><td><b>' + esc(mb.charger || '') + '</b></td>'
+                return '<tr' + sepGrp(L, i) + '><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td><input class="mono" data-mg="' + i + '" data-mgk="gares" value="' + esc(m.gares || mb.gares || '') + '" placeholder="' + esc(garesTxt(v)) + '" style="width:86px"></td><td>' + esc(mb.supT || '') + '</td><td><b>' + esc(mb.charger || '') + '</b></td>'
                     + '<td><button type="button" class="btn ' + (rs.length ? 'd' : 's') + '" data-reste="' + esc(l.code) + '" style="min-height:44px;padding:0 10px;font-size:14px">' + (rs.length ? [q ? q + ' RAQ' : '', nL ? nL + ' RAL' : ''].filter(Boolean).join(' · ') + ' ✎' : '＋') + '</button></td>'
                     + ['chep', 'demi', 'autres'].map(k => '<td><input data-mg="' + i + '" data-mgk="' + k + '" type="number" min="0" inputmode="numeric" value="' + esc(m[k] ?? '') + '"></td>').join('') + '</tr>'; }).join('')
             + '</table></div><div style="margin-top:10px">' + ((v.restes || []).length ? listeRestesHtml(v, false) : '') + '</div></div>'
