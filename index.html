@@ -3885,7 +3885,6 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                 <button class="ga-btn ga-btn-p ga-btn-sm" id="gaBtnMaj" onclick="gaActualiser()">🔄 Actualiser</button>
                 <button class="ga-btn ga-btn-s ga-btn-sm" id="gaBtnRetour" onclick="gaRetour()" disabled>↩️ Retour<span class="ga-retour-lib" id="gaRetourLib">Rien à annuler</span></button>
                 <button class="ga-btn ga-btn-s ga-btn-sm" onclick="gaOuvrirLiberation()">🧹 Libérer les attributions</button>
-                <button class="ga-btn ga-btn-s ga-btn-sm" id="gaBtnImp" onclick="gaImpAuto()">📥 Importer plan de chargement</button>
                 <button class="ga-btn ga-btn-p ga-btn-sm" id="gaBtnSug" onclick="gaImpOuvrir()" style="display:none">💡 Suggestions</button>
                 <input type="file" id="gaImpFic" accept=".xlsm,.xlsx,.xls,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onchange="gaImpLire(this)">
                 <button class="ga-btn ga-btn-s ga-btn-sm" id="gaBtnPlein" onclick="gaBasculerPlein()" style="display:none">⛶ Plein écran</button>
@@ -13221,8 +13220,8 @@ function gaRecevoir(r) {
     document.getElementById('gaMaj').textContent = '🕒 À jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     gaRendu();
     gaGrpCharger(); // [GROUPAGES]
-    // [IMPORT] plan de chargement chargé d'office (dernier envoi du fichier Excel), sauf s'il a été effacé à la main
-    if (!gaImp && !gaImpEfface) gaImpAuto(true);
+    // [IMPORT] plan de chargement chargé d'office (dernier envoi du fichier Excel) ; suggestions masquées jusqu'à « 💡 Suggestions »
+    if (!gaImp) gaImpAuto(true);
     gaImpRendreListe(); // [IMPORT] suggestions recalculées sur le plan à jour
     if (gaImp && gaImp.auto && r.pcMaj && r.pcMaj !== gaImp.maj) gaImpAuto(true); // [IMPORT] nouveau plan envoyé par le fichier Excel
     return true;
@@ -14107,7 +14106,7 @@ function gaLibValider() {
 // sinon la tablette perd le doigt et le geste est annulé).
 // ===== [IMPORT] PLAN DE CHARGEMENT → SUGGESTIONS DE GARES =====
 // Source automatique : le fichier Excel de l'Expédition envoie ses onglets PLAN NEWS à chaque enregistrement
-// (macro « EnvoiMutualConnect » → PlanChargement.gs). « 📥 Importer plan de chargement » relit le dernier envoi :
+// (macro « EnvoiMutualConnect » → PlanChargement.gs). Le dernier envoi est relu d'office ; « 💡 Suggestions » les affiche :
 // aucun fichier à chercher. Secours : « 📂 Choisir un fichier » (.xlsm / .xlsx lu dans la tablette avec SheetJS).
 // Ce ne sont que des SUGGESTIONS : rien n'est écrit tant que l'encadrement ne valide pas.
 // Règles :
@@ -14133,7 +14132,6 @@ const GA_IMP_PAS_PLAN = 3000;       // [AVANCE] écart d'ordre entre deux plans 
 // [PARTIES] tournées déjà chargées, cochées dans l'appli : partagées entre tablettes (PlanChargement.gs), jamais suggérées
 let gaImp = null;
 let gaImpChargement = false;
-let gaImpEfface = false; // « Effacer » : plus d'import automatique jusqu'au prochain import demandé
 
 const gaImpHhmm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 const gaImpNorm = v => String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -14195,7 +14193,7 @@ function gaImpAnalyserLignes(rows) {
 
 // Ajoute / remplace des plans (même série + même date = le plus récent gagne), sans perdre les tournées ignorées
 function gaImpFusionner(nouveaux, auto, maj) {
-    const avant = gaImp || { plans: [], parties: {}, voir: true, auto: false, maj: '' };
+    const avant = gaImp || { plans: [], parties: {}, voir: false, auto: false, maj: '' }; // suggestions à la demande
     const plans = avant.plans.filter(p => !nouveaux.some(n => n.serie === p.serie && n.datePlan === p.datePlan));
     nouveaux.forEach(n => plans.push(n));
     const auj = gaPlan ? gaPlan.date : '';
@@ -14221,7 +14219,6 @@ function gaImpTournees() {
 // ----- Import automatique (dernier plan envoyé par le fichier Excel) -----
 function gaImpAuto(silencieux) {
     if (!gaPlan) { if (!silencieux) showError('Plan des gares pas encore chargé.'); return; }
-    if (!silencieux) gaImpEfface = false;
     if (gaImpChargement) return;
     gaImpChargement = true;
     if (!silencieux) showLoading();
@@ -14413,14 +14410,14 @@ const gaImpPlage = gs => {
 // ----- Fenêtre des suggestions -----
 function gaImpOuvrir() {
     if (!gaImp) { gaImpAuto(); return; }
+    if (!gaImp.voir) { gaImp.voir = true; gaRendu(); } // « 💡 Suggestions » : pointillés affichés sur le plan
     document.getElementById('gaOvImp').classList.add('show');
     gaImpRendreListe();
 }
 function gaImpFermer() { document.getElementById('gaOvImp').classList.remove('show'); }
 function gaImpBasculerVoir() { if (!gaImp) return; gaImp.voir = !gaImp.voir; gaRendu(); gaImpRendreListe(); }
 function gaImpEffacer() {
-    gaImp = null;
-    gaImpEfface = true;
+    gaImp = null; // le plan est relu (suggestions masquées) à la prochaine actualisation
     gaImpFermer();
     gaRendu();
     showToast('Suggestions effacées — rien n\'a été enregistré', 'info');
@@ -14458,8 +14455,9 @@ function gaImpPartiesJusqua() {
 function gaImpMajBouton() {
     const b = document.getElementById('gaBtnSug');
     if (!b) return;
-    if (!gaImp || !gaPlan || !gaImp.plans.length) { b.style.display = 'none'; return; }
+    if (!gaPlan) { b.style.display = 'none'; return; }
     b.style.display = '';
+    if (!gaImp || !gaImp.plans.length) { b.textContent = '💡 Suggestions'; return; } // ouvre la fenêtre (recharger / choisir un fichier)
     b.textContent = '💡 Suggestions (' + gaImpCalculer().sugg.filter(t => t.vague === 1 && t.gares.length).length + ')';
 }
 
