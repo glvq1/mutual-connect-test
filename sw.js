@@ -42,7 +42,7 @@ self.addEventListener('notificationclick', e => {
     return clients.openWindow(ecran ? url + '#' + ecran : url);
   }));
 });
-const CACHE = 'mutual-test-shell-v30';
+const CACHE = 'mutual-test-shell-v31';
 const SHELL = ['./', 'index.html', 'manifest.json', 'firebase-config.js', 'icon-192.png', 'icon-512.png', 'assets/logo-mutual.png'];
 
 self.addEventListener('install', e => {
@@ -60,5 +60,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return; // Google passe en direct
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  // [FIX] GitHub Pages autorise le navigateur à garder la page 10 min : on revérifie à chaque fois
+  // (réponse « 304 » légère si rien n'a changé), sinon une relance pouvait rouvrir l'ancienne version.
+  const req = e.request.mode === 'navigate' || /\.(html|js|json)$|\/$/.test(url.pathname)
+    ? fetch(e.request, { cache: 'no-cache' }) : fetch(e.request);
+  e.respondWith(req.catch(() => caches.match(e.request)));
 });
