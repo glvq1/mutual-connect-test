@@ -13221,6 +13221,8 @@ function gaRecevoir(r) {
     document.getElementById('gaMaj').textContent = '🕒 À jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     gaRendu();
     gaGrpCharger(); // [GROUPAGES]
+    // [IMPORT] plan de chargement chargé d'office (dernier envoi du fichier Excel), sauf s'il a été effacé à la main
+    if (!gaImp && !gaImpEfface) gaImpAuto(true);
     gaImpRendreListe(); // [IMPORT] suggestions recalculées sur le plan à jour
     if (gaImp && gaImp.auto && r.pcMaj && r.pcMaj !== gaImp.maj) gaImpAuto(true); // [IMPORT] nouveau plan envoyé par le fichier Excel
     return true;
@@ -13499,8 +13501,11 @@ function gaOuvrir(g, n) {
     }
     tabs.style.display = 'flex';
     // suggestions : tournées déjà sur le plan (tournée répartie sur plusieurs gares)
-    document.getElementById('gaDlTournees').innerHTML = gaToutesTournees()
-        .map(t => '<option value="' + gaEsc(t) + '" label="' + gaOuEst(t) + '"></option>').join('');
+    const surPlan = gaToutesTournees();
+    document.getElementById('gaDlTournees').innerHTML = surPlan
+        .map(t => '<option value="' + gaEsc(t) + '" label="' + gaOuEst(t) + '"></option>').join('')
+        + gaImpTournees().filter(x => surPlan.indexOf(x.t) === -1) // [IMPORT] pas encore garées
+            .map(x => '<option value="' + gaEsc(x.t) + '" label="' + gaEsc('plan de chargement · ' + gaImpHhmm(x.min) + ' · ' + x.sup + ' sup.') + '"></option>').join('');
     gaAutres = a && a.autres ? a.autres.map(x => ({ t: x.t, s: x.s })) : []; // [MULTI]
     document.getElementById('gaTournee').value = a ? a.t : '';
     // Supports par défaut : trait tracé au doigt, sinon valeur déjà enregistrée, sinon capacité de la gare (9, ou 8 pour les gares concernées).
@@ -13672,7 +13677,9 @@ function gaMajTournee() {
     const t = gaLireTournee(), gs = t ? gaGaresDeTournee(t).filter(x => x !== gaSel) : [], ps = t ? gaPortesDeTournee(t) : [];
     document.getElementById('gaTourneeInfo').textContent = [
         gs.length ? 'Tournée aussi en gare ' + gs.join(', ') + ' (' + gs.reduce((x, g) => x + gaSupTourneeGare(g, t), 0) + ' sup.)' : '',
-        ps.length ? 'notée à la porte rouge ' + ps.join(', ') : ''].filter(Boolean).join(' · ');
+        ps.length ? 'notée à la porte rouge ' + ps.join(', ') : '',
+        (x => x ? 'plan de chargement : ' + gaImpHhmm(x.min) + ', ' + x.sup + ' sup.' + (x.tr ? ', ' + x.tr : '') : '')(t && gaImpTournees().find(y => y.t === t)) // [IMPORT]
+    ].filter(Boolean).join(' · ');
     gaRendreGroupe();
     gaMajTotalGare();
 }
@@ -14126,6 +14133,7 @@ const GA_IMP_PAS_PLAN = 3000;       // [AVANCE] écart d'ordre entre deux plans 
 // [PARTIES] tournées déjà chargées, cochées dans l'appli : partagées entre tablettes (PlanChargement.gs), jamais suggérées
 let gaImp = null;
 let gaImpChargement = false;
+let gaImpEfface = false; // « Effacer » : plus d'import automatique jusqu'au prochain import demandé
 
 const gaImpHhmm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 const gaImpNorm = v => String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -14213,6 +14221,7 @@ function gaImpTournees() {
 // ----- Import automatique (dernier plan envoyé par le fichier Excel) -----
 function gaImpAuto(silencieux) {
     if (!gaPlan) { if (!silencieux) showError('Plan des gares pas encore chargé.'); return; }
+    if (!silencieux) gaImpEfface = false;
     if (gaImpChargement) return;
     gaImpChargement = true;
     if (!silencieux) showLoading();
@@ -14411,6 +14420,7 @@ function gaImpFermer() { document.getElementById('gaOvImp').classList.remove('sh
 function gaImpBasculerVoir() { if (!gaImp) return; gaImp.voir = !gaImp.voir; gaRendu(); gaImpRendreListe(); }
 function gaImpEffacer() {
     gaImp = null;
+    gaImpEfface = true;
     gaImpFermer();
     gaRendu();
     showToast('Suggestions effacées — rien n\'a été enregistré', 'info');
