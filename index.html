@@ -13580,7 +13580,7 @@ function gaGrpCharger() {
                     gr.noms.push(l.nom || l.code || '');
                     gaGrpLire((v.gares || [])[i]).forEach(x => { if (gr.gares.indexOf(x) === -1) gr.gares.push(x); });
                 });
-                m[v.tournee] = { voyage: v.voyage, groupes: groupes };
+                if (groupes.length > 1) m[v.tournee] = { voyage: v.voyage, groupes: groupes }; // un seul groupe : pas d'ordres à gérer
             });
             gaGrp = m;
             gaRendu();
@@ -14739,8 +14739,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         });
         return O;
     }
-    const ordres = v => ordresLignes(v.plan.lignes, labels(v), v.plan.lignes.map((l, i) => (v.mag[i] || {}).ordre));
-    const ordreHtml = o => '<b class="ordre-chg" title="Ordre de chargement">' + o + '</b>';
+    // Un seul groupe (tout le voyage livré ensemble) : pas d'ordre affiché
+    const ordres = v => { const L = labels(v), O = ordresLignes(v.plan.lignes, L, v.plan.lignes.map((l, i) => (v.mag[i] || {}).ordre));
+        return L.some((x, i) => i && (x !== L[i - 1] || x === 'dédié')) ? O : O.map(() => ''); };
+    const ordreHtml = o => o === '' ? '' : '<b class="ordre-chg" title="Ordre de chargement">' + o + '</b>';
     const heure = v => v.prevue.slice(11);
     const dateFr = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
     const transp = v => { const t = String(v.plan.transporteur || ''); if (t.startsWith('STEF')) return 'STEF';
@@ -14992,7 +14994,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const s = v.saisie, a = agentData(v), c = calc(v), L = labels(v), O = ordres(v);
         const rows = v.plan.lignes.map((l, i) => { const m = v.mag[i] || {}, am = (a.mag || {})[i] || {};
             const rs = restesMag(v, l.code), q = rs.filter(r => r.type === 'RAQ').length, nL = rs.length - q;
-            return '<tr' + sepGrp(L, i) + '><td>' + esc(L[i]) + ' (' + O[i] + ')</td><td>' + esc(l.code) + '</td><td colspan="3">' + esc(l.nom) + '</td><td>' + val(am.gares || m.gares || '') + '</td><td>' + val(m.supT) + '</td><td>' + val(m.charger) + '</td><td>'
+            return '<tr' + sepGrp(L, i) + '><td>' + esc(L[i]) + (O[i] === '' ? '' : ' (' + O[i] + ')') + '</td><td>' + esc(l.code) + '</td><td colspan="3">' + esc(l.nom) + '</td><td>' + val(am.gares || m.gares || '') + '</td><td>' + val(m.supT) + '</td><td>' + val(m.charger) + '</td><td>'
                 + val([q ? q : '', nL ? nL + ' RAL' : ''].filter(Boolean).join(' + ')) + '</td><td>' + val(am.chep) + '</td><td>' + val(am.demi) + '</td><td>' + val(am.autres) + '</td></tr>'; });
         while (rows.length < 28) rows.push('<tr><td></td><td></td><td colspan="3"></td>' + '<td></td>'.repeat(7) + '</tr>');
         const emb = EMB.map(e => '<tr><td colspan="2">' + e[0] + ' - ' + e[1] + '</td><td style="width:40px">' + val((a.emb || {})[e[0]]) + '</td></tr>').join('');
