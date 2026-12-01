@@ -3253,7 +3253,9 @@ html.mc-sombre .rem-filtre button { background: #26231f; }
 .ga-grp-l .noms { font-size: 13px; color: #666; }
 .ga-grp-o { display: inline-flex; align-items: center; gap: 6px; margin: 8px 12px 0 0; font-weight: 800; font-size: 14px; }
 .ga-grp-gare { display: block; font-size: 14px; margin-bottom: 2px; }
-.ga-grp-chip { min-width: 64px; font-size: 18px; font-weight: 800; }
+.ga-grp-chip { min-width: 72px; font-size: 18px; font-weight: 800; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.ga-grp-chip small { font-size: 11px; font-weight: 700; opacity: .85; }
+.ga-grp-info { margin-top: 4px; font-weight: 700; }
 .ga-grp-chip.on.gd { background: #1f4f7a; border-color: #1f4f7a; color: #fff; }
 .ga-grp-chip.on.g1 { background: #e0a800; border-color: #e0a800; color: #3a2a00; }
 .ga-grp-chip.on.g2 { background: #2e8b57; border-color: #2e8b57; color: #fff; }
@@ -13584,10 +13586,11 @@ function gaGrpCharger() {
                 if (!v.tournee || m[v.tournee] || !Array.isArray(v.lignes) || !v.lignes.length) return; // journée la plus récente d'abord
                 const L = window.chgLabelsLignes(v.lignes), O = window.chgOrdresLignes(v.lignes, L, v.ordres), groupes = [];
                 v.lignes.forEach((l, i) => {
-                    if (!i || L[i] !== L[i - 1] || L[i] === 'dédié') groupes.push({ lab: L[i], ordre: O[i], idx: [], noms: [], gares: [] });
+                    if (!i || L[i] !== L[i - 1] || L[i] === 'dédié') groupes.push({ lab: L[i], ordre: O[i], idx: [], noms: [], gares: [], eut: 0 });
                     const gr = groupes[groupes.length - 1];
                     gr.idx.push(i);
                     gr.noms.push(l.nom || l.code || '');
+                    gr.eut += Number(l.eut) || 0; // [SUPPORTS] EUT du plan détaillé
                     gaGrpLire((v.gares || [])[i]).forEach(x => { if (gr.gares.indexOf(x) === -1) gr.gares.push(x); });
                 });
                 if (groupes.length > 1) m[v.tournee] = { voyage: v.voyage, groupes: groupes }; // un seul groupe : pas d'ordres à gérer
@@ -13616,7 +13619,7 @@ function gaGrpRendreFenetre() {
     const t = gaLireTournee(), x = t && gaGrp[t];
     if (!x || !gaSel) { bloc.style.display = 'none'; gaGrpBrouillon = null; return; }
     if (!gaGrpBrouillon || gaGrpBrouillon.t !== t) {
-        const groupes = x.groupes.map(gr => ({ lab: gr.lab, ordre: gr.ordre, idx: gr.idx.slice(), noms: gr.noms.slice(), gares: gr.gares.slice() }));
+        const groupes = x.groupes.map(gr => ({ lab: gr.lab, ordre: gr.ordre, idx: gr.idx.slice(), noms: gr.noms.slice(), gares: gr.gares.slice(), eut: gr.eut }));
         gaGrpBrouillon = { t: t, voyage: x.voyage, groupes: groupes, avant: groupes.map(gr => gr.ordre + '|' + gaGrpTexte(gr.gares)) };
         // Une seule gare pour la tournée et rien de noté : tous les groupages y sont
         const seule = gaGaresDeTournee(t).concat([gaSel]).filter((g, i, a) => a.indexOf(g) === i);
@@ -13631,7 +13634,8 @@ function gaGrpRendreFenetre() {
     zone.innerHTML = gares.map(g => '<div class="ga-grp-l"><b class="ga-grp-gare">Gare ' + g + '</b><div class="ga-chips">'
         + ordreAff.map(k => { const gr = gaGrpBrouillon.groupes[k], on = gr.gares.indexOf(g) !== -1;
             return '<button type="button" class="ga-btn ga-btn-s ga-btn-sm ga-grp-chip' + (on ? ' on ' + gaGrpCls(gr.lab) : '') + '" data-k="' + k + '" data-g="' + g + '"'
-                + ' title="' + gaEsc(gr.lab) + '">' + gr.ordre + '</button>'; }).join('') + '</div></div>').join('')
+                + ' title="' + gaEsc(gr.lab) + '"><span class="o">' + gr.ordre + '</span><small>' + gaGrpSup(gr.eut) + ' sup.</small></button>'; }).join('')
+        + '</div><div class="ga-small ga-grp-info" data-info="' + g + '"></div></div>').join('')
         + '<button type="button" class="ga-btn ga-btn-s ga-btn-sm" id="gaGrpBtnNum">✏️ Changer les n° d\'ordre</button>'
         + '<div id="gaGrpNums" style="display:none">' + ordreAff.map(k => { const gr = gaGrpBrouillon.groupes[k];
             return '<label class="ga-grp-o"><span class="lab ' + gaGrpCls(gr.lab) + '">' + gaEsc(gr.lab) + '</span>'
@@ -13645,7 +13649,7 @@ function gaGrpRendreFenetre() {
             const o = Math.round(+inp.value);
             if (!(o >= 1 && o <= 999)) { inp.value = gaGrpBrouillon.groupes[+inp.dataset.o].ordre; showError('Ordre de chargement entre 1 et 999.'); return; }
             gaGrpBrouillon.groupes[+inp.dataset.o].ordre = o;
-            zone.querySelectorAll('button[data-k="' + inp.dataset.o + '"]').forEach(b => { b.textContent = o; });
+            zone.querySelectorAll('button[data-k="' + inp.dataset.o + '"] .o').forEach(b => { b.textContent = o; });
         };
     });
     zone.querySelectorAll('button[data-k]').forEach(btn => {
@@ -13654,9 +13658,38 @@ function gaGrpRendreFenetre() {
             if (i === -1) gr.gares.push(btn.dataset.g); else gr.gares.splice(i, 1);
             btn.classList.toggle('on', i === -1);
             btn.classList.toggle(gaGrpCls(gr.lab), i === -1);
+            gaGrpAutoSupports(btn.dataset.g);
         };
     });
     bloc.style.display = '';
+}
+// [SUPPORTS] nb de supports d'un ordre : EUT du plan détaillé arrondi au supérieur
+function gaGrpSup(eut) { return Math.ceil(Math.round(eut * 1000) / 1000); }
+// Ordres touchés pour une gare → nb de supports de cette gare rempli tout seul (toujours modifiable à la main).
+// Un ordre réparti sur plusieurs gares : on ne sait pas combien va dans chacune → pas de calcul, message.
+function gaGrpAutoSupports(g) {
+    const br = gaGrpBrouillon;
+    if (!br) return;
+    const dans = br.groupes.filter(gr => gr.gares.indexOf(g) !== -1);
+    const info = document.querySelector('#gaGrpListe [data-info="' + g + '"]');
+    const dire = t => { if (info) info.textContent = t; };
+    if (!dans.length) { dire(''); return; }
+    const partages = dans.filter(gr => gr.gares.some(x => x !== g));
+    if (partages.length) { dire('Ordre ' + partages.map(gr => gr.ordre).join(', ') + ' sur plusieurs gares : nb de supports à saisir à la main.'); return; }
+    const n = Math.min(30, gaGrpSup(dans.reduce((x, gr) => x + gr.eut, 0)));
+    if (g === String(gaSel)) {
+        document.getElementById('gaSupports').value = n;
+        gaMajTotalGroupe();
+        gaMajTotalGare();
+        dire('Nb de supports de la gare : ' + n + ' (ordres ' + dans.map(gr => gr.ordre).join(' + ') + ')');
+    } else {
+        const ex = gaExtras.find(e => String(e.g) === g);
+        if (!ex) return;
+        ex.s = n;
+        gaRendreGroupe(); // réaffiche les gares ajoutées (et ce bloc)
+        const info2 = document.querySelector('#gaGrpListe [data-info="' + g + '"]');
+        if (info2) info2.textContent = 'Nb de supports de la gare : ' + n + ' (ordres ' + dans.map(gr => gr.ordre).join(' + ') + ')';
+    }
 }
 // À la validation de la gare : envoi des groupages modifiés (un seul appel pour tout le voyage)
 function gaGrpEnregistrer(t) {
