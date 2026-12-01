@@ -13598,7 +13598,7 @@ function gaGrpPastilles(cle, tournees) {
     tournees.forEach(t => {
         const x = gaGrp[t];
         if (x) x.groupes.forEach(gr => {
-            if (gr.gares.indexOf(String(cle)) !== -1) b.push('<b class="' + gaGrpCls(gr.lab) + '" title="' + gaEsc(t + ' · ordre ' + gr.ordre + ' (' + gr.lab + ') : ' + gr.noms.join(', ')) + '">' + gr.ordre + '</b>');
+            if (gr.gares.indexOf(String(cle)) !== -1) b.push('<b class="' + gaGrpCls(gr.lab) + '" title="' + gaEsc(t + ' · ordre ' + gr.ordre + ' (' + gr.lab + ')') + '">' + gr.ordre + '</b>');
         });
     });
     return b.length ? '<div class="ga-grp">' + b.join('') + '</div>' : '';
@@ -13627,7 +13627,7 @@ function gaGrpRendreFenetre() {
     zone.innerHTML = ordreAff.map(k => { const gr = gaGrpBrouillon.groupes[k]; return '<div class="ga-grp-l">'
         + '<label class="ga-grp-o">Ordre <input type="number" inputmode="numeric" min="1" max="999" step="5" data-o="' + k + '" value="' + gr.ordre + '"></label>'
         + '<span class="lab ' + gaGrpCls(gr.lab) + '">' + gaEsc(gr.lab) + '</span>'
-        + '<span class="noms">' + gaEsc(gr.noms.join(', ')) + '</span><div class="ga-chips">'
+        + '<div class="ga-chips">'
         + liste.map(g => '<button type="button" class="ga-btn ga-btn-s ga-btn-sm' + (gr.gares.indexOf(g) !== -1 ? ' on' : '') + '" data-k="' + k + '" data-g="' + g + '">'
             + (g[0] === 'P' ? 'Porte ' + g.slice(1) : 'Gare ' + g) + '</button>').join('') + '</div></div>'; }).join('');
     zone.querySelectorAll('input[data-o]').forEach(inp => {
