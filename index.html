@@ -13628,6 +13628,9 @@ function gaGrpRendreFenetre() {
     if (!gaGrpBrouillon || gaGrpBrouillon.t !== t) {
         const groupes = x.groupes.map(gr => ({ lab: gr.lab, ordre: gr.ordre, idx: gr.idx.slice(), noms: gr.noms.slice(), gares: gr.gares.slice(), eut: gr.eut }));
         gaGrpBrouillon = { t: t, voyage: x.voyage, groupes: groupes, avant: groupes.map(gr => gr.ordre + '|' + gaGrpTexte(gr.gares)) };
+        // [PARTIE] gares notées lors d'un passage précédent (tournée libérée puis regarée) : oubliées si la tournée n'y est plus
+        const occupees = gaGaresDeTournee(t).map(String).concat(gaPortesDeTournee(t).map(p => 'P' + p), [String(gaSel)], gaExtras.map(e => String(e.g)));
+        groupes.forEach(gr => { gr.gares = gr.gares.filter(g => occupees.indexOf(g) !== -1); });
         // Une seule gare pour la tournée et rien de noté : tous les groupages y sont
         const seule = gaGaresDeTournee(t).concat([gaSel]).filter((g, i, a) => a.indexOf(g) === i);
         if (seule.length === 1 && !gaExtras.length && !gaPortesDeTournee(t).length && groupes.every(gr => !gr.gares.length)) {
@@ -13905,6 +13908,8 @@ function gaValider() {
     const nbG = gaGaresDeTournee(t).length;
     const resume = nbG > 1 ? ' (total ' + gaTotalTournee(t) + ' sup. sur ' + nbG + ' gares)' : '';
     gaGrpEnregistrer(t); // [GROUPAGES]
+    // [PARTIE] tournée notée partie (libérée) puis regarée : elle n'est plus partie (suggestions et synthèse cohérentes)
+    if (gaImp && gaImp.parties && gaImp.parties[t]) gaImpPartie([t], false);
     gaFermer();
     if (!extras.length) {
         gaAppel('enregistrerGare', [{ date: gaPlan.date, gare: g, tournee: t, supports: s, autres: autres.map(x => ({ tournee: x.t, supports: x.s })) }],
