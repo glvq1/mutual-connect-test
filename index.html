@@ -5806,7 +5806,14 @@ function mcNormaliser(t) {
 function mcChargerPersonnes(apres) {
     google.script.run
         .withSuccessHandler(res => {
-            if (res && res.success && Array.isArray(res.personnes)) mcPersonnes = res.personnes;
+            if (res && res.success && Array.isArray(res.personnes)) mcPersonnes = res.personnes.slice();
+            // [AGENTS] agents d'expédition (Configuration) reconnus aussi dans « Qui signale ? » (remontées depuis le PC)
+            if (res && res.success) {
+                const agents = Array.isArray(res.agentsExpedition) && res.agentsExpedition.length ? res.agentsExpedition
+                    : (typeof EQUIPE_EXPEDITION !== 'undefined' ? EQUIPE_EXPEDITION : []);
+                const connus = new Set(mcPersonnes.map(p => mcNormaliser(p.nom)));
+                agents.forEach(n => { if (n && !connus.has(mcNormaliser(n))) { connus.add(mcNormaliser(n)); mcPersonnes.push({ nom: String(n), poste: 'Agent d\'expédition' }); } });
+            }
             // [AGENTS] liste « Agents d'expédition » de Configuration : palettes iso, synthèses et « Synthèse individuelle » suivent
             if (res && res.success && Array.isArray(res.agentsExpedition) && res.agentsExpedition.length
                 && res.agentsExpedition.join('|') !== EQUIPE_EXPEDITION.join('|')) {
