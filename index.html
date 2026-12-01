@@ -11193,7 +11193,7 @@ function beRecapHtml() {
     ajout('Opération', beEtat.mouvement);
     ajout('Date', beEtat.date);
     ajout('Livré par', beNettoyer(beEtat.livrePar));
-    ajout('N° lettre de voiture', beLv());
+    if (beLv()) ajout('N° lettre de voiture', beLv());
     ajout('Photo(s) de la LV', beLvPhotos.length + ' page(s), ajoutée(s) au PDF');
     ajout('Donneur d\'ordre', beEtat.donneur.trim());
     if (beEtat.interDepot.trim()) ajout('Inter-dépôt', beEtat.interDepot.trim());
