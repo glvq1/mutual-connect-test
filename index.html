@@ -13658,38 +13658,53 @@ function gaGrpRendreFenetre() {
             if (i === -1) gr.gares.push(btn.dataset.g); else gr.gares.splice(i, 1);
             btn.classList.toggle('on', i === -1);
             btn.classList.toggle(gaGrpCls(gr.lab), i === -1);
-            gaGrpAutoSupports(btn.dataset.g);
+            gaGrpAutoSupports();
         };
     });
     bloc.style.display = '';
 }
 // [SUPPORTS] nb de supports d'un ordre : EUT du plan détaillé arrondi au supérieur
 function gaGrpSup(eut) { return Math.ceil(Math.round(eut * 1000) / 1000); }
-// Ordres touchés pour une gare → nb de supports de cette gare rempli tout seul (toujours modifiable à la main).
-// Un ordre réparti sur plusieurs gares : on ne sait pas combien va dans chacune → pas de calcul, message.
-function gaGrpAutoSupports(g) {
-    const br = gaGrpBrouillon;
-    if (!br) return;
-    const dans = br.groupes.filter(gr => gr.gares.indexOf(g) !== -1);
-    const info = document.querySelector('#gaGrpListe [data-info="' + g + '"]');
-    const dire = t => { if (info) info.textContent = t; };
-    if (!dans.length) { dire(''); return; }
-    const partages = dans.filter(gr => gr.gares.some(x => x !== g));
-    if (partages.length) { dire('Ordre ' + partages.map(gr => gr.ordre).join(', ') + ' sur plusieurs gares : nb de supports à saisir à la main.'); return; }
-    const n = Math.min(30, gaGrpSup(dans.reduce((x, gr) => x + gr.eut, 0)));
-    if (g === String(gaSel)) {
-        document.getElementById('gaSupports').value = n;
-        gaMajTotalGroupe();
-        gaMajTotalGare();
-        dire('Nb de supports de la gare : ' + n + ' (ordres ' + dans.map(gr => gr.ordre).join(' + ') + ')');
-    } else {
-        const ex = gaExtras.find(e => String(e.g) === g);
-        if (!ex) return;
-        ex.s = n;
-        gaRendreGroupe(); // réaffiche les gares ajoutées (et ce bloc)
-        const info2 = document.querySelector('#gaGrpListe [data-info="' + g + '"]');
-        if (info2) info2.textContent = 'Nb de supports de la gare : ' + n + ' (ordres ' + dans.map(gr => gr.ordre).join(' + ') + ')';
-    }
+// Ordres touchés → nb de supports des gares de la fenêtre remplis tout seuls (toujours modifiables à la main).
+// Répartition sur toute la tournée : ordres du plus haut (1er chargé) au plus bas ; un ordre sur plusieurs gares
+// remplit ses gares dans l'ordre des n° jusqu'à leur nb de places (9, ou 8), le reste va dans sa dernière gare.
+// Une porte rouge n'a pas de limite (elle prend ce qui reste).
+function gaGrpRepartir() {
+    const br = gaGrpBrouillon, pris = {}, part = {};
+    if (!br) return part;
+    br.groupes.slice().sort((a, b) => b.ordre - a.ordre).forEach(gr => {
+        const gs = gr.gares.slice().sort(gaGrpTri);
+        let reste = gaGrpSup(gr.eut);
+        gs.forEach((g, i) => {
+            const capa = g[0] === 'P' ? Infinity : gaCapa(+g);
+            const n = i === gs.length - 1 ? reste : Math.max(0, Math.min(reste, capa - (pris[g] || 0)));
+            pris[g] = (pris[g] || 0) + n;
+            reste -= n;
+            (part[g] = part[g] || []).push({ ordre: gr.ordre, n: n });
+        });
+    });
+    return part;
+}
+function gaGrpAutoSupports() {
+    if (!gaGrpBrouillon) return;
+    const part = gaGrpRepartir();
+    const fenetre = [String(gaSel)].concat(gaExtras.map(e => String(e.g)));
+    let extrasModifies = false;
+    fenetre.forEach(g => {
+        const p = part[g];
+        if (!p) return; // aucun ordre touché : on laisse la saisie
+        const n = Math.min(30, p.reduce((x, o) => x + o.n, 0));
+        if (g === String(gaSel)) document.getElementById('gaSupports').value = n;
+        else { const ex = gaExtras.find(e => String(e.g) === g); if (ex && ex.s !== n) { ex.s = n; extrasModifies = true; } }
+    });
+    if (extrasModifies) gaRendreGroupe(); // réaffiche les gares ajoutées (et ce bloc)
+    gaMajTotalGroupe();
+    gaMajTotalGare();
+    fenetre.forEach(g => {
+        const info = document.querySelector('#gaGrpListe [data-info="' + g + '"]'), p = part[g];
+        if (info) info.textContent = p ? 'Nb de supports : ' + Math.min(30, p.reduce((x, o) => x + o.n, 0))
+            + ' (' + p.map(o => 'ordre ' + o.ordre + ' : ' + o.n).join(' + ') + ')' : '';
+    });
 }
 // À la validation de la gare : envoi des groupages modifiés (un seul appel pour tout le voyage)
 function gaGrpEnregistrer(t) {
