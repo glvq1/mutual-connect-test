@@ -13619,8 +13619,8 @@ function gaGrpRendreFenetre() {
     gaGrpBrouillon.groupes.forEach(gr => gr.gares.forEach(g => cand.push(g)));
     const liste = cand.filter((g, i, a) => a.indexOf(g) === i).sort(gaGrpTri);
     const zone = document.getElementById('gaGrpListe');
-    // Affichage dans l'ordre de chargement (10 en premier)
-    const ordreAff = gaGrpBrouillon.groupes.map((gr, k) => k).sort((a, b) => gaGrpBrouillon.groupes[a].ordre - gaGrpBrouillon.groupes[b].ordre || b - a);
+    // Affichage dans l'ordre de chargement : le plus haut (1er chargé) en premier
+    const ordreAff = gaGrpBrouillon.groupes.map((gr, k) => k).sort((a, b) => gaGrpBrouillon.groupes[b].ordre - gaGrpBrouillon.groupes[a].ordre || b - a);
     zone.innerHTML = ordreAff.map(k => { const gr = gaGrpBrouillon.groupes[k]; return '<div class="ga-grp-l">'
         + '<label class="ga-grp-o">Ordre <input type="number" inputmode="numeric" min="1" max="999" step="5" data-o="' + k + '" value="' + gr.ordre + '"></label>'
         + '<span class="lab ' + gaGrpCls(gr.lab) + '">' + gaEsc(gr.lab) + '</span>'
@@ -14727,15 +14727,15 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const labHtml = l => '<span class="lab ' + labCls(l) + '">' + esc(l) + '</span>';
     // Nouveau groupe de livraison : groupage différent du magasin précédent, ou magasin dédié
     const sepGrp = (L, i) => i > 0 && (L[i] !== L[i - 1] || L[i] === 'dédié') ? ' class="grp-sep"' : '';
-    // [ORDRE] ordre de chargement de chaque magasin (langage de l'exploit) : 10, 20, 30… par groupe,
-    // en partant du 1er chargé (dernière livraison). Un ordre saisi au plan des gares (5 en 5…) est prioritaire.
+    // [ORDRE] ordre de chargement de chaque magasin (langage de l'exploit) : 10, 20, 30… par groupe, 10 = 1re livraison.
+    // Le 1er chargé (dernière livraison) a l'ordre le plus haut. Un ordre saisi au plan des gares (5 en 5…) est prioritaire.
     function ordresLignes(lignes, L, stockes) {
         const groupes = [];
         lignes.forEach((l, i) => { if (!i || L[i] !== L[i - 1] || L[i] === 'dédié') groupes.push([]); groupes[groupes.length - 1].push(i); });
         const O = new Array(lignes.length);
         groupes.forEach((idx, k) => {
             const saisi = idx.map(i => String((stockes || [])[i] || '')).find(x => /^\d{1,3}$/.test(x));
-            idx.forEach(i => { O[i] = saisi ? +saisi : 10 * (groupes.length - k); });
+            idx.forEach(i => { O[i] = saisi ? +saisi : 10 * (k + 1); });
         });
         return O;
     }
