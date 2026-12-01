@@ -3251,6 +3251,8 @@ html.mc-sombre .rem-filtre button { background: #26231f; }
 .ga-grp-l:first-child { border-top: 0; }
 .ga-grp-l .lab { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 12px; font-weight: 800; margin-right: 6px; }
 .ga-grp-l .noms { font-size: 13px; color: #666; }
+.ga-grp-o { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; font-weight: 800; font-size: 14px; }
+.ga-grp-o input { width: 72px; min-height: 44px; border: 2px solid var(--border-color); border-radius: 8px; font-size: 17px; font-weight: 800; text-align: center; }
 .ga-grp-l .ga-chips { margin-top: 6px; }
 #gaBtnGrp.on { background: var(--secondary); border-color: var(--secondary); color: #fff; }
 .ga-bloc td.t-coupe { border-top: 3px solid #000; }
@@ -3408,6 +3410,7 @@ html.mc-sombre .ent-kpi.rouge b { color: #ff8a7a; }
 .sc .st-ret{background:var(--red-bg);color:var(--red)}
 .sc .lab{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:800;white-space:nowrap}
 .sc .lab-d{background:#1f4f7a;color:#fff}
+.sc .ordre-chg{display:inline-block;min-width:30px;margin-right:5px;font-size:15px;font-weight:800;color:var(--dark);text-align:right}
 .sc .lab-g1{background:#e0a800;color:#3a2a00}
 .sc .lab-g2{background:#2e8b57;color:#fff}
 .sc .lab-g3{background:#a0368a;color:#fff}
@@ -3887,7 +3890,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                 <input type="file" id="gaImpFic" accept=".xlsm,.xlsx,.xls,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onchange="gaImpLire(this)">
                 <button class="ga-btn ga-btn-s ga-btn-sm" id="gaBtnPlein" onclick="gaBasculerPlein()" style="display:none">⛶ Plein écran</button>
                 <button class="ga-btn ga-btn-s ga-btn-sm ga-btn-theme" id="gaBtnTheme" onclick="gaBasculerPapier()">📄 Plan papier</button>
-                <button class="ga-btn ga-btn-s ga-btn-sm" id="gaBtnGrp" onclick="gaGrpBasculer()" title="Afficher ou cacher les groupages sur les gares">🏷️ Groupages</button>
+                <button class="ga-btn ga-btn-s ga-btn-sm" id="gaBtnGrp" onclick="gaGrpBasculer()" title="Afficher ou cacher les ordres de chargement sur les gares">🏷️ Ordres</button>
                 <span class="ga-aide-trace">🖐️ Glisser dans tous les sens pour se déplacer · ✏️ appui long sur les cases puis glisser vers le bas pour tracer · toucher le n° de gare pour saisir</span>
                 <span class="ga-maj" id="gaMaj"></span>
             </div>
@@ -3991,8 +3994,8 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                         </div>
                         <!-- [GROUPAGES] gare(s) de chaque groupage, reprises dans la synthèse de chargement -->
                         <div class="ga-field" id="gaBlocGrp" style="display:none">
-                            <label>Groupages de la tournée</label>
-                            <div class="ga-small" style="margin-bottom:6px">Toucher la ou les gares de chaque groupage. Repris dans la colonne « Gares » de la synthèse de chargement (l'agent peut corriger).</div>
+                            <label>Ordres de chargement de la tournée</label>
+                            <div class="ga-small" style="margin-bottom:6px">Ordres proposés de 10 en 10 (modifiables, ex. 15). Toucher la ou les gares de chaque ordre. Repris dans la synthèse de chargement (l'agent peut corriger les gares).</div>
                             <div id="gaGrpListe"></div>
                         </div>
                         <div class="ga-row-btn">
@@ -13545,7 +13548,7 @@ function gaOuvrir(g, n) {
 // ===== [GROUPAGES] GROUPAGES PAR GARE =====
 // Lus dans les synthèses de chargement (chgGroupages) ; saisis dans la fenêtre d'une gare (chgMajGares),
 // rangés dans la colonne « Gares » de chaque magasin de la synthèse.
-let gaGrp = {};            // tournée → { voyage, groupes: [{ lab, idx: [i], noms: [], gares: ['12', 'P3'] }] }
+let gaGrp = {};            // tournée → { voyage, groupes: [{ lab, ordre, idx: [i], noms: [], gares: ['12', 'P3'] }] }
 let gaGrpBrouillon = null; // fenêtre ouverte : { t, voyage, groupes (copie modifiable), avant (texte d'origine) }
 function gaGrpVoir() { try { return localStorage.getItem('gaGrp') !== '0'; } catch (e) { return true; } }
 function gaGrpBasculer() {
@@ -13554,7 +13557,6 @@ function gaGrpBasculer() {
     gaRendu();
 }
 function gaGrpMajBouton() { const b = document.getElementById('gaBtnGrp'); if (b) b.classList.toggle('on', gaGrpVoir()); }
-function gaGrpCourt(lab) { return lab === 'dédié' ? 'D' : 'G' + (String(lab).slice(8) || '1'); }
 function gaGrpCls(lab) { return lab === 'dédié' ? 'gd' : 'g' + Math.min(4, +String(lab).slice(8) || 1); }
 function gaGrpLire(txt) { return (String(txt || '').toUpperCase().match(/P?\d{1,2}/g) || []).filter((x, i, a) => a.indexOf(x) === i); }
 function gaGrpTri(a, b) {
@@ -13570,9 +13572,9 @@ function gaGrpCharger() {
             const m = {};
             r.voyages.forEach(v => {
                 if (!v.tournee || m[v.tournee] || !Array.isArray(v.lignes) || !v.lignes.length) return; // journée la plus récente d'abord
-                const L = window.chgLabelsLignes(v.lignes), groupes = [];
+                const L = window.chgLabelsLignes(v.lignes), O = window.chgOrdresLignes(v.lignes, L, v.ordres), groupes = [];
                 v.lignes.forEach((l, i) => {
-                    if (!i || L[i] !== L[i - 1] || L[i] === 'dédié') groupes.push({ lab: L[i], idx: [], noms: [], gares: [] });
+                    if (!i || L[i] !== L[i - 1] || L[i] === 'dédié') groupes.push({ lab: L[i], ordre: O[i], idx: [], noms: [], gares: [] });
                     const gr = groupes[groupes.length - 1];
                     gr.idx.push(i);
                     gr.noms.push(l.nom || l.code || '');
@@ -13593,7 +13595,7 @@ function gaGrpPastilles(cle, tournees) {
     tournees.forEach(t => {
         const x = gaGrp[t];
         if (x) x.groupes.forEach(gr => {
-            if (gr.gares.indexOf(String(cle)) !== -1) b.push('<b class="' + gaGrpCls(gr.lab) + '" title="' + gaEsc(t + ' · ' + gr.lab + ' : ' + gr.noms.join(', ')) + '">' + gaGrpCourt(gr.lab) + '</b>');
+            if (gr.gares.indexOf(String(cle)) !== -1) b.push('<b class="' + gaGrpCls(gr.lab) + '" title="' + gaEsc(t + ' · ordre ' + gr.ordre + ' (' + gr.lab + ') : ' + gr.noms.join(', ')) + '">' + gr.ordre + '</b>');
         });
     });
     return b.length ? '<div class="ga-grp">' + b.join('') + '</div>' : '';
@@ -13604,8 +13606,8 @@ function gaGrpRendreFenetre() {
     const t = gaLireTournee(), x = t && gaGrp[t];
     if (!x || !gaSel) { bloc.style.display = 'none'; gaGrpBrouillon = null; return; }
     if (!gaGrpBrouillon || gaGrpBrouillon.t !== t) {
-        const groupes = x.groupes.map(gr => ({ lab: gr.lab, idx: gr.idx.slice(), noms: gr.noms.slice(), gares: gr.gares.slice() }));
-        gaGrpBrouillon = { t: t, voyage: x.voyage, groupes: groupes, avant: groupes.map(gr => gaGrpTexte(gr.gares)) };
+        const groupes = x.groupes.map(gr => ({ lab: gr.lab, ordre: gr.ordre, idx: gr.idx.slice(), noms: gr.noms.slice(), gares: gr.gares.slice() }));
+        gaGrpBrouillon = { t: t, voyage: x.voyage, groupes: groupes, avant: groupes.map(gr => gr.ordre + '|' + gaGrpTexte(gr.gares)) };
         // Une seule gare pour la tournée et rien de noté : tous les groupages y sont
         const seule = gaGaresDeTournee(t).concat([gaSel]).filter((g, i, a) => a.indexOf(g) === i);
         if (seule.length === 1 && !gaExtras.length && !gaPortesDeTournee(t).length && groupes.every(gr => !gr.gares.length)) {
@@ -13617,10 +13619,21 @@ function gaGrpRendreFenetre() {
     gaGrpBrouillon.groupes.forEach(gr => gr.gares.forEach(g => cand.push(g)));
     const liste = cand.filter((g, i, a) => a.indexOf(g) === i).sort(gaGrpTri);
     const zone = document.getElementById('gaGrpListe');
-    zone.innerHTML = gaGrpBrouillon.groupes.map((gr, k) => '<div class="ga-grp-l"><span class="lab ' + gaGrpCls(gr.lab) + '">' + gaEsc(gr.lab) + '</span>'
+    // Affichage dans l'ordre de chargement (10 en premier)
+    const ordreAff = gaGrpBrouillon.groupes.map((gr, k) => k).sort((a, b) => gaGrpBrouillon.groupes[a].ordre - gaGrpBrouillon.groupes[b].ordre || b - a);
+    zone.innerHTML = ordreAff.map(k => { const gr = gaGrpBrouillon.groupes[k]; return '<div class="ga-grp-l">'
+        + '<label class="ga-grp-o">Ordre <input type="number" inputmode="numeric" min="1" max="999" step="5" data-o="' + k + '" value="' + gr.ordre + '"></label>'
+        + '<span class="lab ' + gaGrpCls(gr.lab) + '">' + gaEsc(gr.lab) + '</span>'
         + '<span class="noms">' + gaEsc(gr.noms.join(', ')) + '</span><div class="ga-chips">'
         + liste.map(g => '<button type="button" class="ga-btn ga-btn-s ga-btn-sm' + (gr.gares.indexOf(g) !== -1 ? ' on' : '') + '" data-k="' + k + '" data-g="' + g + '">'
-            + (g[0] === 'P' ? 'Porte ' + g.slice(1) : 'Gare ' + g) + '</button>').join('') + '</div></div>').join('');
+            + (g[0] === 'P' ? 'Porte ' + g.slice(1) : 'Gare ' + g) + '</button>').join('') + '</div></div>'; }).join('');
+    zone.querySelectorAll('input[data-o]').forEach(inp => {
+        inp.onchange = () => {
+            const o = Math.round(+inp.value);
+            if (!(o >= 1 && o <= 999)) { inp.value = gaGrpBrouillon.groupes[+inp.dataset.o].ordre; showError('Ordre de chargement entre 1 et 999.'); return; }
+            gaGrpBrouillon.groupes[+inp.dataset.o].ordre = o;
+        };
+    });
     zone.querySelectorAll('button[data-k]').forEach(btn => {
         btn.onclick = () => {
             const gr = gaGrpBrouillon.groupes[+btn.dataset.k], i = gr.gares.indexOf(btn.dataset.g);
@@ -13638,11 +13651,11 @@ function gaGrpEnregistrer(t) {
     const liste = [];
     br.groupes.forEach((gr, k) => {
         const txt = gaGrpTexte(gr.gares);
-        if (txt !== br.avant[k]) gr.idx.forEach(i => liste.push({ i: i, gares: txt }));
+        if (gr.ordre + '|' + txt !== br.avant[k]) gr.idx.forEach(i => liste.push({ i: i, gares: txt, ordre: String(gr.ordre) }));
     });
     if (!liste.length) return;
     const x = gaGrp[t];
-    if (x) br.groupes.forEach((gr, k) => { if (x.groupes[k]) x.groupes[k].gares = gr.gares.slice(); }); // affichage immédiat
+    if (x) br.groupes.forEach((gr, k) => { if (x.groupes[k]) { x.groupes[k].gares = gr.gares.slice(); x.groupes[k].ordre = gr.ordre; } }); // affichage immédiat
     google.script.run
         .withSuccessHandler(r => {
             if (!r || !r.success) showError('Groupages non enregistrés : ' + ((r && r.error) || 'erreur'));
@@ -14714,6 +14727,20 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const labHtml = l => '<span class="lab ' + labCls(l) + '">' + esc(l) + '</span>';
     // Nouveau groupe de livraison : groupage différent du magasin précédent, ou magasin dédié
     const sepGrp = (L, i) => i > 0 && (L[i] !== L[i - 1] || L[i] === 'dédié') ? ' class="grp-sep"' : '';
+    // [ORDRE] ordre de chargement de chaque magasin (langage de l'exploit) : 10, 20, 30… par groupe,
+    // en partant du 1er chargé (dernière livraison). Un ordre saisi au plan des gares (5 en 5…) est prioritaire.
+    function ordresLignes(lignes, L, stockes) {
+        const groupes = [];
+        lignes.forEach((l, i) => { if (!i || L[i] !== L[i - 1] || L[i] === 'dédié') groupes.push([]); groupes[groupes.length - 1].push(i); });
+        const O = new Array(lignes.length);
+        groupes.forEach((idx, k) => {
+            const saisi = idx.map(i => String((stockes || [])[i] || '')).find(x => /^\d{1,3}$/.test(x));
+            idx.forEach(i => { O[i] = saisi ? +saisi : 10 * (groupes.length - k); });
+        });
+        return O;
+    }
+    const ordres = v => ordresLignes(v.plan.lignes, labels(v), v.plan.lignes.map((l, i) => (v.mag[i] || {}).ordre));
+    const ordreHtml = o => '<b class="ordre-chg" title="Ordre de chargement">' + o + '</b>';
     const heure = v => v.prevue.slice(11);
     const dateFr = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
     const transp = v => { const t = String(v.plan.transporteur || ''); if (t.startsWith('STEF')) return 'STEF';
@@ -14849,7 +14876,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const v = S.voyages[selV], p = $('#chgPanneau');
         if (!v) { p.innerHTML = '<p class="note">Sélectionne un voyage pour le compléter.</p>'; return; }
         const s = v.saisie, verrou = statut(v) === 'parti', gs = garesDe(v).length || portesDe(v).length, manuel = s.nbSup !== undefined && s.nbSup !== '';
-        const L = labels(v);
+        const L = labels(v), O = ordres(v);
         p.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><h2 style="margin:0">Tournée ' + esc(nomT(v)) + ' · ' + v.voyage + '</h2><span style="margin-left:auto">' + statutHtml(v) + '</span></div>'
             + '<p class="note" style="margin:0 0 10px">' + esc(v.plan.transporteur) + ' · ' + esc(v.plan.tracteur) + ' · prévu ' + dateFr(v.prevue) + ' ' + heure(v) + ' · ' + esc(v.plan.commentaire) + (v.agent ? ' · pris par <b>' + esc(v.agent) + '</b>' : '') + '</p>'
             + '<div class="lien-gares">' + (gs ? 'Plan des gares : ' + garesChips(v) + ' · ' + supGares(v) + ' supports' : 'Pas encore garée au plan des gares : gares et nb de supports se rempliront tout seuls dès qu\'elle le sera.') + '</div>'
@@ -14866,7 +14893,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="legende">' + ['dédié', 'groupage1', 'groupage2', 'groupage3'].map(labHtml).join('') + '<span class="note">Gares à noter par magasin (vide par défaut). En grisé : gares de la tournée au plan des gares, à titre indicatif.</span></div>'
             + '<div class="tab" style="max-height:320px"><table class="mini"><tr><th>#</th><th></th><th>Code</th><th>Magasin</th><th>Livraison</th><th>EUT</th><th>Gares</th><th>Sup/tournée</th><th>À charger</th></tr>'
             + v.plan.lignes.map((l, i) => { const m = v.mag[i] || {};
-                return '<tr' + sepGrp(L, i) + '><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td>' + l.eut + '</td>'
+                return '<tr' + sepGrp(L, i) + '><td class="ordre">' + (i + 1) + '</td><td>' + ordreHtml(O[i]) + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td>' + l.eut + '</td>'
                     + '<td><input data-m="' + i + '" data-mk="gares" value="' + esc(m.gares || '') + '" placeholder="' + esc(garesTxt(v)) + '" style="width:86px"></td><td><input data-m="' + i + '" data-mk="supT" inputmode="numeric" value="' + esc(m.supT || '') + '"></td><td><input data-m="' + i + '" data-mk="charger" inputmode="numeric" value="' + esc(m.charger || '') + '"></td></tr>'; }).join('')
             + '</table></div>'
             + '<h2 style="margin-top:14px">Restes déclarés (RAL / RAQ)</h2>' + listeRestesHtml(v, true)
@@ -14962,10 +14989,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const val = x => (x === undefined || x === null || x === '') ? '' : '<span class="v">' + esc(x) + '</span>';
     const box = on => '<span class="box">' + (on ? 'X' : '') + '</span>';
     function syntheseHtml(v) {
-        const s = v.saisie, a = agentData(v), c = calc(v), L = labels(v);
+        const s = v.saisie, a = agentData(v), c = calc(v), L = labels(v), O = ordres(v);
         const rows = v.plan.lignes.map((l, i) => { const m = v.mag[i] || {}, am = (a.mag || {})[i] || {};
             const rs = restesMag(v, l.code), q = rs.filter(r => r.type === 'RAQ').length, nL = rs.length - q;
-            return '<tr' + sepGrp(L, i) + '><td>' + esc(L[i]) + '</td><td>' + esc(l.code) + '</td><td colspan="3">' + esc(l.nom) + '</td><td>' + val(am.gares || m.gares || '') + '</td><td>' + val(m.supT) + '</td><td>' + val(m.charger) + '</td><td>'
+            return '<tr' + sepGrp(L, i) + '><td>' + esc(L[i]) + ' (' + O[i] + ')</td><td>' + esc(l.code) + '</td><td colspan="3">' + esc(l.nom) + '</td><td>' + val(am.gares || m.gares || '') + '</td><td>' + val(m.supT) + '</td><td>' + val(m.charger) + '</td><td>'
                 + val([q ? q : '', nL ? nL + ' RAL' : ''].filter(Boolean).join(' + ')) + '</td><td>' + val(am.chep) + '</td><td>' + val(am.demi) + '</td><td>' + val(am.autres) + '</td></tr>'; });
         while (rows.length < 28) rows.push('<tr><td></td><td></td><td colspan="3"></td>' + '<td></td>'.repeat(7) + '</tr>');
         const emb = EMB.map(e => '<tr><td colspan="2">' + e[0] + ' - ' + e[1] + '</td><td style="width:40px">' + val((a.emb || {})[e[0]]) + '</td></tr>').join('');
@@ -15072,7 +15099,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const v = S.voyages[T.voyage], s = v.saisie;
         if (!brouillon) brouillon = JSON.parse(JSON.stringify(v.agentData || {}));
         const a = brouillon; a.emb = a.emb || {}; a.mag = a.mag || {};
-        const c = calc(v), L = labels(v);
+        const c = calc(v), L = labels(v), O = ordres(v);
         const tg = a.tGroupe === '' || a.tGroupe == null ? null : +a.tGroupe, tp = a.tParoi === '' || a.tParoi == null ? null : +a.tParoi;
         const horsSeuil = (tg !== null && tg >= -18) || (tp !== null && tp >= -10);
         const H = [['quai', 'Mise à quai'], ['fin', 'Fin chargement'], ['depart', 'Départ']];
@@ -15097,7 +15124,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="legende">' + ['dédié', 'groupage1', 'groupage2', 'groupage3'].map(labHtml).join('') + '<span class="note">Trié par heure de livraison client (1re en haut). Gares : notez celles du magasin ; en grisé, gares de la tournée à titre indicatif.</span></div>'
             + '<div class="tab" style="max-height:420px"><table class="mag"><tr><th>#</th><th></th><th>Code</th><th>Magasin</th><th>Livr.</th><th>Gares</th><th>Sup/tournée</th><th>À charger</th><th>Reste (RAL/RAQ)</th><th>CHEP</th><th>½ CHEP</th><th>Autres</th></tr>'
             + v.plan.lignes.map((l, i) => { const m = a.mag[i] || {}, mb = v.mag[i] || {}, rs = restesMag(v, l.code), q = rs.filter(r => r.type === 'RAQ').length, nL = rs.length - q;
-                return '<tr' + sepGrp(L, i) + '><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td><input class="mono" data-mg="' + i + '" data-mgk="gares" value="' + esc(m.gares || mb.gares || '') + '" placeholder="' + esc(garesTxt(v)) + '" style="width:86px"></td><td>' + esc(mb.supT || '') + '</td><td><b>' + esc(mb.charger || '') + '</b></td>'
+                return '<tr' + sepGrp(L, i) + '><td class="ordre">' + (i + 1) + '</td><td>' + ordreHtml(O[i]) + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td><input class="mono" data-mg="' + i + '" data-mgk="gares" value="' + esc(m.gares || mb.gares || '') + '" placeholder="' + esc(garesTxt(v)) + '" style="width:86px"></td><td>' + esc(mb.supT || '') + '</td><td><b>' + esc(mb.charger || '') + '</b></td>'
                     + '<td><button type="button" class="btn ' + (rs.length ? 'd' : 's') + '" data-reste="' + esc(l.code) + '" style="min-height:44px;padding:0 10px;font-size:14px">' + (rs.length ? [q ? q + ' RAQ' : '', nL ? nL + ' RAL' : ''].filter(Boolean).join(' · ') + ' ✎' : '＋') + '</button></td>'
                     + ['chep', 'demi', 'autres'].map(k => '<td><input data-mg="' + i + '" data-mgk="' + k + '" type="number" min="0" inputmode="numeric" value="' + esc(m[k] ?? '') + '"></td>').join('') + '</tr>'; }).join('')
             + '</table></div><div style="margin-top:10px">' + ((v.restes || []).length ? listeRestesHtml(v, false) : '') + '</div></div>'
@@ -15387,6 +15414,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     window.chgRelire = () => chgCharger(true);
     // [GROUPAGES] libellés dédié / groupageN d'une liste de magasins (plan des gares)
     window.chgLabelsLignes = lignes => labelsVoyage(lignes.map(l => String(l.liv || '').slice(11)).reverse()).reverse();
+    window.chgOrdresLignes = ordresLignes; // [ORDRE]
     window.chgOccupe = () => envois > 0 || chargement || !$('#chgModal').hidden || minuteurBrouillon !== null;
     window.chgQuitter = () => enregistrerBrouillon();
 })();
