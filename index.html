@@ -3251,7 +3251,14 @@ html.mc-sombre .rem-filtre button { background: #26231f; }
 .ga-grp-l:first-child { border-top: 0; }
 .ga-grp-l .lab { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 12px; font-weight: 800; margin-right: 6px; }
 .ga-grp-l .noms { font-size: 13px; color: #666; }
-.ga-grp-o { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; font-weight: 800; font-size: 14px; }
+.ga-grp-o { display: inline-flex; align-items: center; gap: 6px; margin: 8px 12px 0 0; font-weight: 800; font-size: 14px; }
+.ga-grp-gare { display: block; font-size: 14px; margin-bottom: 2px; }
+.ga-grp-chip { min-width: 64px; font-size: 18px; font-weight: 800; }
+.ga-grp-chip.on.gd { background: #1f4f7a; border-color: #1f4f7a; color: #fff; }
+.ga-grp-chip.on.g1 { background: #e0a800; border-color: #e0a800; color: #3a2a00; }
+.ga-grp-chip.on.g2 { background: #2e8b57; border-color: #2e8b57; color: #fff; }
+.ga-grp-chip.on.g3 { background: #a0368a; border-color: #a0368a; color: #fff; }
+.ga-grp-chip.on.g4 { background: #555; border-color: #555; color: #fff; }
 .ga-grp-o input { width: 72px; min-height: 44px; border: 2px solid var(--border-color); border-radius: 8px; font-size: 17px; font-weight: 800; text-align: center; }
 .ga-grp-l .ga-chips { margin-top: 6px; }
 #gaBtnGrp.on { background: var(--secondary); border-color: var(--secondary); color: #fff; }
@@ -3992,8 +3999,8 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                         </div>
                         <!-- [GROUPAGES] gare(s) de chaque groupage, reprises dans la synthèse de chargement -->
                         <div class="ga-field" id="gaBlocGrp" style="display:none">
-                            <label>Ordres de chargement de la tournée</label>
-                            <div class="ga-small" style="margin-bottom:6px">Ordres proposés de 10 en 10 (modifiables, ex. 15). Toucher la ou les gares de chaque ordre. Repris dans la synthèse de chargement (l'agent peut corriger les gares).</div>
+                            <label>Ordre de chargement dans la gare</label>
+                            <div class="ga-small" style="margin-bottom:6px">Toucher le ou les ordres posés dans la gare. Repris dans la synthèse de chargement (l'agent peut corriger les gares).</div>
                             <div id="gaGrpListe"></div>
                         </div>
                         <div class="ga-row-btn">
@@ -13617,24 +13624,28 @@ function gaGrpRendreFenetre() {
             groupes.forEach(gr => { gr.gares = [String(gaSel)]; });
         }
     }
-    // Gares proposées : celle ouverte, celles ajoutées, celles déjà occupées par la tournée, ses portes rouges
-    const cand = [String(gaSel)].concat(gaExtras.map(e => String(e.g)), gaGaresDeTournee(t).map(String), gaPortesDeTournee(t).map(p => 'P' + p));
-    gaGrpBrouillon.groupes.forEach(gr => gr.gares.forEach(g => cand.push(g)));
-    const liste = cand.filter((g, i, a) => a.indexOf(g) === i).sort(gaGrpTri);
-    const zone = document.getElementById('gaGrpListe');
-    // Affichage dans l'ordre de chargement : le plus haut (1er chargé) en premier
+    // Une ligne par gare saisie dans la fenêtre (gare ouverte + gares ajoutées) : on touche le ou les ordres qui y sont
+    const gares = [String(gaSel)].concat(gaExtras.map(e => String(e.g)));
     const ordreAff = gaGrpBrouillon.groupes.map((gr, k) => k).sort((a, b) => gaGrpBrouillon.groupes[b].ordre - gaGrpBrouillon.groupes[a].ordre || b - a);
-    zone.innerHTML = ordreAff.map(k => { const gr = gaGrpBrouillon.groupes[k]; return '<div class="ga-grp-l">'
-        + '<label class="ga-grp-o">Ordre <input type="number" inputmode="numeric" min="1" max="999" step="5" data-o="' + k + '" value="' + gr.ordre + '"></label>'
-        + '<span class="lab ' + gaGrpCls(gr.lab) + '">' + gaEsc(gr.lab) + '</span>'
-        + '<div class="ga-chips">'
-        + liste.map(g => '<button type="button" class="ga-btn ga-btn-s ga-btn-sm' + (gr.gares.indexOf(g) !== -1 ? ' on' : '') + '" data-k="' + k + '" data-g="' + g + '">'
-            + (g[0] === 'P' ? 'Porte ' + g.slice(1) : 'Gare ' + g) + '</button>').join('') + '</div></div>'; }).join('');
+    const zone = document.getElementById('gaGrpListe');
+    zone.innerHTML = gares.map(g => '<div class="ga-grp-l"><b class="ga-grp-gare">Gare ' + g + '</b><div class="ga-chips">'
+        + ordreAff.map(k => { const gr = gaGrpBrouillon.groupes[k], on = gr.gares.indexOf(g) !== -1;
+            return '<button type="button" class="ga-btn ga-btn-s ga-btn-sm ga-grp-chip' + (on ? ' on ' + gaGrpCls(gr.lab) : '') + '" data-k="' + k + '" data-g="' + g + '"'
+                + ' title="' + gaEsc(gr.lab) + '">' + gr.ordre + '</button>'; }).join('') + '</div></div>').join('')
+        + '<button type="button" class="ga-btn ga-btn-s ga-btn-sm" id="gaGrpBtnNum">✏️ Changer les n° d\'ordre</button>'
+        + '<div id="gaGrpNums" style="display:none">' + ordreAff.map(k => { const gr = gaGrpBrouillon.groupes[k];
+            return '<label class="ga-grp-o"><span class="lab ' + gaGrpCls(gr.lab) + '">' + gaEsc(gr.lab) + '</span>'
+                + '<input type="number" inputmode="numeric" min="1" max="999" step="5" data-o="' + k + '" value="' + gr.ordre + '"></label>'; }).join('') + '</div>';
+    document.getElementById('gaGrpBtnNum').onclick = () => {
+        const n = document.getElementById('gaGrpNums');
+        n.style.display = n.style.display === 'none' ? '' : 'none';
+    };
     zone.querySelectorAll('input[data-o]').forEach(inp => {
         inp.onchange = () => {
             const o = Math.round(+inp.value);
             if (!(o >= 1 && o <= 999)) { inp.value = gaGrpBrouillon.groupes[+inp.dataset.o].ordre; showError('Ordre de chargement entre 1 et 999.'); return; }
             gaGrpBrouillon.groupes[+inp.dataset.o].ordre = o;
+            zone.querySelectorAll('button[data-k="' + inp.dataset.o + '"]').forEach(b => { b.textContent = o; });
         };
     });
     zone.querySelectorAll('button[data-k]').forEach(btn => {
@@ -13642,6 +13653,7 @@ function gaGrpRendreFenetre() {
             const gr = gaGrpBrouillon.groupes[+btn.dataset.k], i = gr.gares.indexOf(btn.dataset.g);
             if (i === -1) gr.gares.push(btn.dataset.g); else gr.gares.splice(i, 1);
             btn.classList.toggle('on', i === -1);
+            btn.classList.toggle(gaGrpCls(gr.lab), i === -1);
         };
     });
     bloc.style.display = '';
