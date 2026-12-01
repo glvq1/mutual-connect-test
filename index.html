@@ -14719,11 +14719,11 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + (frcExpire(s.frc) ? '<div class="alerte r">⛔ FRC expiré (' + esc(s.frc) + ') : camion non conforme.</div>' : '')
             + '<p class="note">Contrôle 10 % : <b>' + (v.controle10 ? 'OUI (tiré au sort)' : 'non') + '</b>. Le voyage devient <b>Disponible</b> pour les agents dès que l\'heure d\'arrivée est saisie et que le nb de supports est connu (plan des gares ou saisie).</p>'
             + '<h2 style="margin-top:12px">Ordre de chargement (' + v.plan.lignes.length + ' magasins)</h2>'
-            + '<div class="legende">' + ['dédié', 'groupage1', 'groupage2', 'groupage3'].map(labHtml).join('') + '<span class="note">Gares préremplies avec celles de la tournée : n\'en garder qu\'une par magasin si besoin.</span></div>'
+            + '<div class="legende">' + ['dédié', 'groupage1', 'groupage2', 'groupage3'].map(labHtml).join('') + '<span class="note">Gares à noter par magasin (vide par défaut). En grisé : gares de la tournée au plan des gares, à titre indicatif.</span></div>'
             + '<div class="tab" style="max-height:320px"><table class="mini"><tr><th>#</th><th></th><th>Code</th><th>Magasin</th><th>Livraison</th><th>EUT</th><th>Gares</th><th>Sup/tournée</th><th>À charger</th></tr>'
             + v.plan.lignes.map((l, i) => { const m = v.mag[i] || {};
                 return '<tr><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td>' + l.eut + '</td>'
-                    + '<td><input data-m="' + i + '" data-mk="gares" value="' + esc(m.gares ?? garesTxt(v)) + '" style="width:86px"></td><td><input data-m="' + i + '" data-mk="supT" inputmode="numeric" value="' + esc(m.supT || '') + '"></td><td><input data-m="' + i + '" data-mk="charger" inputmode="numeric" value="' + esc(m.charger || '') + '"></td></tr>'; }).join('')
+                    + '<td><input data-m="' + i + '" data-mk="gares" value="' + esc(m.gares || '') + '" placeholder="' + esc(garesTxt(v)) + '" style="width:86px"></td><td><input data-m="' + i + '" data-mk="supT" inputmode="numeric" value="' + esc(m.supT || '') + '"></td><td><input data-m="' + i + '" data-mk="charger" inputmode="numeric" value="' + esc(m.charger || '') + '"></td></tr>'; }).join('')
             + '</table></div>'
             + '<h2 style="margin-top:14px">Restes déclarés (RAL / RAQ)</h2>' + listeRestesHtml(v, true)
             + '<div class="champs" style="margin-top:12px"><div class="champ"><label>Camion non chargé</label><select id="chgNc"><option value="">Non</option><option value="1"' + (v.nonCharge ? ' selected' : '') + '>Oui</option></select></div>'
@@ -14821,7 +14821,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const s = v.saisie, a = agentData(v), c = calc(v), L = labels(v);
         const rows = v.plan.lignes.map((l, i) => { const m = v.mag[i] || {}, am = (a.mag || {})[i] || {};
             const rs = restesMag(v, l.code), q = rs.filter(r => r.type === 'RAQ').length, nL = rs.length - q;
-            return '<tr><td>' + esc(L[i]) + '</td><td>' + esc(l.code) + '</td><td colspan="3">' + esc(l.nom) + '</td><td>' + val(m.gares ?? garesTxt(v)) + '</td><td>' + val(m.supT) + '</td><td>' + val(m.charger) + '</td><td>'
+            return '<tr><td>' + esc(L[i]) + '</td><td>' + esc(l.code) + '</td><td colspan="3">' + esc(l.nom) + '</td><td>' + val(am.gares || m.gares || '') + '</td><td>' + val(m.supT) + '</td><td>' + val(m.charger) + '</td><td>'
                 + val([q ? q : '', nL ? nL + ' RAL' : ''].filter(Boolean).join(' + ')) + '</td><td>' + val(am.chep) + '</td><td>' + val(am.demi) + '</td><td>' + val(am.autres) + '</td></tr>'; });
         while (rows.length < 28) rows.push('<tr><td></td><td></td><td colspan="3"></td>' + '<td></td>'.repeat(7) + '</tr>');
         const emb = EMB.map(e => '<tr><td colspan="2">' + e[0] + ' - ' + e[1] + '</td><td style="width:40px">' + val((a.emb || {})[e[0]]) + '</td></tr>').join('');
@@ -14941,7 +14941,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="champ"><label>Transporteur</label><input disabled value="' + esc(v.plan.transporteur) + '"></div>'
             + '<div class="champ"><label>Prévu</label><input disabled value="' + heure(v) + '"></div>'
             + '<div class="champ"><label>Arrivée chauffeur</label><input disabled value="' + esc(s.arrivee || '') + (c.retardCamion ? ' (retard)' : '') + '"></div>'
-            + '<div class="champ"><label>Gares <span class="src g">plan des gares</span></label><input disabled value="' + esc(garesTxt(v) || '—') + '"></div>'
+            + '<div class="champ"><label>Gares <span class="src g">plan des gares, indicatif</span></label><input disabled value="' + esc(garesTxt(v) || '—') + '"></div>'
             + [['quai', 'N° quai'], ['tArrivee', 'T° arrivée (°C)'], ['plomb', 'Plomb'], ['nbSup', 'Nb supports prévu'], ['affrete', 'Transporteur affrété']]
                 .map(([k, l]) => '<div class="champ"><label>' + l + '</label><input data-sk="' + k + '" value="' + esc(k === 'nbSup' ? nbSup(v) : (s[k] || '')) + '"' + (k === 'nbSup' || k === 'tArrivee' ? ' inputmode="decimal"' : '') + '></div>').join('')
             + '<div class="champ"><label>FRC (MM/AA)</label><input data-sk="frc" class="frc" inputmode="numeric" placeholder="12/26" value="' + esc(s.frc || '') + '"></div>'
@@ -14949,10 +14949,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '</div>' + (frcExpire(s.frc) ? '<div class="alerte r">⛔ FRC expiré (' + esc(s.frc) + ') : prévenir le chef d\'équipe avant de charger.</div>' : '') + '</div>'
 
             + '<div class="etape"><div class="etape-t"><span class="etape-n">2</span>Ordre de chargement <small>' + v.plan.lignes.length + ' magasins · ' + (+v.plan.eut || 0).toFixed(1) + ' EUT au plan</small></div>'
-            + '<div class="legende">' + ['dédié', 'groupage1', 'groupage2', 'groupage3'].map(labHtml).join('') + '<span class="note">Trié par heure de livraison client (1re en haut).</span></div>'
+            + '<div class="legende">' + ['dédié', 'groupage1', 'groupage2', 'groupage3'].map(labHtml).join('') + '<span class="note">Trié par heure de livraison client (1re en haut). Gares : notez celles du magasin ; en grisé, gares de la tournée à titre indicatif.</span></div>'
             + '<div class="tab" style="max-height:420px"><table class="mag"><tr><th>#</th><th></th><th>Code</th><th>Magasin</th><th>Livr.</th><th>Gares</th><th>Sup/tournée</th><th>À charger</th><th>Reste (RAL/RAQ)</th><th>CHEP</th><th>½ CHEP</th><th>Autres</th></tr>'
             + v.plan.lignes.map((l, i) => { const m = a.mag[i] || {}, mb = v.mag[i] || {}, rs = restesMag(v, l.code), q = rs.filter(r => r.type === 'RAQ').length, nL = rs.length - q;
-                return '<tr><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td class="mono">' + esc(mb.gares ?? garesTxt(v)) + '</td><td>' + esc(mb.supT || '') + '</td><td><b>' + esc(mb.charger || '') + '</b></td>'
+                return '<tr><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td><input class="mono" data-mg="' + i + '" data-mgk="gares" value="' + esc(m.gares || mb.gares || '') + '" placeholder="' + esc(garesTxt(v)) + '" style="width:86px"></td><td>' + esc(mb.supT || '') + '</td><td><b>' + esc(mb.charger || '') + '</b></td>'
                     + '<td><button type="button" class="btn ' + (rs.length ? 'd' : 's') + '" data-reste="' + esc(l.code) + '" style="min-height:44px;padding:0 10px;font-size:14px">' + (rs.length ? [q ? q + ' RAQ' : '', nL ? nL + ' RAL' : ''].filter(Boolean).join(' · ') + ' ✎' : '＋') + '</button></td>'
                     + ['chep', 'demi', 'autres'].map(k => '<td><input data-mg="' + i + '" data-mgk="' + k + '" type="number" min="0" inputmode="numeric" value="' + esc(m[k] ?? '') + '"></td>').join('') + '</tr>'; }).join('')
             + '</table></div><div style="margin-top:10px">' + ((v.restes || []).length ? listeRestesHtml(v, false) : '') + '</div></div>'
