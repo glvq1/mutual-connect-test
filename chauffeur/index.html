@@ -1,330 +1,205 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#8c7a5a">
-  <title>Mutual · Accueil chauffeurs (TEST)</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icon-192.png">
-  <link rel="apple-touch-icon" href="icon-192.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Accueil chauffeurs">
-  <style>
-    :root {
-      --bg: #faf8f3; --primary: #b8a57a; --secondary: #8c7a5a; --text: #3a3a3a;
-      --line: #e9e1cf; --soft: #f0ebe0; --sel: #f5efe2; --muted: #8c7a5a;
-      --red: #b03a2e; --red-bg: #fbeaea; --amber: #a85400; --amber-bg: #fdf0dc; --green: #27500a; --green-bg: #eaf3de;
-      --touch: 76px;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-      font: 500 20px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
-    input { -webkit-user-select: text; user-select: text; }
-    button { font: inherit; color: inherit; cursor: pointer; }
-    [hidden] { display: none !important; }
-
-    .bandeau-test { background: #e8710a; color: #fff; text-align: center; font-weight: 800; font-size: 14px; padding: 4px; letter-spacing: 1px; }
-    .hdr { display: flex; align-items: center; gap: 16px; padding: 12px 24px; min-height: 80px;
-      background: linear-gradient(135deg, #8c7a5a 0%, #b8a57a 100%); color: #fff; }
-    .logo-chip { background: #fff; border-radius: 12px; padding: 7px 12px; display: flex; }
-    .logo-chip img { height: 36px; display: block; }
-    .hdr-titre { font-size: 24px; font-weight: 800; }
-    .hdr-titre small { display: block; font-size: 14px; font-weight: 600; opacity: .85; }
-    .hdr-heure { margin-left: auto; font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
-
-    main { max-width: 1100px; margin: 0 auto; padding: 26px 24px 40px; }
-    .ecran { display: none; }
-    .ecran.actif { display: block; animation: apparait .18s ease-out; }
-    @keyframes apparait { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-
-    .carte { background: #fff; border: 2px solid var(--line); border-radius: 22px; padding: 28px; }
-    .etapes { display: flex; gap: 8px; margin-bottom: 18px; }
-    .etapes span { flex: 1; height: 8px; border-radius: 4px; background: var(--soft); }
-    .etapes span.fait { background: var(--primary); }
-    h1 { font-size: 32px; margin: 0 0 6px; }
-    .sous { color: var(--muted); margin: 0 0 22px; font-size: 20px; }
-
-    .saisie { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; align-items: start; }
-    .afficheur { font-family: ui-monospace, Menlo, monospace; font-size: 54px; font-weight: 800; letter-spacing: 6px; text-align: center;
-      padding: 22px 10px; border-radius: 16px; border: 3px solid var(--line); background: var(--bg); min-height: 112px; }
-    .afficheur .reste { color: #cfc5ae; }
-    .aide { color: var(--muted); font-size: 17px; text-align: center; margin-top: 12px; }
-    .erreur { color: var(--red); font-weight: 800; margin-top: 14px; min-height: 28px; text-align: center; }
-    .pave { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .pave button { min-height: var(--touch); border-radius: 14px; border: 2px solid var(--line); background: #fff; font-size: 32px; font-weight: 800; }
-    .pave button.action { background: var(--soft); font-size: 22px; }
-    .pave button:active { background: var(--sel); }
-
-    .btn { min-height: 80px; border-radius: 16px; border: 0; font-size: 24px; font-weight: 800; padding: 0 30px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
-    .btn.principal { background: var(--primary); color: #fff; }
-    .btn.principal:disabled { opacity: .5; }
-    .btn.second { background: var(--soft); color: var(--text); }
-    .barre { display: flex; gap: 16px; margin-top: 24px; }
-    .barre .btn { flex: 1; }
-
-    .accueil { text-align: center; padding: 50px 28px; }
-    .accueil .camion { font-size: 96px; line-height: 1; }
-    .accueil h1 { font-size: 40px; margin-top: 14px; }
-    .accueil .btn { min-height: 110px; font-size: 32px; padding: 0 60px; margin-top: 26px; }
-
-    .voyage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 8px 0 4px; }
-    .voyage div { background: var(--bg); border: 2px solid var(--line); border-radius: 14px; padding: 14px 18px; }
-    .voyage small { display: block; color: var(--muted); font-size: 15px; font-weight: 700; }
-    .voyage b { font-size: 26px; }
-    .voyage .large { grid-column: span 2; }
-
-    .fin { text-align: center; }
-    .rond { width: 110px; height: 110px; border-radius: 50%; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 58px; color: #fff; background: var(--primary); }
-    .encart { border-radius: 16px; padding: 16px 20px; margin: 18px auto 0; max-width: 720px; text-align: left; font-size: 20px; }
-    .encart.ambre { background: var(--amber-bg); border: 2px solid #efc98a; color: #633806; }
-    .encart.rouge { background: var(--red-bg); border: 2px solid #e5a29b; color: var(--red); }
-    .compte { color: var(--muted); font-size: 16px; margin-top: 18px; }
-
-    .chargement { position: fixed; inset: 0; background: rgba(250,248,243,.75); z-index: 15; display: flex; align-items: center; justify-content: center; }
-    .roue { width: 64px; height: 64px; border-radius: 50%; border: 7px solid var(--soft); border-top-color: var(--primary); animation: tourne .8s linear infinite; }
-    @keyframes tourne { to { transform: rotate(360deg); } }
-    input.texte { width: 100%; border-radius: 14px; border: 2px solid var(--line); background: #fff; padding: 16px; font: inherit; font-size: 26px; text-align: center; letter-spacing: 3px; }
-    @media (max-width: 820px) { .saisie { grid-template-columns: 1fr; } .afficheur { font-size: 44px; } }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mutual · Accueil chauffeurs (TEST)</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#8c7a5a">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#faf8f3;--primary:#b8a57a;--secondary:#8c7a5a;--text:#3a3a3a;--line:#e9e1cf;--soft:#f0ebe0;--sel:#f5efe2;--muted:#8c7a5a;
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:500 15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--text)}
+[hidden]{display:none!important}
+.logo-chip{background:#fff;border-radius:10px;padding:6px 10px;display:flex}.logo-chip img{height:26px;display:block}
+.hdr-titre{font-size:18px;font-weight:800}.hdr-titre small{display:block;font-size:12px;font-weight:600;opacity:.85}
+.barre{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.btn{min-height:44px;border-radius:12px;border:2px solid transparent;font-weight:800;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.p{background:var(--primary);color:#fff}.btn.s{background:#fff;border-color:var(--line)}.btn.d{background:var(--red-bg);color:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.xl{min-height:60px;font-size:18px;padding:0 24px}
+.carte{background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.mono{font-family:ui-monospace,Menlo,monospace}
+.champs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.champ label{display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px}
+.champ input,.champ select,.champ textarea{width:100%;min-height:42px;border-radius:10px;border:2px solid var(--line);background:#fff;padding:6px 10px}
+.champ input:focus,.champ textarea:focus{outline:none;border-color:var(--primary)}
+.note{font-size:12px;color:var(--muted)}
+.t-hdr{display:flex;align-items:center;gap:12px;padding:12px 18px;background:linear-gradient(135deg,#8c7a5a 0%,#b8a57a 100%);color:#fff}
+.t-hdr .pill{min-height:46px;padding:0 16px;border-radius:23px;border:0;background:rgba(255,255,255,.2);color:#fff;font-weight:800;margin-left:auto}
+.t-body{padding:18px}
+.code-aff{font-family:ui-monospace,Menlo,monospace;font-size:34px;font-weight:800;letter-spacing:5px;text-align:center;padding:14px;border-radius:14px;border:2px solid var(--line);background:#fff;min-height:74px}
+.clavier{display:grid;gap:6px;grid-template-columns:repeat(10,1fr);margin-top:12px}
+.clavier button{min-height:54px;border-radius:10px;border:2px solid var(--line);background:#fff;font-size:20px;font-weight:800;padding:0}
+.alerte{border-radius:12px;padding:10px 14px;font-weight:700;margin-top:10px}
+.alerte.r{background:var(--red-bg);color:var(--red)}.alerte.v{background:var(--green-bg);color:var(--green)}.alerte.a{background:var(--amber-bg);color:#633806}
+/* Borne plein écran (repris du preview « Chargement » de novembre) */
+html,body{height:100%}
+body{display:flex;flex-direction:column;font-size:17px;user-select:none}
+.bandeau-test{background:#e67e22;color:#fff;text-align:center;font-weight:800;font-size:13px;padding:3px;letter-spacing:1px}
+.t-hdr{flex:none}
+.t-hdr .logo-chip img{height:30px}
+.t-body{flex:1;overflow:auto}
+.bc{max-width:560px;margin:0 auto;text-align:center}
+.bc h2{font-size:24px;margin:6px 0 10px}
+.chargement{position:fixed;inset:0;background:rgba(250,248,243,.7);display:flex;align-items:center;justify-content:center;z-index:50}
+.roue{width:56px;height:56px;border-radius:50%;border:6px solid var(--line);border-top-color:var(--primary);animation:t .8s linear infinite}
+@keyframes t{to{transform:rotate(360deg)}}
+</style>
 </head>
 <body>
-  <div class="bandeau-test">ENVIRONNEMENT DE TEST</div>
-  <header class="hdr">
-    <span class="logo-chip"><img src="logo-mutual.png" alt="Mutual Logistics"></span>
-    <div class="hdr-titre">Accueil chauffeurs<small>Mutual Logistics Allonnes</small></div>
-    <div class="hdr-heure" id="heure"></div>
-  </header>
-
-  <main>
-    <!-- Installation (même code que la borne opérateurs) -->
-    <section class="ecran" id="eInstall">
-      <div class="carte fin">
-        <div class="rond">⚙</div>
-        <h1>Installation de la borne chauffeur</h1>
-        <p class="sous">Saisir le code d'installation de la borne (fonction <b>initialiserBorne</b> dans l'éditeur Apps Script).</p>
-        <input class="texte" id="installCode" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="Code d'installation">
-        <div class="erreur" id="installErreur"></div>
-        <div class="barre"><button type="button" class="btn principal" id="installOk">Valider</button></div>
-      </div>
-    </section>
-
-    <!-- Accueil -->
-    <section class="ecran" id="eAccueil">
-      <div class="carte accueil">
-        <div class="camion">🚚</div>
-        <h1>Bienvenue</h1>
-        <p class="sous">Annoncez votre arrivée ici. Le bureau est prévenu tout de suite et vous indique votre quai.</p>
-        <button type="button" class="btn principal" id="commencer">Annoncer mon arrivée</button>
-      </div>
-    </section>
-
-    <!-- 1. N° de voyage -->
-    <section class="ecran" id="eVoyage">
-      <div class="carte">
-        <div class="etapes"><span class="fait"></span><span></span><span></span><span></span></div>
-        <h1>Numéro de voyage</h1>
-        <p class="sous">Il figure sur votre ordre de transport.</p>
-        <div class="saisie">
-          <div><div class="afficheur" id="affVoyage"></div><div class="erreur" id="errVoyage"></div></div>
-          <div class="pave" data-cible="voyage"></div>
-        </div>
-        <div class="barre"><button type="button" class="btn second" data-retour="eAccueil">Annuler</button><button type="button" class="btn principal" id="okVoyage">Continuer</button></div>
-      </div>
-    </section>
-
-    <!-- 2. Confirmation du voyage -->
-    <section class="ecran" id="eConfirme">
-      <div class="carte">
-        <div class="etapes"><span class="fait"></span><span class="fait"></span><span></span><span></span></div>
-        <h1>C'est bien votre voyage ?</h1>
-        <div class="voyage" id="infoVoyage"></div>
-        <div class="encart ambre" id="dejaArrive" hidden></div>
-        <div class="barre"><button type="button" class="btn second" id="nonVoyage">Non, corriger</button><button type="button" class="btn principal" id="ouiVoyage">Oui, c'est bien lui</button></div>
-      </div>
-    </section>
-
-    <!-- 3. FRC -->
-    <section class="ecran" id="eFrc">
-      <div class="carte">
-        <div class="etapes"><span class="fait"></span><span class="fait"></span><span class="fait"></span><span></span></div>
-        <h1>Fin de validité du FRC</h1>
-        <p class="sous">Attestation ATP du camion : mois et année de fin (par exemple 12/26).</p>
-        <div class="saisie">
-          <div><div class="afficheur" id="affFrc"></div><div class="erreur" id="errFrc"></div></div>
-          <div class="pave" data-cible="frc"></div>
-        </div>
-        <div class="barre"><button type="button" class="btn second" data-retour="eConfirme">Retour</button><button type="button" class="btn principal" id="okFrc">Continuer</button></div>
-      </div>
-    </section>
-
-    <!-- 4. Température -->
-    <section class="ecran" id="eTemp">
-      <div class="carte">
-        <div class="etapes"><span class="fait"></span><span class="fait"></span><span class="fait"></span><span class="fait"></span></div>
-        <h1>Température du camion à l'arrivée</h1>
-        <p class="sous">Lue sur l'afficheur du groupe froid, en °C (le signe moins est déjà mis).</p>
-        <div class="saisie">
-          <div><div class="afficheur" id="affTemp"></div><div class="erreur" id="errTemp"></div></div>
-          <div class="pave" data-cible="temp"></div>
-        </div>
-        <div class="barre"><button type="button" class="btn second" data-retour="eFrc">Retour</button><button type="button" class="btn principal" id="okTemp">Enregistrer mon arrivée</button></div>
-      </div>
-    </section>
-
-    <!-- Fin -->
-    <section class="ecran" id="eFin">
-      <div class="carte fin">
-        <div class="rond">✓</div>
-        <h1 id="finTitre">Arrivée enregistrée</h1>
-        <p class="sous" id="finTexte"></p>
-        <div class="encart rouge" id="finFrc" hidden><b>Votre FRC semble expiré.</b> Présentez-vous au bureau avant de mettre à quai.</div>
-        <div class="encart ambre" id="finTemp" hidden></div>
-        <div class="barre"><button type="button" class="btn principal" id="terminer">Terminer</button></div>
-        <div class="compte" id="finCompte"></div>
-      </div>
-    </section>
-  </main>
-  <div class="chargement" id="chargement" hidden><div class="roue"></div></div>
+<div class="bandeau-test">ENVIRONNEMENT DE TEST</div>
+<div class="t-hdr">
+  <span class="logo-chip"><img src="logo-mutual.png" alt="Mutual Logistics"></span>
+  <div class="hdr-titre">Accueil chauffeurs <small>Expédition</small></div>
+</div>
+<div class="t-body" id="bc-body"></div>
+<div class="chargement" id="chargement" hidden><div class="roue"></div></div>
 
 <script>
 (function () {
   'use strict';
-  // Borne chauffeur (TEST) : parle au doPost() de la copie de test d'Apps Script (Borne.gs → Chargement.gs).
+  // Borne chauffeur (TEST), reprise à l'identique du preview « Chargement » de novembre.
+  // Parle au doPost() de la copie de test d'Apps Script (Borne.gs → Chargement.gs : chfVoyage / chfArrivee).
   const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxbm1vLfINpV-_amVyCflk6pdR5A7LhXDJjoWTR2U13H6ywkLq718pEZ7n_N31EZWRp/exec';
   const CLE_JETON = 'chauffeur_jeton_test';
-  const INACTIVITE_MS = 60000;   // sans action : retour à l'accueil
-  const FIN_S = 20;              // écran de fin : retour à l'accueil
 
-  const $ = id => document.getElementById(id);
+  const $ = s => document.querySelector(s);
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let jeton = localStorage.getItem(CLE_JETON) || '';
-  let saisie = { voyage: '', frc: '', temp: '-' };
-  let infoVoyage = null, minuteur = null, minuteurFin = null;
+  let jeton = '';
+  try { jeton = localStorage.getItem(CLE_JETON) || ''; } catch (e) {}
 
   async function appel(action, donnees) {
     const corps = Object.assign({ jeton: jeton, action: action }, donnees || {});
     const rep = await fetch(EXEC_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corps), redirect: 'follow' });
     const r = await rep.json();
-    if (r && r.code === 'JETON') { localStorage.removeItem(CLE_JETON); jeton = ''; aller('eInstall'); throw new Error(r.error); }
+    if (r && r.code === 'JETON') { try { localStorage.removeItem(CLE_JETON); } catch (e) {} jeton = ''; BC.etat = 'install'; renderBorne(); throw new Error(r.error); }
     return r;
   }
-  const chargement = on => { $('chargement').hidden = !on; };
+  const chargement = on => { $('#chargement').hidden = !on; };
 
-  function aller(id) {
-    document.querySelectorAll('.ecran').forEach(e => e.classList.toggle('actif', e.id === id));
-    window.scrollTo(0, 0);
-    if (id !== 'eFin') clearInterval(minuteurFin);
-    relancer();
-  }
-  function relancer() {
-    clearTimeout(minuteur);
-    const actif = document.querySelector('.ecran.actif');
-    if (actif && ['eVoyage', 'eConfirme', 'eFrc', 'eTemp'].includes(actif.id)) minuteur = setTimeout(recommencer, INACTIVITE_MS);
-  }
-  function recommencer() { saisie = { voyage: '', frc: '', temp: '-' }; infoVoyage = null; afficher(); aller('eAccueil'); }
-  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, relancer, { passive: true }));
-
-  // ----- Pavés numériques -----
-  const PAVES = {
-    voyage: ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'effacer', '0', '⌫'],
-    frc:    ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'effacer', '0', '⌫'],
-    temp:   ['1', '2', '3', '4', '5', '6', '7', '8', '9', '±', '0', '⌫', ',']
-  };
-  document.querySelectorAll('.pave').forEach(p => {
-    const cible = p.dataset.cible;
-    p.innerHTML = PAVES[cible].map(t => '<button type="button" class="' + (/\d/.test(t) ? '' : 'action') + '" data-t="' + t + '">' + (t === 'effacer' ? 'Effacer' : t) + '</button>').join('');
-    p.querySelectorAll('button').forEach(b => b.onclick = () => taper(cible, b.dataset.t));
-  });
-  function taper(cible, t) {
-    let v = saisie[cible];
-    if (t === '⌫') v = cible === 'temp' && v === '-' ? '-' : v.slice(0, -1);
-    else if (t === 'effacer') v = cible === 'temp' ? '-' : '';
-    else if (t === '±') v = v.startsWith('-') ? v.slice(1) : '-' + v;
-    else if (t === ',') { if (!v.includes(',') && /\d$/.test(v)) v += ','; }
-    else if (cible === 'voyage') { if (v.length < 10) v += t; }
-    else if (cible === 'frc') { const d = v.replace('/', ''); if (d.length < 4) { const n = d + t; v = n.length > 2 ? n.slice(0, 2) + '/' + n.slice(2) : n; } }
-    else if (cible === 'temp') { const c = v.replace('-', ''); if (!(c.includes(',') ? c.split(',')[1].length >= 1 : c.length >= 2)) v += t; }
-    saisie[cible] = v;
-    ['errVoyage', 'errFrc', 'errTemp'].forEach(id => $(id).textContent = '');
-    afficher();
-  }
-  function afficher() {
-    $('affVoyage').innerHTML = saisie.voyage ? esc(saisie.voyage) : '<span class="reste">— — — —</span>';
-    const f = saisie.frc.replace('/', ''), m = 'MMAA';
-    $('affFrc').innerHTML = esc(f.slice(0, 2)) + '<span class="reste">' + m.slice(f.length, 2) + '</span>/' + esc(f.slice(2)) + '<span class="reste">' + m.slice(Math.max(2, f.length)) + '</span>';
-    $('affTemp').innerHTML = (saisie.temp.replace('-', '') ? esc(saisie.temp) : '<span class="reste">' + esc(saisie.temp || '') + '__</span>') + ' °C';
+  // FRC valable jusqu'à la fin du mois indiqué
+  const frcValide = x => /^(0[1-9]|1[0-2])\/\d{2}$/.test(x || '');
+  const frcExpire = x => { if (!frcValide(x)) return false; const m = +x.slice(0, 2), a = 2000 + +x.slice(3); const d = new Date(); return a * 12 + m < d.getFullYear() * 12 + d.getMonth() + 1; };
+  const masqueFRC = v => { const d = v.replace(/\D/g, '').slice(0, 4); return d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; };
+  function brancherFRC(root) {
+    root.querySelectorAll('input.frc').forEach(i => i.addEventListener('input', () => {
+      const p = i.selectionStart, av = i.value.length; i.value = masqueFRC(i.value);
+      try { i.setSelectionRange(p + (i.value.length - av), p + (i.value.length - av)); } catch (e) {}
+    }, true));
   }
 
-  // ----- Étapes -----
-  $('commencer').onclick = () => { recommencer(); aller('eVoyage'); };
-  document.querySelectorAll('[data-retour]').forEach(b => b.onclick = () => (b.dataset.retour === 'eAccueil' ? recommencer() : aller(b.dataset.retour)));
-  $('okVoyage').onclick = async () => {
-    if (!/^\d{4,10}$/.test(saisie.voyage)) { $('errVoyage').textContent = 'Saisissez le numéro de voyage.'; return; }
-    chargement(true);
-    try {
-      const r = await appel('chfVoyage', { voyage: saisie.voyage });
-      if (!r.success) { $('errVoyage').textContent = (r.error || 'Voyage introuvable.') + ' Vérifiez le numéro ou présentez-vous au bureau.'; return; }
-      infoVoyage = r;
-      $('infoVoyage').innerHTML = '<div><small>N° de voyage</small><b>' + esc(r.voyage) + '</b></div><div><small>Tournée</small><b>' + esc(r.tournee || '?') + '</b></div>'
-        + '<div><small>Transporteur</small><b>' + esc(r.transporteur) + '</b></div><div><small>Chargement prévu</small><b>' + esc(r.prevue) + '</b></div>'
-        + '<div class="large"><small>Livraison</small><b>' + esc(r.magasins) + ' magasin' + (r.magasins > 1 ? 's' : '') + (r.premier ? ', dont ' + esc(r.premier) : '') + '</b></div>';
-      $('dejaArrive').hidden = !r.arrivee;
-      $('dejaArrive').innerHTML = r.arrivee ? 'Votre arrivée a déjà été enregistrée à <b>' + esc(r.arrivee) + '</b>. Vous pouvez compléter le FRC et la température.' : '';
-      aller('eConfirme');
-    } catch (e) { $('errVoyage').textContent = 'Réseau indisponible, réessayez ou présentez-vous au bureau.'; }
-    finally { chargement(false); }
-  };
-  $('nonVoyage').onclick = () => { saisie.voyage = ''; afficher(); aller('eVoyage'); };
-  $('ouiVoyage').onclick = () => aller('eFrc');
-  $('okFrc').onclick = () => {
-    if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(saisie.frc)) { $('errFrc').textContent = 'Format attendu : mois / année, par exemple 12/26.'; return; }
-    aller('eTemp');
-  };
-  $('okTemp').onclick = async () => {
-    const t = saisie.temp.replace(',', '.');
-    if (!/^-?\d{1,2}(\.\d)?$/.test(t)) { $('errTemp').textContent = 'Saisissez la température, par exemple -21.'; return; }
-    chargement(true);
-    try {
-      const r = await appel('chfArrivee', { voyage: infoVoyage.voyage, frc: saisie.frc, temperature: t });
-      if (!r.success) { $('errTemp').textContent = r.error || 'Enregistrement impossible. Présentez-vous au bureau.'; return; }
-      $('finTitre').textContent = r.deja ? 'Informations enregistrées' : 'Arrivée enregistrée';
-      $('finTexte').innerHTML = 'Tournée <b>' + esc(r.tournee || '?') + '</b>, arrivée à <b>' + esc(r.arrivee) + '</b>. Restez à proximité : le bureau vous indique votre quai.';
-      $('finFrc').hidden = !r.frcExpire;
-      const tn = Number(r.temperature);
-      $('finTemp').hidden = !(tn > -17);
-      $('finTemp').innerHTML = '<b>Température de ' + esc(r.temperature) + ' °C.</b> Le camion doit être à −18 °C ou moins avant le chargement : mettez le groupe froid en route.';
-      aller('eFin');
-      let n = FIN_S;
-      $('finCompte').textContent = 'Retour à l\'accueil dans ' + n + ' s';
-      minuteurFin = setInterval(() => { n--; $('finCompte').textContent = 'Retour à l\'accueil dans ' + n + ' s'; if (n <= 0) recommencer(); }, 1000);
-    } catch (e) { $('errTemp').textContent = 'Réseau indisponible, réessayez ou présentez-vous au bureau.'; }
-    finally { chargement(false); }
-  };
-  $('terminer').onclick = recommencer;
+  /* ---------- BORNE CHAUFFEUR ---------- */
+  let BC = { saisie: '', etat: jeton ? 'saisie' : 'install', v: null, msg: '' }, bcTimer = null;
+  function bcReset() { clearTimeout(bcTimer); BC = { saisie: '', etat: jeton ? 'saisie' : 'install', v: null, msg: '' }; renderBorne(); }
+  function bcPlusTard(ms) { clearTimeout(bcTimer); bcTimer = setTimeout(bcReset, ms); }
 
-  // ----- Installation -----
-  $('installOk').onclick = async () => {
-    const code = $('installCode').value.trim().toUpperCase();
-    if (!code) return;
-    jeton = code; chargement(true);
-    try {
-      const r = await appel('config');
-      if (!r.success) throw new Error(r.error);
-      localStorage.setItem(CLE_JETON, jeton);
-      $('installErreur').textContent = '';
-      recommencer();
-    } catch (e) { jeton = ''; $('installErreur').textContent = 'Code refusé ou réseau indisponible.'; aller('eInstall'); }
-    finally { chargement(false); }
-  };
+  function renderBorne() {
+    const B = $('#bc-body'), v = BC.v;
+    if (BC.etat === 'install') {
+      B.innerHTML = `<div class="bc">
+       <h2>Installation de la borne</h2>
+       <p class="note" style="font-size:16px">Code d'installation de la borne (fonction <b>afficherCodeBorne</b> dans l'éditeur Apps Script de test).</p>
+       <div class="champ"><input id="bc-code" maxlength="40" autocomplete="off" autocapitalize="characters" style="font-size:26px;min-height:64px;text-align:center;letter-spacing:3px"></div>
+       <p id="bc-err" style="color:var(--red);font-weight:700;font-size:17px"></p>
+       <button class="btn p xl" id="bc-inst" style="width:100%;min-height:76px;font-size:22px">Valider</button></div>`;
+      $('#bc-inst').onclick = async () => {
+        const code = $('#bc-code').value.trim().toUpperCase(); if (!code) return;
+        jeton = code; chargement(true);
+        try {
+          const r = await appel('config'); if (!r.success) throw new Error(r.error);
+          try { localStorage.setItem(CLE_JETON, jeton); } catch (e) {}
+          bcReset();
+        } catch (e) { jeton = ''; BC.etat = 'install'; renderBorne(); $('#bc-err').textContent = 'Code refusé ou réseau indisponible.'; }
+        finally { chargement(false); }
+      };
+      return;
+    }
+    if (BC.etat === 'saisie') {
+      B.innerHTML = `<div class="bc">
+       <h2>Annoncez votre arrivée</h2>
+       <p class="note" style="font-size:16px">Entrez votre N° de voyage (8 chiffres)</p>
+       <div class="code-aff">${esc(BC.saisie) || '<span style="color:#cfc5ae">••••••••</span>'}</div>
+       ${BC.msg ? `<div class="alerte r" style="font-size:17px">${BC.msg}</div>` : ''}
+       <div class="clavier" style="grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px">
+        ${'123456789'.split('').map(c => `<button data-k="${c}" style="min-height:76px;font-size:30px">${c}</button>`).join('')}
+        <button data-k="DEL" style="min-height:76px;background:var(--soft)">⌫</button><button data-k="0" style="min-height:76px;font-size:30px">0</button><button data-k="CLR" style="min-height:76px;background:var(--soft);font-size:16px">Effacer</button></div>
+       <button class="btn p xl" id="bc-go" style="width:100%;margin-top:14px;min-height:76px;font-size:22px" ${BC.saisie.length >= 8 ? '' : 'disabled'}>Valider</button></div>`;
+      B.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+        const k = b.dataset.k; BC.msg = '';
+        BC.saisie = k === 'DEL' ? BC.saisie.slice(0, -1) : k === 'CLR' ? '' : (BC.saisie + k).slice(0, 8);
+        renderBorne(); if (BC.saisie) bcPlusTard(60000);
+      });
+      $('#bc-go').onclick = async () => {
+        chargement(true);
+        try {
+          const t = await appel('chfVoyage', { voyage: BC.saisie });
+          if (!t.success) { BC.msg = 'Voyage introuvable aujourd\'hui. Vérifiez le numéro ou présentez-vous au bureau.'; BC.saisie = ''; return renderBorne(); }
+          BC.v = t; BC.etat = t.arrivee ? 'deja' : 'confirme'; renderBorne(); bcPlusTard(t.arrivee ? 12000 : 45000);
+        } catch (e) { BC.msg = 'Réseau indisponible. Réessayez ou présentez-vous au bureau.'; renderBorne(); }
+        finally { chargement(false); }
+      };
+      return;
+    }
+    if (BC.etat === 'confirme') {
+      B.innerHTML = `<div class="bc">
+       <h2>Est-ce bien votre voyage ?</h2>
+       <div class="carte" style="text-align:left;font-size:20px;line-height:1.7">
+        Voyage : <b class="mono">${esc(v.voyage)}</b><br>Tournée : <b>${esc(v.tournee || '?')}</b><br>
+        Transporteur : <b>${esc(v.transporteur || '')}</b><br>Chargement prévu : <b>${esc(v.prevue || '')}</b></div>
+       <div class="champs" style="text-align:left">
+        <div class="champ"><label>FRC — date de validité (MM/AA) *</label><input id="bc-frc" class="frc" inputmode="numeric" placeholder="12/26" style="font-size:26px;min-height:64px;text-align:center"></div>
+        <div class="champ"><label>T° d'arrivée de la caisse (°C) *</label>
+         <div style="display:flex;align-items:center;border:2px solid var(--line);border-radius:10px;background:#fff;min-height:64px">
+          <span id="bc-sg" style="font-size:34px;font-weight:800;padding:0 4px 0 18px;color:var(--blue)">−</span>
+          <input id="bc-t" inputmode="decimal" placeholder="22" style="font-size:30px;font-weight:800;border:0;outline:0;width:100%;min-height:60px;background:transparent">
+          <span style="font-size:22px;font-weight:800;padding-right:14px;color:var(--muted)">°C</span></div>
+         <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:15px;font-weight:700;color:var(--text)"><input type="checkbox" id="bc-pos" style="width:26px;height:26px"> Température positive</label></div>
+       </div>
+       <p id="bc-err" style="color:var(--red);font-weight:700;font-size:17px"></p>
+       <div class="barre" style="margin-top:14px"><button class="btn s xl" id="bc-non" style="flex:1;min-height:76px">Non</button>
+        <button class="btn p xl" id="bc-oui" style="flex:2;min-height:76px;font-size:22px">Oui, je suis arrivé</button></div></div>`;
+      $('#bc-non').onclick = bcReset;
+      brancherFRC(B);
+      B.querySelectorAll('input').forEach(i => i.addEventListener('input', () => bcPlusTard(45000)));
+      // signe « − » par défaut (camions frigorifiques) ; un « + » ou un « - » tapé est respecté
+      let posConfirme = false;
+      const signe = () => { const raw = $('#bc-t').value.trim(); return raw.startsWith('+') ? '+' : raw.startsWith('-') ? '-' : ($('#bc-pos').checked ? '+' : '-'); };
+      const majSigne = () => { const sg = signe(); $('#bc-sg').textContent = sg === '+' ? '+' : '−'; $('#bc-sg').style.color = sg === '+' ? 'var(--red)' : 'var(--blue)'; $('#bc-pos').checked = sg === '+'; posConfirme = false; };
+      $('#bc-t').addEventListener('input', () => { $('#bc-t').value = $('#bc-t').value.replace(/[^0-9.,+-]/g, ''); majSigne(); });
+      $('#bc-pos').onchange = () => { $('#bc-t').value = $('#bc-t').value.replace(/^[-+]/, ''); majSigne(); };
+      $('#bc-oui').onclick = async () => {
+        const frc = $('#bc-frc').value, tb = $('#bc-t').value.replace(',', '.').replace(/^[-+]/, ''), sg = signe();
+        if (!frcValide(frc)) { $('#bc-err').innerHTML = 'FRC invalide : format MM/AA, ex. 12/26'; return; }
+        if (tb === '' || isNaN(+tb)) { $('#bc-err').innerHTML = "Indiquez la température d'arrivée"; return; }
+        if (+tb > 30 || !/^\d{1,2}(\.\d)?$/.test(tb)) { $('#bc-err').innerHTML = 'Température invalide'; return; }
+        if (sg === '+' && +tb > 0 && !posConfirme) { posConfirme = true; $('#bc-err').innerHTML = `Vous indiquez <b>+${esc(tb)} °C</b> (positive). Appuyez à nouveau sur « Oui » pour confirmer, ou décochez « Température positive ».`; return; }
+        chargement(true);
+        try {
+          const r = await appel('chfArrivee', { voyage: v.voyage, frc: frc, temperature: (sg === '+' ? '' : '-') + tb });
+          if (!r.success) { $('#bc-err').textContent = r.error || 'Enregistrement impossible. Présentez-vous au bureau.'; return; }
+          BC.v = Object.assign({}, v, { arrivee: r.arrivee, frc: frc });
+          BC.etat = 'ok'; renderBorne(); bcPlusTard(12000);
+        } catch (e) { $('#bc-err').textContent = 'Réseau indisponible. Réessayez ou présentez-vous au bureau.'; }
+        finally { chargement(false); }
+      };
+      return;
+    }
+    const deja = BC.etat === 'deja';
+    B.innerHTML = `<div class="bc">
+      <div style="font-size:64px">${deja ? 'ℹ️' : '✅'}</div>
+      <h2 style="font-size:26px">${deja ? `Arrivée déjà enregistrée à ${esc(v.arrivee)}` : `Arrivée enregistrée à ${esc(v.arrivee)}`}</h2>
+      ${frcExpire(v.frc) ? `<div class="alerte r" style="font-size:19px">⛔ FRC expiré (${esc(v.frc)}) : présentez-vous au bureau avant la mise à quai.</div>` : ''}
+      <div class="carte" style="font-size:20px">${v.quai ? `Quai : <b style="font-size:32px">${esc(v.quai)}</b>` : `Merci de patienter, le chef d'équipe vous attribue un quai.`}</div>
+      <button class="btn p xl" id="bc-fin" style="width:100%;min-height:70px">Terminer</button>
+      <p class="note">Retour automatique à l'accueil dans quelques secondes.</p></div>`;
+    $('#bc-fin').onclick = bcReset;
+  }
 
-  // Heure en haut à droite
-  const horloge = () => { const d = new Date(); $('heure').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-  horloge(); setInterval(horloge, 15000);
-
-  afficher();
-  if (jeton) aller('eAccueil'); else aller('eInstall');
+  renderBorne();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>

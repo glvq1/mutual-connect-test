@@ -1,5 +1,5 @@
 // Service worker de la borne chauffeur (TEST) : garde la page en cache, les envois vers Apps Script passent en direct.
-const CACHE = 'mutual-chauffeur-test-v1';
+const CACHE = 'mutual-chauffeur-test-v2';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'logo-mutual.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
