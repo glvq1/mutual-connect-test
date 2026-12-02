@@ -14955,7 +14955,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         }
     };
 
-    let jour = null, chargement = false, envoi = false, racine = null, racineLue = false, fichiers = null, donnees = null;
+    let jour = null, envoi = false, racine = null, racineLue = false, fichiers = null, donnees = null;
     let resultats = {};       // source → { ok, texte } du dernier passage sur ce poste
     let autorisationAPerdre = false; // autorisation non gardée par le navigateur : la mise à jour auto attend un clic
 
@@ -15146,7 +15146,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         try { localStorage.setItem(CLE_AUTO, String(Date.now())); } catch (e) {}
         const ko = fichiers.filter(f => resultats[f.source] && !resultats[f.source].ok).length;
         if (!auto) { hideLoading(); message(ko ? ko + ' fichier(s) non lu(s) : voir le détail dans le tableau.' : 'Tout est à jour.', ko ? 'r' : 'v'); }
-        if (ecranOuvert()) indCharger(true);
+        if (ecranOuvert()) indCharger(false);
     }
     // Fichier choisi à la main : tous les jours de la plage qui correspondent à ce nom de fichier
     async function unFichier(f, fichier) {
@@ -15164,7 +15164,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         envoi = false; hideLoading();
         const r = resultats[f.source];
         message(esc(r.texte), r.ok ? 'v' : 'r');
-        indCharger(true);
+        indCharger(false);
     }
     // À l'ouverture de l'appli et à chaque retour dessus : relecture si la dernière date de plus de 30 min
     async function auto() {
@@ -15209,18 +15209,20 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<tr><th>Pal/h réception</th><td colspan="2">' + fmt(v.pal_h_reception, 1) + '</td></tr>'
             + '<tr><th>Pal/h expédition</th><td colspan="2">' + fmt(v.pal_h_expedition, 1) + '</td></tr></tbody>';
     }
-    function indCharger(silencieux) {
-        if (chargement || !jour) return;
-        chargement = true;
-        if (!silencieux) showLoading();
+    // Lecture des chiffres d'un jour, sans écran de chargement (réponse quasi immédiate).
+    // Jours déjà vus gardés en mémoire : affichage instantané, puis relecture discrète.
+    const vus = {};
+    function indCharger(signalerErreur) {
+        if (!jour) return;
+        const j = jour;
         google.script.run
             .withSuccessHandler(r => {
-                chargement = false; if (!silencieux) hideLoading();
-                if (!r || !r.success) { if (!silencieux) showError(esc((r && r.error) || 'Indicateurs indisponibles.')); return; }
-                donnees = r.sources || {}; rendre();
+                if (!r || !r.success) { if (signalerErreur) showError(esc((r && r.error) || 'Indicateurs indisponibles.')); return; }
+                vus[j] = r.sources || {};
+                if (j === jour) { donnees = vus[j]; rendre(); } // réponse d'un jour quitté entre-temps : ignorée
             })
-            .withFailureHandler(e => { chargement = false; if (!silencieux) { hideLoading(); showError(esc('Indicateurs : ' + e.message)); } })
-            .indLire(jour);
+            .withFailureHandler(e => { if (signalerErreur) showError(esc('Indicateurs : ' + e.message)); })
+            .indLire(j);
     }
     function chargerFichiers() {
         return new Promise(ok => {
@@ -15237,7 +15239,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     function changerJour(n) {
         const j = isoPlus(jour, n);
         if (j > aujourdhui()) return;
-        jour = j; donnees = null; message(''); rendre(); indCharger(false);
+        jour = j; donnees = vus[j] || null; message(''); rendre(); indCharger(false);
     }
 
     $('#indPrec').onclick = () => changerJour(-1);
@@ -15257,13 +15259,13 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     $('#indNom').onchange = e => { try { localStorage.setItem(CLE_NOM, e.target.value.trim()); } catch (err) {} };
 
     window.indOuvrir = () => {
-        jour = veilleTravaillee(); donnees = null; message('');
+        jour = veilleTravaillee(); donnees = vus[jour] || null; message('');
         $('#indNom').value = nom();
-        rendre(); indCharger(false);
+        rendre(); indCharger(true);
         chargerFichiers();
         racineCharger().then(() => { rendre(); auto(); });
     };
-    window.indRelire = () => indCharger(true);
+    window.indRelire = () => indCharger(false);
 
     // Mise à jour automatique : au démarrage de l'appli puis à chaque retour au premier plan
     setTimeout(auto, 8000);
