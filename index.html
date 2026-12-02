@@ -8170,7 +8170,7 @@ function createIssueCard(issue) {
                           : `Le ${dbEsc(issue['Vidage demandé le'])} · en attente de l'exploitation (RAE / GV)`) + '</div>' : ''}
         ${issue.archivee ? '' : `<div class="issue-actions">
             ${avecAttente && !issue.treated ? `<button class="btn-attente-issue" onclick="requestAttente('${issue.id}')">${attente ? '✏️ Modifier l\'attente' : '⏳ Mettre en attente'}</button>` : ''}
-            ${vidagePossible && (!vidageDemande || vidageFait) ? `<button class="btn-vidage-issue" onclick="requestAttente('${issue.id}', true)">📦 Demander le vidage des emplacements</button>` : ''}
+            ${vidagePossible && (!vidageDemande || vidageFait) ? `<button class="btn-vidage-issue" onclick="requestAttente('${issue.id}', true)">📦 Demander à ce que les emplacements soient vidés</button>` : ''}
             ${vidagePossible && vidageDemande && !vidageFait ? `<button class="btn-vidage-issue fait" onclick="requestVidageFait('${issue.id}')">✅ Emplacements vidés</button>` : ''}
             <div class="checkbox-treated" onclick="requestTechTreated('${issue.id}', '${issue.formType}')">
                 <input type="checkbox" id="treated_${issue.id}" ${issue.treated ? 'checked' : ''} onchange="event.stopPropagation()">
@@ -8304,7 +8304,7 @@ async function requestAttente(id, vidage) {
     const locaux = TYPES_LOCAUX.includes(trouve.record.formType);
     const gravite = trouve.record.formType === 'equipements';
     issueEnAttente = { id: id, formNumber: trouve.formNumber, locaux: locaux, gravite: gravite, vidage: !!vidage };
-    document.getElementById('attenteTitre').textContent = vidage ? 'Demander le vidage des emplacements' : 'Mettre en attente';
+    document.getElementById('attenteTitre').textContent = vidage ? 'Demander à ce que les emplacements soient vidés' : 'Mettre en attente';
     document.getElementById('attenteInfoVidage').style.display = vidage ? '' : 'none';
     document.getElementById('attenteGraviteBloc').style.display = gravite ? '' : 'none';
     document.querySelectorAll('#attenteGravite button').forEach(b => b.classList.toggle('on', b.dataset.g === trouve.record['Gravité']));
