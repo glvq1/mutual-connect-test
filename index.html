@@ -14,7 +14,7 @@
 <script>
 window.MC_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxbm1vLfINpV-_amVyCflk6pdR5A7LhXDJjoWTR2U13H6ywkLq718pEZ7n_N31EZWRp/exec';
 // Modules passés sur Supabase (les autres restent sur Apps Script). Clé publique : lecture et fonctions contrôlées seulement.
-window.MC_SUPABASE = {"url": "https://qrxdmibqzycumbzdxgyd.supabase.co", "cle": "sb_publishable_VFoLXNLumDvr6U3UF-DqRQ_Ww5EAlnj", "site": "allonnes", "modules": {"gares": true, "remontees": true, "stockage": true, "colis": true, "entretien": true, "chargement": true}};
+window.MC_SUPABASE = {"url": "https://qrxdmibqzycumbzdxgyd.supabase.co", "cle": "sb_publishable_VFoLXNLumDvr6U3UF-DqRQ_Ww5EAlnj", "site": "allonnes", "modules": {"gares": true, "remontees": true, "stockage": true, "colis": true, "entretien": true, "chargement": true, "indicateurs": true}};
 // Messages de l'appli envoyés avant que la coquille soit prête (traités au démarrage de la coquille)
 window.mcsFile = [];
 addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.push(e); });
@@ -52,7 +52,9 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     // [ENTRETIEN] tâches des agents d'entretien : tout en direct (pas de version Apps Script)
     entretien: { entTableau: 'ent_tableau', entSuivi: 'ent_suivi', entDebuter: 'ent_debuter', entTerminer: 'ent_terminer', entAnnuler: 'ent_annuler', entNonFait: 'ent_non_fait', entIdentifier: 'ent_identifier' },
     // [CHARGEMENT] synthèses de chargement : lecture / écriture directes (import, bilan mail et trame suivi : Apps Script)
-    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares' }
+    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares' },
+    // [INDICATEURS] chiffres des briefs lus dans les fichiers Excel par le navigateur du poste
+    indicateurs: { indLire: 'ind_lire', indEnregistrer: 'ind_enregistrer' }
   };
   var routeSb = {};
   if (SB && SB.url && SB.cle) {
@@ -155,7 +157,8 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     stockage: ['stockage'],
     colis: ['stockage'],
     entretien: ['entretien_executions', 'remontees'],
-    chargement: ['chg_voyages', 'chg_journees', 'gares_attributions', 'portes_attributions']
+    chargement: ['chg_voyages', 'chg_journees', 'gares_attributions', 'portes_attributions'],
+    indicateurs: ['indicateurs']
   };
   // Modules de synchro de l'appli touchés par un changement (payload Supabase)
   var CIBLES = {
@@ -180,9 +183,10 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
       var f = ((p.new || {}).form) || ((p.old || {}).form);
       return (f === undefined || Number(f) === 11) ? ['entretien'] : [];
     },
-    chargement: function () { return ['chargement']; }
+    chargement: function () { return ['chargement']; },
+    indicateurs: function () { return ['indicateurs']; }
   };
-  var SYNCHROS = { gares: ['gares'], remontees: [], stockage: ['tournees', 'anomalie', 'nettoyage', 'pointages'], colis: ['colis'], entretien: ['entretien'], chargement: ['chargement'] };
+  var SYNCHROS = { gares: ['gares'], remontees: [], stockage: ['tournees', 'anomalie', 'nettoyage', 'pointages'], colis: ['colis'], entretien: ['entretien'], chargement: ['chargement'], indicateurs: ['indicateurs'] };
   // Action directe : remontées → relecture immédiate (sinon toutes les 15 s)
   var ACTIONS = {
     remontees: function () { if (typeof window.rafraichirRemontees === 'function') { try { window.rafraichirRemontees(); } catch (e) {} } }
@@ -4162,6 +4166,14 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                         <div class="menu-card-description">Commander la rotation d'une benne ou d'un compacteur (PDF envoyé par mail)</div>
                     </div>
                 </div>
+                <!-- [INDICATEURS] chiffres des briefs lus dans les fichiers Excel du lecteur M: -->
+                <div class="menu-card" onclick="showForm('formIndicateurs')">
+                    <div class="menu-card-icon">📈</div>
+                    <div class="menu-card-text">
+                        <div class="menu-card-title">Indicateurs des briefs</div>
+                        <div class="menu-card-description">Colis/h, réappro, pal/h de la veille, lus dans Colis Heure SITE</div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -4514,6 +4526,29 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                     <p class="note">Ponctualité transport = (camions − retards) / camions. Ponctualité entrepôt = (camions − chargements en retard) / camions. Arrivée en retard si &gt; heure prévue + 30 min ; chargement en retard si fin &gt; prévue + 1 h 30, sauf camion en retard ou T° arrivée &gt; −17 °C.</p></div>
                 <h2>Ce que la macro écrira</h2>
                 <div class="tab"><table id="chgTXl" class="mini"></table></div>
+            </div>
+        </div>
+
+        <!-- ===== [INDICATEURS] INDICATEURS DES BRIEFS (prototype : Colis Heure SITE) ===== -->
+        <div id="formIndicateurs" class="form-section sc">
+            <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
+            <div class="form-header"><div class="form-icon">📈</div><div class="form-title">Indicateurs des briefs</div></div>
+            <div class="barre"><button type="button" class="btn s" id="indPrec">◀ Jour précédent</button><b id="indTitre" style="font-size:17px"></b><button type="button" class="btn s" id="indSuiv">Jour suivant ▶</button></div>
+            <div class="carte">
+                <h2>Colis Heure SITE</h2>
+                <div id="indEtat" class="note"></div>
+                <div class="tab" style="margin-top:10px"><table id="indTable" class="mini"></table></div>
+                <div class="barre" style="margin-top:14px;margin-bottom:0">
+                    <button type="button" class="btn p" id="indMaj">Mettre à jour depuis le dossier</button>
+                    <button type="button" class="btn s" id="indDossier">Choisir le dossier…</button>
+                    <label class="btn s" style="font-size:13px">Choisir le fichier…<input type="file" id="indFichier" accept=".xls,.xlsx,.xlsm"></label>
+                </div>
+                <div id="indMsg"></div>
+                <p class="note" style="margin-top:10px">Le fichier est lu sur ce poste, par le navigateur, sans l'ouvrir dans Excel : seuls les chiffres ci-dessus sont envoyés. Dossier à choisir une fois : <b>M:\_ALLONNES\2.COMMUN\TBB Performance</b>. Ensuite, le navigateur demande seulement l'autorisation de lecture, un clic par session. Chrome ou Edge ; sur un autre navigateur, utiliser « Choisir le fichier… ».</p>
+            </div>
+            <div class="carte">
+                <label for="indNom" style="font-weight:700">Votre nom (affiché avec la mise à jour)</label>
+                <input type="text" id="indNom" maxlength="60" autocomplete="name" style="display:block;width:100%;max-width:340px;margin-top:6px;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px">
             </div>
         </div>
 
@@ -9096,6 +9131,7 @@ const FORM_TO_BLOC = {
     form8: 'menuTechnique', form9: 'menuTechnique',
     formRollsIso: 'menuExpedition', formRollsIsoHisto: 'menuExpedition', formBonEmballage: 'menuExpedition', formBonsHisto: 'menuExpedition',
     formChgBureau: 'menuExpedition', formChgAgent: 'menuExpedition', formChgSemaine: 'menuExpedition', // [CHARGEMENT]
+    formIndicateurs: 'menuExploit', // [INDICATEURS]
     formPause: 'menuLocaux', formChambre: 'menuLocaux', formToilettes: 'menuLocaux', formVestiaire: 'menuLocaux', formDivers: 'menuLocaux',
     formVetements: 'menuVetements', formVetRep: 'menuVetements', formVetEpi: 'menuVetements', formRefEpi: 'menuVetements', formInvEpi: 'menuVetements',
     formQhse: 'menuQhse', formQhseSuivi: 'menuQhse',
@@ -9172,6 +9208,7 @@ function showForm(formId) {
     if (formId === 'formChgBureau') chgOuvrirBureau(); // [CHARGEMENT]
     if (formId === 'formChgAgent') chgOuvrirAgent();
     if (formId === 'formChgSemaine') chgOuvrirSemaine();
+    if (formId === 'formIndicateurs') indOuvrir(); // [INDICATEURS]
     if (formId === 'formGares') gaOuvrirEcran();
     if (LOCAUX_FORMS[formId]) resetLocaux(formId);
     if (formId === 'formRemontees') {
@@ -12450,6 +12487,7 @@ const MC_ICONE_ECRAN = {
     form2: 'warn', form6: 'print', form4: 'film', formEngins: 'engin', form8: 'porte', form9: 'crayon',
     formRollsIso: 'neige', formRollsIsoHisto: 'agenda', formBonEmballage: 'bon', formBonsHisto: 'liste',
     formChgBureau: 'synthese', formChgAgent: 'tablette', formChgSemaine: 'chart', // [CHARGEMENT]
+    formIndicateurs: 'chart', // [INDICATEURS]
     formRemontees: 'chart', formDemande: 'idee',
     menuLocaux: 'locaux', formPause: 'tasse', formChambre: 'neige', formToilettes: 'wc', formVestiaire: 'cadenas', formDivers: 'crayon',
     menuVetements: 'tshirt', formVetements: 'liste', formVetEpi: 'botte', formVetRep: 'veste', formRefEpi: 'fiches', formInvEpi: 'inventaire',
@@ -13023,7 +13061,8 @@ const SY_ECRANS = {
     formEntretien:     { modules: ['entretien'],  relire: () => entRecharger_(), occupe: () => entEnvoi > 0 || entJustif !== null }, // [ENTRETIEN]
     formChgBureau:     { modules: ['chargement'], relire: () => chgRelire(), occupe: () => chgOccupe() }, // [CHARGEMENT]
     formChgAgent:      { modules: ['chargement'], relire: () => chgRelire(), occupe: () => chgOccupe() },
-    formChgSemaine:    { modules: ['chargement'], relire: () => chgRelireSemaine() }
+    formChgSemaine:    { modules: ['chargement'], relire: () => chgRelireSemaine() },
+    formIndicateurs:   { modules: ['indicateurs'], relire: () => indRelire() } // [INDICATEURS]
 };
 let syVu = null;              // dernières heures de modification connues { module: version }
 let syAttente = null;         // id de l'écran à relire dès que possible
@@ -14867,6 +14906,217 @@ document.addEventListener('click', e => {
     if (Date.now() - gaFinPan < 350 && e.target.closest && e.target.closest('#gaScroll')) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#gaScroll')) e.preventDefault(); });
+
+// ===== [INDICATEURS] INDICATEURS DES BRIEFS (Supabase : ind_lire, ind_enregistrer) =====
+// Prototype sur « Colis Heure SITE aaaa.xls » (dossier TBB Performance du lecteur M:).
+// Le navigateur du poste lit le fichier (File System Access API + SheetJS), sans Excel ni macro :
+// onglet = n° du mois, ligne = jour en colonne A (lignes 8 à 56), puis envoie seulement les chiffres.
+// Mêmes cellules que les formules des fichiers de brief (RAE L21:M23, GV G19, EXPE M21/M23, SQA T26/U26).
+(function () {
+    const $ = s => document.querySelector(s);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const p2 = n => String(n).padStart(2, '0');
+    const SHEETJS_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    const CLE_NOM = 'mc_ind_nom';
+    const SOURCE = 'colis_heure';
+    // clé → colonne (A = 0) de l'onglet du mois dans Colis Heure SITE
+    const COLONNES = {
+        colis_h_matin: 4, colis_h_am: 7, colis_h_nuit: 10,          // E, H, K
+        reappro_matin: 17, reappro_am: 20, reappro_nuit: 23,        // R, U, X
+        colis_prepares: 11,                                          // L
+        pal_h_reception: 31, pal_h_expedition: 27                    // AF, AB
+    };
+    const PREMIERE_LIGNE = 8, DERNIERE_LIGNE = 56;
+    const fsOk = typeof window.showDirectoryPicker === 'function';
+
+    let jour = null, chargement = false, envoi = false, dossier = null, donnees = null;
+
+    const isoDe = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+    const isoPlus = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoDe(d); };
+    const dateFr = iso => String(iso).split('-').reverse().join('/');
+    const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+    // Veille travaillée : le lundi, c'est le samedi
+    function veilleTravaillee() {
+        const d = new Date(); d.setHours(12, 0, 0, 0);
+        d.setDate(d.getDate() - (d.getDay() === 1 ? 2 : 1));
+        return isoDe(d);
+    }
+    function nom() { try { return (localStorage.getItem(CLE_NOM) || '').trim(); } catch (e) { return ''; } }
+    function message(html, type) { $('#indMsg').innerHTML = html ? '<div class="alerte ' + (type || 'a') + '">' + html + '</div>' : ''; }
+
+    // ---------- mémoire du dossier choisi (IndexedDB : les poignées de dossier ne vont pas dans localStorage) ----------
+    function idb(mode, fn) {
+        return new Promise((ok, ko) => {
+            const r = indexedDB.open('mc_indicateurs', 1);
+            r.onupgradeneeded = () => r.result.createObjectStore('poignees');
+            r.onerror = () => ko(r.error);
+            r.onsuccess = () => {
+                const tx = r.result.transaction('poignees', mode), st = tx.objectStore('poignees');
+                const q = fn(st);
+                tx.oncomplete = () => { r.result.close(); ok(q && q.result); };
+                tx.onerror = () => { r.result.close(); ko(tx.error); };
+            };
+        });
+    }
+    const dossierLire = () => idb('readonly', st => st.get('colis_heure')).catch(() => null);
+    const dossierEcrire = h => idb('readwrite', st => st.put(h, 'colis_heure')).catch(() => null);
+
+    // ---------- lecture du fichier ----------
+    let sheetjsPromesse = null;
+    function chargerSheetjs() {
+        if (window.XLSX) return Promise.resolve();
+        if (!sheetjsPromesse) sheetjsPromesse = new Promise((ok, ko) => {
+            const s = document.createElement('script');
+            s.src = SHEETJS_URL; s.onload = ok;
+            s.onerror = () => { sheetjsPromesse = null; ko(new Error('lecteur Excel non chargé (réseau ?)')); };
+            document.head.appendChild(s);
+        });
+        return sheetjsPromesse;
+    }
+    function nombre(c) {
+        if (!c || c.t === 'e' || c.v === undefined || c.v === null || c.v === '') return null;
+        if (typeof c.v === 'number') return isFinite(c.v) ? Math.round(c.v * 10000) / 10000 : null;
+        const n = Number(String(c.v).replace(/\s/g, '').replace(',', '.'));
+        return isFinite(n) && String(c.v).trim() !== '' ? n : null;
+    }
+    async function lireClasseur(fichier, iso) {
+        await chargerSheetjs();
+        const [, mm, jj] = iso.split('-').map(Number);
+        const noms = [String(mm), p2(mm)];
+        const buf = await fichier.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array', sheets: noms, cellFormula: false, cellHTML: false, cellText: false });
+        const nomFeuille = noms.find(n => wb.Sheets[n]);
+        if (!nomFeuille) throw new Error('Onglet « ' + mm + ' » absent de ' + fichier.name + '.');
+        const ws = wb.Sheets[nomFeuille];
+        let ligne = null;
+        for (let r = PREMIERE_LIGNE - 1; r <= DERNIERE_LIGNE - 1; r++) {
+            const a = ws[XLSX.utils.encode_cell({ r, c: 0 })];
+            if (!a) continue;
+            if ((typeof a.v === 'number' && a.v === jj) || (typeof a.v === 'string' && a.v.trim() === String(jj))) { ligne = r; break; }
+        }
+        if (ligne === null) throw new Error('Jour ' + jj + ' introuvable en colonne A de l\'onglet « ' + nomFeuille + ' » (lignes ' + PREMIERE_LIGNE + ' à ' + DERNIERE_LIGNE + ').');
+        const valeurs = {};
+        Object.keys(COLONNES).forEach(k => { valeurs[k] = nombre(ws[XLSX.utils.encode_cell({ r: ligne, c: COLONNES[k] })]); });
+        if (Object.values(valeurs).every(v => v === null)) throw new Error('Aucun chiffre pour le ' + dateFr(iso) + ' dans l\'onglet « ' + nomFeuille + ' » (journée pas encore saisie ?).');
+        return valeurs;
+    }
+
+    // ---------- envoi ----------
+    function envoyer(valeurs, fichierNom) {
+        return new Promise((ok, ko) => {
+            google.script.run
+                .withSuccessHandler(r => (r && r.success) ? ok(r) : ko(new Error((r && r.error) || 'Enregistrement refusé.')))
+                .withFailureHandler(ko)
+                .indEnregistrer(SOURCE, jour, valeurs, fichierNom, nom());
+        });
+    }
+    async function traiter(fichier) {
+        if (envoi) return;
+        if (!nom()) { message('Indiquez votre nom en bas de l\'écran avant la mise à jour.', 'a'); $('#indNom').focus(); return; }
+        envoi = true; showLoading(); message('');
+        try {
+            const valeurs = await lireClasseur(fichier, jour);
+            await envoyer(valeurs, fichier.name);
+            message('Mis à jour depuis ' + esc(fichier.name) + '.', 'v');
+            indCharger(true);
+        } catch (e) {
+            message(esc(e.message || e), 'r');
+        } finally { envoi = false; hideLoading(); }
+    }
+
+    // ---------- dossier (File System Access API) ----------
+    async function choisirDossier() {
+        try {
+            const h = await window.showDirectoryPicker({ id: 'mc-colis-heure', mode: 'read' });
+            dossier = h; await dossierEcrire(h);
+            return h;
+        } catch (e) {
+            if (e && e.name === 'AbortError') return null;
+            throw e;
+        }
+    }
+    async function majDepuisDossier() {
+        if (!fsOk) { message('Ce navigateur ne sait pas lire un dossier : utilisez « Choisir le fichier… » (ou ouvrez l\'appli dans Chrome ou Edge).', 'a'); return; }
+        if (!nom()) { message('Indiquez votre nom en bas de l\'écran avant la mise à jour.', 'a'); $('#indNom').focus(); return; }
+        try {
+            let h = dossier || await choisirDossier();
+            if (!h) return;
+            // L'autorisation de lecture se redemande à chaque session (un clic)
+            if (await h.queryPermission({ mode: 'read' }) !== 'granted' && await h.requestPermission({ mode: 'read' }) !== 'granted') {
+                message('Lecture du dossier refusée. Recliquez et choisissez « Autoriser ».', 'a'); return;
+            }
+            const annee = jour.slice(0, 4);
+            const attendu = ('Colis Heure SITE ' + annee).toLowerCase();
+            let trouve = null;
+            for await (const e of h.values()) {
+                if (e.kind !== 'file') continue;
+                const n = e.name.toLowerCase();
+                if (n === attendu + '.xls' || n === attendu + '.xlsx' || n === attendu + '.xlsm') { trouve = e; if (n.endsWith('.xls')) break; }
+            }
+            if (!trouve) {
+                message('Fichier « Colis Heure SITE ' + esc(annee) + '.xls » introuvable dans le dossier « ' + esc(h.name) + ' ». Vérifiez le dossier avec « Choisir le dossier… » (attendu : TBB Performance).', 'r');
+                return;
+            }
+            await traiter(await trouve.getFile());
+        } catch (e) {
+            hideLoading();
+            message('Lecture impossible : ' + esc(e.message || e), 'r');
+        }
+    }
+
+    // ---------- affichage ----------
+    function fmt(v, dec) { return v === null || v === undefined ? '<span class="note">–</span>' : Number(v).toLocaleString('fr-FR', { maximumFractionDigits: dec }); }
+    function rendre() {
+        const d = new Date(jour + 'T12:00:00');
+        $('#indTitre').textContent = JOURS[d.getDay()] + ' ' + dateFr(jour);
+        $('#indSuiv').disabled = jour >= isoDe(new Date());
+        const s = donnees && donnees[SOURCE];
+        const v = (s && s.valeurs) || {};
+        $('#indEtat').innerHTML = s
+            ? 'Mis à jour par <b>' + esc(s.par) + '</b> le ' + esc(s.majLe) + (s.fichier ? ' (' + esc(s.fichier) + ')' : '') + '.'
+            : 'Pas encore lu pour ce jour.';
+        $('#indTable').innerHTML = '<thead><tr><th>Équipe</th><th>Colis/h</th><th>Réappro/stockage</th></tr></thead><tbody>'
+            + [['Matin', 'matin'], ['Après-midi', 'am'], ['Nuit', 'nuit']].map(([l, k]) =>
+                '<tr><th>' + l + '</th><td>' + fmt(v['colis_h_' + k], 1) + '</td><td>' + fmt(v['reappro_' + k], 1) + '</td></tr>').join('')
+            + '<tr><th>Colis préparés</th><td colspan="2">' + fmt(v.colis_prepares, 0) + '</td></tr>'
+            + '<tr><th>Pal/h réception</th><td colspan="2">' + fmt(v.pal_h_reception, 1) + '</td></tr>'
+            + '<tr><th>Pal/h expédition</th><td colspan="2">' + fmt(v.pal_h_expedition, 1) + '</td></tr></tbody>';
+        $('#indDossier').hidden = !fsOk;
+        $('#indMaj').hidden = !fsOk;
+        $('#indDossier').textContent = dossier ? 'Changer de dossier (' + dossier.name + ')' : 'Choisir le dossier…';
+    }
+    function indCharger(silencieux) {
+        if (chargement) return;
+        chargement = true;
+        if (!silencieux) showLoading();
+        google.script.run
+            .withSuccessHandler(r => {
+                chargement = false; if (!silencieux) hideLoading();
+                if (!r || !r.success) { if (!silencieux) showError(esc((r && r.error) || 'Indicateurs indisponibles.')); return; }
+                donnees = r.sources || {}; rendre();
+            })
+            .withFailureHandler(e => { chargement = false; if (!silencieux) { hideLoading(); showError(esc('Indicateurs : ' + e.message)); } })
+            .indLire(jour);
+    }
+
+    $('#indPrec').onclick = () => { jour = isoPlus(jour, -1); donnees = null; message(''); rendre(); indCharger(false); };
+    $('#indSuiv').onclick = () => { if (jour >= isoDe(new Date())) return; jour = isoPlus(jour, 1); donnees = null; message(''); rendre(); indCharger(false); };
+    $('#indMaj').onclick = () => { majDepuisDossier(); };
+    $('#indDossier').onclick = async () => {
+        try { if (await choisirDossier()) { rendre(); message('Dossier enregistré : ' + esc(dossier.name) + '. Cliquez sur « Mettre à jour depuis le dossier ».', 'v'); } }
+        catch (e) { message('Dossier non choisi : ' + esc(e.message || e), 'r'); }
+    };
+    $('#indFichier').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) traiter(f); };
+    $('#indNom').onchange = e => { try { localStorage.setItem(CLE_NOM, e.target.value.trim()); } catch (err) {} };
+
+    window.indOuvrir = () => {
+        jour = veilleTravaillee(); donnees = null; message('');
+        $('#indNom').value = nom();
+        rendre(); indCharger(false);
+        if (fsOk && !dossier) dossierLire().then(h => { if (h) { dossier = h; rendre(); } });
+    };
+    window.indRelire = () => indCharger(true);
+})();
 
 // ===== [CHARGEMENT] SYNTHÈSES DE CHARGEMENT (Supabase : chg_lire, chg_maj ; Apps Script : Chargement.gs) =====
 // Bureau (formChgBureau) : plan du jour reçu de l'Excel (onglet « copie fichier »), arrivées, préremplissage,
