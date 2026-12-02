@@ -1011,6 +1011,7 @@ label.field-label {
 .cfg-bloc small { display: block; font-size: 13.5px; line-height: 1.35; color: var(--text-muted); }
 .cfg-bloc-ico { width: 48px; height: 48px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
 .cfg-bloc-ico.c-mail { background: #e8eef7; } .cfg-bloc-ico.c-util { background: #eaf4ee; } .cfg-bloc-ico.c-gare { background: #f3ead7; }
+.cfg-bloc-ico.c-fich { background: #e9edf3; }
 .cfg-bloc-ico.c-mdp { background: #f4e9f1; } .cfg-bloc-ico.c-sante { background: #e6f5f2; } .cfg-bloc-ico.c-jour { background: #efe9dc; }
 .cfg-badge { position: absolute; top: 12px; right: 12px; padding: 3px 9px; border-radius: 12px; font-size: 12px; font-weight: 800; }
 .cfg-badge:empty { display: none; }
@@ -2656,6 +2657,7 @@ html.mc-sombre .cfg-bloc-ico { filter: none; border: 1px solid rgba(255,255,255,
 html.mc-sombre .cfg-bloc-ico.c-mail { background: #22324a; }
 html.mc-sombre .cfg-bloc-ico.c-util { background: #1f3a2c; }
 html.mc-sombre .cfg-bloc-ico.c-gare { background: #3d3220; }
+html.mc-sombre .cfg-bloc-ico.c-fich { background: #26303d; }
 html.mc-sombre .cfg-bloc-ico.c-mdp { background: #3d2338; }
 html.mc-sombre .cfg-bloc-ico.c-sante { background: #1c3a37; }
 html.mc-sombre .cfg-bloc-ico.c-jour { background: #3a3326; }
@@ -4171,7 +4173,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                     <div class="menu-card-icon">📈</div>
                     <div class="menu-card-text">
                         <div class="menu-card-title">Indicateurs des briefs</div>
-                        <div class="menu-card-description">Colis/h, réappro, pal/h de la veille, lus dans Colis Heure SITE</div>
+                        <div class="menu-card-description">Chiffres de la veille lus dans les fichiers Excel du lecteur M:, en un clic</div>
                     </div>
                 </div>
             </div>
@@ -4529,22 +4531,25 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
             </div>
         </div>
 
-        <!-- ===== [INDICATEURS] INDICATEURS DES BRIEFS (prototype : Colis Heure SITE) ===== -->
+        <!-- ===== [INDICATEURS] INDICATEURS DES BRIEFS (chemins dans Configuration › Fichiers des briefs) ===== -->
         <div id="formIndicateurs" class="form-section sc">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
             <div class="form-header"><div class="form-icon">📈</div><div class="form-title">Indicateurs des briefs</div></div>
             <div class="barre"><button type="button" class="btn s" id="indPrec">◀ Jour précédent</button><b id="indTitre" style="font-size:17px"></b><button type="button" class="btn s" id="indSuiv">Jour suivant ▶</button></div>
             <div class="carte">
+                <div id="indRacine" class="note"></div>
+                <div class="barre" style="margin-top:10px;margin-bottom:0">
+                    <button type="button" class="btn p xl" id="indMaj">Tout mettre à jour</button>
+                    <button type="button" class="btn s" id="indDossier">Autoriser le dossier…</button>
+                </div>
+                <div id="indMsg"></div>
+                <div class="tab" style="margin-top:12px"><table id="indFichiers" class="mini"></table></div>
+                <p class="note" style="margin-top:10px">Les fichiers sont lus sur ce poste, par le navigateur, sans les ouvrir dans Excel : seuls les chiffres sont envoyés. Chemins : Configuration › Fichiers des briefs. Le navigateur demande l'autorisation de lecture une fois par session (Chrome récent : « Autoriser à chaque visite »).</p>
+            </div>
+            <div class="carte">
                 <h2>Colis Heure SITE</h2>
                 <div id="indEtat" class="note"></div>
                 <div class="tab" style="margin-top:10px"><table id="indTable" class="mini"></table></div>
-                <div class="barre" style="margin-top:14px;margin-bottom:0">
-                    <button type="button" class="btn p" id="indMaj">Mettre à jour depuis le dossier</button>
-                    <button type="button" class="btn s" id="indDossier">Choisir le dossier…</button>
-                    <label class="btn s" style="font-size:13px">Choisir le fichier…<input type="file" id="indFichier" accept=".xls,.xlsx,.xlsm"></label>
-                </div>
-                <div id="indMsg"></div>
-                <p class="note" style="margin-top:10px">Le fichier est lu sur ce poste, par le navigateur, sans l'ouvrir dans Excel : seuls les chiffres ci-dessus sont envoyés. Dossier à choisir une fois : <b>M:\_ALLONNES\2.COMMUN\TBB Performance</b>. Ensuite, le navigateur demande seulement l'autorisation de lecture, un clic par session. Chrome ou Edge ; sur un autre navigateur, utiliser « Choisir le fichier… ».</p>
             </div>
             <div class="carte">
                 <label for="indNom" style="font-weight:700">Votre nom (affiché avec la mise à jour)</label>
@@ -5199,12 +5204,13 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
             </div>
 
             <div id="cfgContenu" style="display:none;">
-                <!-- Accueil de la configuration : les 6 blocs -->
+                <!-- Accueil de la configuration : les 7 blocs -->
                 <div id="cfgVueAccueil" class="cfg-vue">
                     <div class="cfg-blocs">
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mails')"><span class="cfg-bloc-ico c-mail">✉️</span><span><b>Destinataires des mails</b><small>Qui reçoit quel mail</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('util')"><span class="cfg-bloc-ico c-util">👥</span><span><b>Utilisateurs</b><small>Encadrement, agents d'expédition, opérateurs borne</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('gares')"><span class="cfg-bloc-ico c-gare">🅿️</span><span><b>Paramétrage du plan de gares</b><small>Capacités des gares, motifs de blocage</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('fichiers')"><span class="cfg-bloc-ico c-fich">📂</span><span><b>Fichiers des briefs</b><small>Chemins des fichiers Excel lus pour les indicateurs</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mdp')"><span class="cfg-bloc-ico c-mdp">🔑</span><span><b>Gestion des mots de passe</b><small>Admin, technique, QHSE</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('sante')"><span class="cfg-bloc-ico c-sante">🩺</span><span><b>Santé de l'appli</b><small>Stockage, mails, archivage, maintenance</small></span><span class="cfg-badge" id="cfgBadgeSante"></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('journal')"><span class="cfg-bloc-ico c-jour">📋</span><span><b>Journal des modifications</b><small>Date et détail de chaque changement</small></span><span class="cfg-badge" id="cfgBadgeJournal"></span></button>
@@ -9263,6 +9269,7 @@ const CFG_VUES = {
     mails:   { titre: 'Destinataires des mails', icone: '✉️', div: 'cfgVueListe' },
     util:    { titre: 'Utilisateurs', icone: '👥', div: 'cfgVueListe' },
     gares:   { titre: 'Paramétrage du plan de gares', icone: '🅿️', div: 'cfgVueListe' },
+    fichiers: { titre: 'Fichiers des briefs', icone: '📂', div: 'cfgVueListe' }, // [INDICATEURS]
     mdp:     { titre: 'Gestion des mots de passe', icone: '🔑', div: 'cfgVueMdp' },
     sante:   { titre: "Santé de l'appli", icone: '🩺', div: 'cfgVueSante' },
     journal: { titre: 'Journal des modifications', icone: '📋', div: 'cfgVueJournal' }
@@ -9271,6 +9278,7 @@ const CFG_VUES = {
 const CFG_J_BLOCS = {
     util:  { nom: 'Utilisateurs',  coul: '#2e8b57' },
     gares: { nom: 'Plan de gares', coul: '#b8860b' },
+    fichiers: { nom: 'Fichiers briefs', coul: '#5b6f8a' },
     mails: { nom: 'Destinataires', coul: '#2c5d93' },
     mdp:   { nom: 'Mots de passe', coul: '#8e3b7a' },
     maint: { nom: 'Maintenance',   coul: '#7a7366' }
@@ -14907,61 +14915,109 @@ document.addEventListener('click', e => {
 }, true);
 document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#gaScroll')) e.preventDefault(); });
 
-// ===== [INDICATEURS] INDICATEURS DES BRIEFS (Supabase : ind_lire, ind_enregistrer) =====
-// Prototype sur « Colis Heure SITE aaaa.xls » (dossier TBB Performance du lecteur M:).
-// Le navigateur du poste lit le fichier (File System Access API + SheetJS), sans Excel ni macro :
-// onglet = n° du mois, ligne = jour en colonne A (lignes 8 à 56), puis envoie seulement les chiffres.
-// Mêmes cellules que les formules des fichiers de brief (RAE L21:M23, GV G19, EXPE M21/M23, SQA T26/U26).
+// ===== [INDICATEURS] INDICATEURS DES BRIEFS (Supabase : ind_lire, ind_enregistrer ; Apps Script : indFichiers) =====
+// Les chemins des fichiers viennent de Configuration › Fichiers des briefs. Chaque poste autorise UNE fois
+// un dossier parent (ex. M:\_ALLONNES) : le navigateur ne peut pas ouvrir un chemin écrit, seulement ce que
+// l'utilisateur a autorisé. Ensuite « Tout mettre à jour » lit chaque fichier sur le poste (File System Access
+// API + SheetJS, sans Excel ni macro) et envoie seulement les chiffres.
 (function () {
     const $ = s => document.querySelector(s);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const p2 = n => String(n).padStart(2, '0');
     const SHEETJS_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
     const CLE_NOM = 'mc_ind_nom';
-    const SOURCE = 'colis_heure';
-    // clé → colonne (A = 0) de l'onglet du mois dans Colis Heure SITE
-    const COLONNES = {
-        colis_h_matin: 4, colis_h_am: 7, colis_h_nuit: 10,          // E, H, K
-        reappro_matin: 17, reappro_am: 20, reappro_nuit: 23,        // R, U, X
-        colis_prepares: 11,                                          // L
-        pal_h_reception: 31, pal_h_expedition: 27                    // AF, AB
-    };
-    const PREMIERE_LIGNE = 8, DERNIERE_LIGNE = 56;
     const fsOk = typeof window.showDirectoryPicker === 'function';
+    const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
-    let jour = null, chargement = false, envoi = false, dossier = null, donnees = null;
+    // ---------- lecture de chaque source : classeur SheetJS → { clé: nombre|null } ----------
+    // Colis Heure SITE : ligne du jour en colonne A (lignes 8 à 56), mêmes cellules que les fichiers de brief
+    // (RAE L21:M23, GV G19, EXPE M21/M23, SQA T26/U26).
+    const PARSEURS = {
+        colis_heure: {
+            colonnes: { colis_h_matin: 4, colis_h_am: 7, colis_h_nuit: 10, reappro_matin: 17, reappro_am: 20, reappro_nuit: 23,
+                        colis_prepares: 11, pal_h_reception: 31, pal_h_expedition: 27 }, // E H K R U X L AF AB
+            lire(ws, iso, nomFeuille) {
+                const jj = Number(iso.slice(8, 10));
+                let ligne = null;
+                for (let r = 7; r <= 55; r++) {
+                    const a = ws[XLSX.utils.encode_cell({ r, c: 0 })];
+                    if (a && ((typeof a.v === 'number' && a.v === jj) || (typeof a.v === 'string' && a.v.trim() === String(jj)))) { ligne = r; break; }
+                }
+                if (ligne === null) throw new Error('jour ' + jj + ' introuvable en colonne A de l\'onglet « ' + nomFeuille + ' » (lignes 8 à 56)');
+                const v = {};
+                Object.keys(this.colonnes).forEach(k => { v[k] = nombre(ws[XLSX.utils.encode_cell({ r: ligne, c: this.colonnes[k] })]); });
+                return v;
+            }
+        }
+    };
+
+    let jour = null, chargement = false, envoi = false, racine = null, fichiers = null, donnees = null;
+    let resultats = {}; // source → { ok, texte } du dernier passage sur ce poste
 
     const isoDe = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
     const isoPlus = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoDe(d); };
     const dateFr = iso => String(iso).split('-').reverse().join('/');
-    const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-    // Veille travaillée : le lundi, c'est le samedi
-    function veilleTravaillee() {
+    function veilleTravaillee() { // le lundi, c'est le samedi
         const d = new Date(); d.setHours(12, 0, 0, 0);
         d.setDate(d.getDate() - (d.getDay() === 1 ? 2 : 1));
         return isoDe(d);
     }
     function nom() { try { return (localStorage.getItem(CLE_NOM) || '').trim(); } catch (e) { return ''; } }
     function message(html, type) { $('#indMsg').innerHTML = html ? '<div class="alerte ' + (type || 'a') + '">' + html + '</div>' : ''; }
+    // Repères {aaaa} {mm} {Mois}… remplacés par la date lue
+    function remplir(modele, iso) {
+        const a = Number(iso.slice(0, 4)), m = Number(iso.slice(5, 7)), j = Number(iso.slice(8, 10)), mois = MOIS[m - 1];
+        const val = { aaaa: a, aa: String(a).slice(2), mm: p2(m), m: m, jj: p2(j), j: j, mois: mois,
+                      Mois: mois.charAt(0).toUpperCase() + mois.slice(1), MOIS: mois.toUpperCase() };
+        return String(modele || '').replace(/\{(aaaa|aa|mm|m|jj|j|mois|Mois|MOIS)\}/g, (x, k) => String(val[k]));
+    }
+    const nomFichierDe = f => remplir(f.chemin, jour).split(/[\\/]+/).filter(Boolean).pop() || '';
 
-    // ---------- mémoire du dossier choisi (IndexedDB : les poignées de dossier ne vont pas dans localStorage) ----------
+    // ---------- dossier autorisé sur ce poste (IndexedDB : une poignée de dossier ne va pas dans localStorage) ----------
     function idb(mode, fn) {
         return new Promise((ok, ko) => {
             const r = indexedDB.open('mc_indicateurs', 1);
             r.onupgradeneeded = () => r.result.createObjectStore('poignees');
             r.onerror = () => ko(r.error);
             r.onsuccess = () => {
-                const tx = r.result.transaction('poignees', mode), st = tx.objectStore('poignees');
-                const q = fn(st);
-                tx.oncomplete = () => { r.result.close(); ok(q && q.result); };
-                tx.onerror = () => { r.result.close(); ko(tx.error); };
+                try {
+                    const tx = r.result.transaction('poignees', mode), q = fn(tx.objectStore('poignees'));
+                    tx.oncomplete = () => { r.result.close(); ok(q && q.result); };
+                    tx.onerror = () => { r.result.close(); ko(tx.error); };
+                } catch (e) { r.result.close(); ko(e); }
             };
         });
     }
-    const dossierLire = () => idb('readonly', st => st.get('colis_heure')).catch(() => null);
-    const dossierEcrire = h => idb('readwrite', st => st.put(h, 'colis_heure')).catch(() => null);
+    const racineLire = () => idb('readonly', st => st.get('racine')).catch(() => null);
+    const racineEcrire = h => idb('readwrite', st => st.put(h, 'racine')).catch(() => null);
+    async function choisirRacine() {
+        try {
+            const h = await window.showDirectoryPicker({ id: 'mc-indicateurs', mode: 'read' });
+            racine = h; await racineEcrire(h); rendre();
+            return h;
+        } catch (e) { if (e && e.name === 'AbortError') return null; throw e; }
+    }
+    // Sous-dossier ou fichier, sans tenir compte des majuscules (comme l'explorateur Windows)
+    async function entree(d, n, type) {
+        try { return type === 'directory' ? await d.getDirectoryHandle(n) : await d.getFileHandle(n); }
+        catch (e) { if (e && e.name !== 'NotFoundError' && e.name !== 'TypeError' && e.name !== 'TypeMismatchError') throw e; }
+        const cle = n.toLowerCase();
+        for await (const x of d.values()) if (x.kind === type && x.name.toLowerCase() === cle) return x;
+        throw new Error((type === 'directory' ? 'dossier' : 'fichier') + ' « ' + n + ' » introuvable dans « ' + d.name + ' »');
+    }
+    // Chemin de la configuration → fichier, à partir du dossier autorisé (le chemin doit passer par lui)
+    async function ouvrir(f) {
+        const seg = remplir(f.chemin, jour).split(/[\\/]+/).filter(Boolean);
+        let i = -1;
+        seg.forEach((s, k) => { if (k < seg.length - 1 && s.toLowerCase() === racine.name.toLowerCase()) i = k; });
+        if (i < 0) throw new Error('le chemin ne passe pas par le dossier autorisé « ' + racine.name + ' » (Configuration › Fichiers des briefs)');
+        let d = racine;
+        for (const s of seg.slice(i + 1, -1)) d = await entree(d, s, 'directory');
+        return (await entree(d, seg[seg.length - 1], 'file')).getFile();
+    }
 
-    // ---------- lecture du fichier ----------
+    // ---------- lecture Excel ----------
     let sheetjsPromesse = null;
     function chargerSheetjs() {
         if (window.XLSX) return Promise.resolve();
@@ -14976,114 +15032,112 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     function nombre(c) {
         if (!c || c.t === 'e' || c.v === undefined || c.v === null || c.v === '') return null;
         if (typeof c.v === 'number') return isFinite(c.v) ? Math.round(c.v * 10000) / 10000 : null;
-        const n = Number(String(c.v).replace(/\s/g, '').replace(',', '.'));
-        return isFinite(n) && String(c.v).trim() !== '' ? n : null;
+        const s = String(c.v).trim(), n = Number(s.replace(/\s/g, '').replace(',', '.'));
+        return s !== '' && isFinite(n) ? n : null;
     }
-    async function lireClasseur(fichier, iso) {
+    async function lire(f, fichier) {
+        const parseur = PARSEURS[f.source];
+        if (!parseur) throw new Error('lecture non prévue pour ce fichier');
         await chargerSheetjs();
-        const [, mm, jj] = iso.split('-').map(Number);
-        const noms = [String(mm), p2(mm)];
-        const buf = await fichier.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array', sheets: noms, cellFormula: false, cellHTML: false, cellText: false });
-        const nomFeuille = noms.find(n => wb.Sheets[n]);
-        if (!nomFeuille) throw new Error('Onglet « ' + mm + ' » absent de ' + fichier.name + '.');
-        const ws = wb.Sheets[nomFeuille];
-        let ligne = null;
-        for (let r = PREMIERE_LIGNE - 1; r <= DERNIERE_LIGNE - 1; r++) {
-            const a = ws[XLSX.utils.encode_cell({ r, c: 0 })];
-            if (!a) continue;
-            if ((typeof a.v === 'number' && a.v === jj) || (typeof a.v === 'string' && a.v.trim() === String(jj))) { ligne = r; break; }
-        }
-        if (ligne === null) throw new Error('Jour ' + jj + ' introuvable en colonne A de l\'onglet « ' + nomFeuille + ' » (lignes ' + PREMIERE_LIGNE + ' à ' + DERNIERE_LIGNE + ').');
-        const valeurs = {};
-        Object.keys(COLONNES).forEach(k => { valeurs[k] = nombre(ws[XLSX.utils.encode_cell({ r: ligne, c: COLONNES[k] })]); });
-        if (Object.values(valeurs).every(v => v === null)) throw new Error('Aucun chiffre pour le ' + dateFr(iso) + ' dans l\'onglet « ' + nomFeuille + ' » (journée pas encore saisie ?).');
-        return valeurs;
+        const voulu = remplir(f.onglet, jour);
+        const noms = [voulu];
+        if (/^\d+$/.test(voulu)) noms.push(String(Number(voulu)), p2(Number(voulu))); // « 1 » ou « 01 »
+        const wb = XLSX.read(await fichier.arrayBuffer(), { type: 'array', sheets: noms, cellFormula: false, cellHTML: false, cellText: false });
+        const n = noms.find(x => wb.Sheets[x]);
+        if (!n) throw new Error('onglet « ' + voulu + ' » absent de ' + fichier.name);
+        const v = parseur.lire(wb.Sheets[n], jour, n);
+        if (Object.values(v).every(x => x === null)) throw new Error('aucun chiffre pour le ' + dateFr(jour) + ' (journée pas encore saisie ?)');
+        return v;
     }
-
-    // ---------- envoi ----------
-    function envoyer(valeurs, fichierNom) {
+    function envoyer(f, valeurs, fichierNom) {
         return new Promise((ok, ko) => {
             google.script.run
-                .withSuccessHandler(r => (r && r.success) ? ok(r) : ko(new Error((r && r.error) || 'Enregistrement refusé.')))
+                .withSuccessHandler(r => (r && r.success) ? ok(r) : ko(new Error((r && r.error) || 'enregistrement refusé')))
                 .withFailureHandler(ko)
-                .indEnregistrer(SOURCE, jour, valeurs, fichierNom, nom());
+                .indEnregistrer(f.source, jour, valeurs, fichierNom, nom());
         });
     }
-    async function traiter(fichier) {
-        if (envoi) return;
-        if (!nom()) { message('Indiquez votre nom en bas de l\'écran avant la mise à jour.', 'a'); $('#indNom').focus(); return; }
-        envoi = true; showLoading(); message('');
+    async function traiter(f, fichier) {
         try {
-            const valeurs = await lireClasseur(fichier, jour);
-            await envoyer(valeurs, fichier.name);
-            message('Mis à jour depuis ' + esc(fichier.name) + '.', 'v');
-            indCharger(true);
+            await envoyer(f, await lire(f, fichier), fichier.name);
+            resultats[f.source] = { ok: true, texte: 'Lu : ' + fichier.name };
         } catch (e) {
-            message(esc(e.message || e), 'r');
-        } finally { envoi = false; hideLoading(); }
-    }
-
-    // ---------- dossier (File System Access API) ----------
-    async function choisirDossier() {
-        try {
-            const h = await window.showDirectoryPicker({ id: 'mc-colis-heure', mode: 'read' });
-            dossier = h; await dossierEcrire(h);
-            return h;
-        } catch (e) {
-            if (e && e.name === 'AbortError') return null;
-            throw e;
+            resultats[f.source] = { ok: false, texte: String((e && e.message) || e) };
         }
     }
-    async function majDepuisDossier() {
-        if (!fsOk) { message('Ce navigateur ne sait pas lire un dossier : utilisez « Choisir le fichier… » (ou ouvrez l\'appli dans Chrome ou Edge).', 'a'); return; }
-        if (!nom()) { message('Indiquez votre nom en bas de l\'écran avant la mise à jour.', 'a'); $('#indNom').focus(); return; }
+
+    // ---------- « Tout mettre à jour » ----------
+    function nomManquant() {
+        if (nom()) return false;
+        message('Indiquez votre nom en bas de l\'écran avant la mise à jour.', 'a'); $('#indNom').focus();
+        return true;
+    }
+    async function toutMettreAJour() {
+        if (envoi || !fichiers) return;
+        if (!fichiers.length) { message('Aucun fichier dans Configuration › Fichiers des briefs.', 'a'); return; }
+        if (nomManquant()) return;
+        if (!fsOk) { message('Ce navigateur ne sait pas lire un dossier : ouvrez l\'appli dans Chrome ou Edge, ou utilisez le bouton « Fichier… » de chaque ligne.', 'a'); return; }
         try {
-            let h = dossier || await choisirDossier();
+            const h = racine || await choisirRacine();
             if (!h) return;
             // L'autorisation de lecture se redemande à chaque session (un clic)
             if (await h.queryPermission({ mode: 'read' }) !== 'granted' && await h.requestPermission({ mode: 'read' }) !== 'granted') {
                 message('Lecture du dossier refusée. Recliquez et choisissez « Autoriser ».', 'a'); return;
             }
-            const annee = jour.slice(0, 4);
-            const attendu = ('Colis Heure SITE ' + annee).toLowerCase();
-            let trouve = null;
-            for await (const e of h.values()) {
-                if (e.kind !== 'file') continue;
-                const n = e.name.toLowerCase();
-                if (n === attendu + '.xls' || n === attendu + '.xlsx' || n === attendu + '.xlsm') { trouve = e; if (n.endsWith('.xls')) break; }
-            }
-            if (!trouve) {
-                message('Fichier « Colis Heure SITE ' + esc(annee) + '.xls » introuvable dans le dossier « ' + esc(h.name) + ' ». Vérifiez le dossier avec « Choisir le dossier… » (attendu : TBB Performance).', 'r');
-                return;
-            }
-            await traiter(await trouve.getFile());
-        } catch (e) {
-            hideLoading();
-            message('Lecture impossible : ' + esc(e.message || e), 'r');
+        } catch (e) { message('Dossier non autorisé : ' + esc(e.message || e), 'r'); return; }
+        envoi = true; showLoading(); message(''); resultats = {};
+        for (const f of fichiers) {
+            let fichier;
+            try { fichier = await ouvrir(f); }
+            catch (e) { resultats[f.source] = { ok: false, texte: String((e && e.message) || e) }; continue; }
+            await traiter(f, fichier);
         }
+        envoi = false; hideLoading();
+        const ko = fichiers.filter(f => resultats[f.source] && !resultats[f.source].ok).length;
+        message(ko ? ko + ' fichier(s) non lu(s) : voir le détail dans le tableau.' : 'Tout est à jour.', ko ? 'r' : 'v');
+        indCharger(true);
+    }
+    async function unFichier(f, fichier) {
+        if (envoi || nomManquant()) return;
+        envoi = true; showLoading(); message('');
+        await traiter(f, fichier);
+        envoi = false; hideLoading();
+        const r = resultats[f.source];
+        message(esc(r.texte), r.ok ? 'v' : 'r');
+        indCharger(true);
     }
 
     // ---------- affichage ----------
     function fmt(v, dec) { return v === null || v === undefined ? '<span class="note">–</span>' : Number(v).toLocaleString('fr-FR', { maximumFractionDigits: dec }); }
     function rendre() {
-        const d = new Date(jour + 'T12:00:00');
-        $('#indTitre').textContent = JOURS[d.getDay()] + ' ' + dateFr(jour);
+        $('#indTitre').textContent = JOURS[new Date(jour + 'T12:00:00').getDay()] + ' ' + dateFr(jour);
         $('#indSuiv').disabled = jour >= isoDe(new Date());
-        const s = donnees && donnees[SOURCE];
-        const v = (s && s.valeurs) || {};
-        $('#indEtat').innerHTML = s
-            ? 'Mis à jour par <b>' + esc(s.par) + '</b> le ' + esc(s.majLe) + (s.fichier ? ' (' + esc(s.fichier) + ')' : '') + '.'
-            : 'Pas encore lu pour ce jour.';
+        $('#indRacine').innerHTML = !fsOk
+            ? 'Navigateur sans accès aux dossiers : utilisez « Fichier… » sur chaque ligne (ou Chrome / Edge).'
+            : racine ? 'Dossier autorisé sur ce poste : <b>' + esc(racine.name) + '</b>.'
+                     : 'Aucun dossier autorisé sur ce poste : au premier clic, choisir le dossier <b>_ALLONNES</b> du lecteur M:.';
+        $('#indDossier').hidden = !fsOk;
+        $('#indDossier').textContent = racine ? 'Changer de dossier' : 'Autoriser le dossier…';
+        $('#indMaj').hidden = !fsOk;
+        const src = donnees || {};
+        $('#indFichiers').innerHTML = fichiers === null ? '<tbody><tr><td class="note">Chargement…</td></tr></tbody>'
+            : !fichiers.length ? '<tbody><tr><td class="note">Aucun fichier : à régler dans Configuration › Fichiers des briefs.</td></tr></tbody>'
+            : '<thead><tr><th>Fichier</th><th>Pour le ' + esc(dateFr(jour)) + '</th><th>Dernière mise à jour</th><th></th></tr></thead><tbody>'
+              + fichiers.map((f, i) => {
+                  const s = src[f.source], r = resultats[f.source];
+                  return '<tr><th>' + esc(f.libelle) + '</th><td>' + esc(nomFichierDe(f)) + '</td><td>'
+                      + (s ? esc(s.majLe) + ' · ' + esc(s.par) : '<span class="note">pas encore lu</span>')
+                      + (r ? '<br><span style="color:var(--' + (r.ok ? 'green' : 'red') + ');font-weight:700;white-space:normal">' + esc(r.texte) + '</span>' : '')
+                      + '</td><td><label class="btn s" style="font-size:13px;min-height:36px">Fichier…<input type="file" data-i="' + i + '" accept=".xls,.xlsx,.xlsm"></label></td></tr>';
+              }).join('') + '</tbody>';
+        const c = src.colis_heure, v = (c && c.valeurs) || {};
+        $('#indEtat').innerHTML = c ? 'Mis à jour par <b>' + esc(c.par) + '</b> le ' + esc(c.majLe) + (c.fichier ? ' (' + esc(c.fichier) + ')' : '') + '.' : 'Pas encore lu pour ce jour.';
         $('#indTable').innerHTML = '<thead><tr><th>Équipe</th><th>Colis/h</th><th>Réappro/stockage</th></tr></thead><tbody>'
             + [['Matin', 'matin'], ['Après-midi', 'am'], ['Nuit', 'nuit']].map(([l, k]) =>
                 '<tr><th>' + l + '</th><td>' + fmt(v['colis_h_' + k], 1) + '</td><td>' + fmt(v['reappro_' + k], 1) + '</td></tr>').join('')
             + '<tr><th>Colis préparés</th><td colspan="2">' + fmt(v.colis_prepares, 0) + '</td></tr>'
             + '<tr><th>Pal/h réception</th><td colspan="2">' + fmt(v.pal_h_reception, 1) + '</td></tr>'
             + '<tr><th>Pal/h expédition</th><td colspan="2">' + fmt(v.pal_h_expedition, 1) + '</td></tr></tbody>';
-        $('#indDossier').hidden = !fsOk;
-        $('#indMaj').hidden = !fsOk;
-        $('#indDossier').textContent = dossier ? 'Changer de dossier (' + dossier.name + ')' : 'Choisir le dossier…';
     }
     function indCharger(silencieux) {
         if (chargement) return;
@@ -15098,22 +15152,43 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             .withFailureHandler(e => { chargement = false; if (!silencieux) { hideLoading(); showError(esc('Indicateurs : ' + e.message)); } })
             .indLire(jour);
     }
+    function chargerFichiers() {
+        google.script.run
+            .withSuccessHandler(r => {
+                if (!r || !r.success) { fichiers = []; message('Liste des fichiers indisponible : ' + esc((r && r.error) || '?'), 'r'); }
+                else fichiers = r.fichiers || [];
+                rendre();
+            })
+            .withFailureHandler(e => { fichiers = []; message('Liste des fichiers indisponible : ' + esc(e.message), 'r'); rendre(); })
+            .indFichiers();
+    }
+    function changerJour(n) {
+        const j = isoPlus(jour, n);
+        if (j > isoDe(new Date())) return;
+        jour = j; donnees = null; resultats = {}; message(''); rendre(); indCharger(false);
+    }
 
-    $('#indPrec').onclick = () => { jour = isoPlus(jour, -1); donnees = null; message(''); rendre(); indCharger(false); };
-    $('#indSuiv').onclick = () => { if (jour >= isoDe(new Date())) return; jour = isoPlus(jour, 1); donnees = null; message(''); rendre(); indCharger(false); };
-    $('#indMaj').onclick = () => { majDepuisDossier(); };
+    $('#indPrec').onclick = () => changerJour(-1);
+    $('#indSuiv').onclick = () => changerJour(1);
+    $('#indMaj').onclick = () => { toutMettreAJour(); };
     $('#indDossier').onclick = async () => {
-        try { if (await choisirDossier()) { rendre(); message('Dossier enregistré : ' + esc(dossier.name) + '. Cliquez sur « Mettre à jour depuis le dossier ».', 'v'); } }
+        try { if (await choisirRacine()) message('Dossier autorisé : ' + esc(racine.name) + '. Cliquez sur « Tout mettre à jour ».', 'v'); }
         catch (e) { message('Dossier non choisi : ' + esc(e.message || e), 'r'); }
     };
-    $('#indFichier').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) traiter(f); };
+    $('#indFichiers').addEventListener('change', e => {
+        const inp = e.target.closest('input[type=file][data-i]');
+        if (!inp || !fichiers) return;
+        const f = fichiers[+inp.dataset.i], fichier = inp.files && inp.files[0];
+        inp.value = '';
+        if (f && fichier) unFichier(f, fichier);
+    });
     $('#indNom').onchange = e => { try { localStorage.setItem(CLE_NOM, e.target.value.trim()); } catch (err) {} };
 
     window.indOuvrir = () => {
-        jour = veilleTravaillee(); donnees = null; message('');
+        jour = veilleTravaillee(); donnees = null; resultats = {}; fichiers = null; message('');
         $('#indNom').value = nom();
-        rendre(); indCharger(false);
-        if (fsOk && !dossier) dossierLire().then(h => { if (h) { dossier = h; rendre(); } });
+        rendre(); indCharger(false); chargerFichiers();
+        if (fsOk && !racine) racineLire().then(h => { if (h) { racine = h; rendre(); } });
     };
     window.indRelire = () => indCharger(true);
 })();
