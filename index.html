@@ -52,7 +52,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     // [ENTRETIEN] tâches des agents d'entretien : tout en direct (pas de version Apps Script)
     entretien: { entTableau: 'ent_tableau', entSuivi: 'ent_suivi', entDebuter: 'ent_debuter', entTerminer: 'ent_terminer', entAnnuler: 'ent_annuler', entNonFait: 'ent_non_fait', entIdentifier: 'ent_identifier' },
     // [CHARGEMENT] synthèses de chargement : lecture / écriture directes (import, bilan mail et trame suivi : Apps Script)
-    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares' },
+    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares', chgHorsPlan: 'chg_hors_plan' },
     // [INDICATEURS] chiffres des briefs lus dans les fichiers Excel par le navigateur du poste
     indicateurs: { indLire: 'ind_lire', indEnregistrer: 'ind_enregistrer', indEnregistrerLot: 'ind_enregistrer_lot' }
   };
@@ -3301,7 +3301,10 @@ html.mc-sombre .rem-filtre button { background: #26231f; }
 .ga-grp .g1, .ga-grp-l .g1 { background: #e0a800; color: #3a2a00; }
 .ga-grp .g2, .ga-grp-l .g2 { background: #2e8b57; color: #fff; }
 .ga-grp .g3, .ga-grp-l .g3 { background: #a0368a; color: #fff; }
-.ga-grp .g4, .ga-grp-l .g4 { background: #555; color: #fff; }
+.ga-grp .g4, .ga-grp-l .g4 { background: #c0392b; color: #fff; }
+.ga-grp .g5, .ga-grp-l .g5 { background: #1aa3a3; color: #fff; }
+.ga-grp .g6, .ga-grp-l .g6 { background: #d35400; color: #fff; }
+.ga-grp .g7, .ga-grp-l .g7 { background: #555; color: #fff; }
 .ga-grp-l { padding: 8px 0; border-top: 1px solid #eee5d3; }
 .ga-grp-l:first-child { border-top: 0; }
 .ga-grp-l .lab { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 12px; font-weight: 800; margin-right: 6px; }
@@ -3315,7 +3318,10 @@ html.mc-sombre .rem-filtre button { background: #26231f; }
 .ga-grp-chip.on.g1 { background: #e0a800; border-color: #e0a800; color: #3a2a00; }
 .ga-grp-chip.on.g2 { background: #2e8b57; border-color: #2e8b57; color: #fff; }
 .ga-grp-chip.on.g3 { background: #a0368a; border-color: #a0368a; color: #fff; }
-.ga-grp-chip.on.g4 { background: #555; border-color: #555; color: #fff; }
+.ga-grp-chip.on.g4 { background: #c0392b; border-color: #c0392b; color: #fff; }
+.ga-grp-chip.on.g5 { background: #1aa3a3; border-color: #1aa3a3; color: #fff; }
+.ga-grp-chip.on.g6 { background: #d35400; border-color: #d35400; color: #fff; }
+.ga-grp-chip.on.g7 { background: #555; border-color: #555; color: #fff; }
 .ga-grp-o input { width: 72px; min-height: 44px; border: 2px solid var(--border-color); border-radius: 8px; font-size: 17px; font-weight: 800; text-align: center; }
 .ga-grp-l .ga-chips { margin-top: 6px; }
 #gaBtnGrp.on { background: var(--secondary); border-color: var(--secondary); color: #fff; }
@@ -3479,7 +3485,10 @@ html.mc-sombre .ent-kpi.rouge b { color: #ff8a7a; }
 .sc .lab-g1{background:#e0a800;color:#3a2a00}
 .sc .lab-g2{background:#2e8b57;color:#fff}
 .sc .lab-g3{background:#a0368a;color:#fff}
-.sc .lab-g4{background:#555;color:#fff}
+.sc .lab-g4{background:#c0392b;color:#fff}
+.sc .lab-g5{background:#1aa3a3;color:#fff}
+.sc .lab-g6{background:#d35400;color:#fff}
+.sc .lab-g7{background:#555;color:#fff}
 .sc .flag{color:var(--red);font-weight:800;font-size:12px}
 .sc .mono{font-family:ui-monospace,Menlo,monospace}
 .sc .grille2{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:14px;align-items:start}
@@ -3865,7 +3874,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.4.1</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.5.0</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -13978,7 +13987,7 @@ function gaGrpBasculer() {
     gaRendu();
 }
 function gaGrpMajBouton() { const b = document.getElementById('gaBtnGrp'); if (b) b.classList.toggle('on', gaGrpVoir()); }
-function gaGrpCls(lab) { return lab === 'dédié' ? 'gd' : 'g' + Math.min(4, +String(lab).slice(8) || 1); }
+function gaGrpCls(lab) { return lab === 'dédié' ? 'gd' : 'g' + Math.min(7, +String(lab).slice(8) || 1); } // jusqu'à 7 groupages
 function gaGrpLire(txt) { return (String(txt || '').toUpperCase().match(/P?\d{1,2}/g) || []).filter((x, i, a) => a.indexOf(x) === i); }
 function gaGrpTri(a, b) {
     const pa = a[0] === 'P', pb = b[0] === 'P';
@@ -14167,6 +14176,42 @@ function gaGrpEnregistrer(t) {
         .withFailureHandler(e => { showError('Groupages non enregistrés : ' + e.message); gaGrpCharger(); })
         .chgMajGares({ voyage: br.voyage, liste: liste });
 }
+// ===== [HORS PLAN] tournée garée absente du plan de chargement =====
+// Avertissement : confirmer la création d'une synthèse avec ce n° de tournée (le reste est complété par l'expédition).
+// Refus mémorisé sur l'appareil pour la journée (pas de nouvelle question à chaque gare de la même tournée).
+function gaHorsPlanVerifier(tournees, date) {
+    const ts = tournees.map(String).filter(t => /^\d{1,6}$/.test(t));
+    if (!ts.length || !date) return;
+    let refus = {};
+    try { refus = JSON.parse(localStorage.getItem('chgHpRefus') || '{}') || {}; } catch (e) {}
+    Object.keys(refus).forEach(k => { if (!k.startsWith(date + '|')) delete refus[k]; });
+    const aVoir = ts.filter(t => !refus[date + '|' + t]);
+    if (!aVoir.length) return;
+    google.script.run
+        .withSuccessHandler(async r => {
+            if (!r || !r.success || !r.actif || !Array.isArray(r.inconnues)) return;
+            for (const t of r.inconnues) {
+                const oui = await askConfirm('La tournée ' + t + ' n\'est pas dans le plan de chargement. Créer une nouvelle synthèse de chargement pour la tournée ' + t
+                    + ' ? Les autres renseignements (n° de voyage, transporteur, magasins…) seront complétés par l\'expédition.',
+                    { title: '⚠️ Tournée inconnue au plan', okLabel: 'Créer la synthèse', cancelLabel: 'Non', danger: false });
+                if (!oui) {
+                    refus[date + '|' + t] = 1;
+                    try { localStorage.setItem('chgHpRefus', JSON.stringify(refus)); } catch (e) {}
+                    continue;
+                }
+                google.script.run
+                    .withSuccessHandler(c => {
+                        if (!c || !c.success) { showError('Synthèse non créée : ' + ((c && c.error) || 'erreur')); return; }
+                        showToast(c.deja ? 'Tournée ' + t + ' déjà au plan de chargement.' : 'Synthèse hors plan créée pour la tournée ' + t + '.', 'success', 3000);
+                        if (typeof window.chgRelire === 'function') window.chgRelire();
+                    })
+                    .withFailureHandler(e => showError('Synthèse non créée : ' + e.message))
+                    .chgHorsPlan({ op: 'creer', tournee: t, date: date });
+            }
+        })
+        .withFailureHandler(() => {}) // module Chargement absent : rien à proposer
+        .chgHorsPlan({ op: 'verifier', tournees: aVoir, date: date });
+}
 function gaMajSupports() {
     document.getElementById('gaCapa').textContent = 'Places : ' + gaCapa(gaSel);
 }
@@ -14337,6 +14382,7 @@ function gaValider() {
     const nbG = gaGaresDeTournee(t).length;
     const resume = nbG > 1 ? ' (total ' + gaTotalTournee(t) + ' sup. sur ' + nbG + ' gares)' : '';
     gaGrpEnregistrer(t); // [GROUPAGES]
+    gaHorsPlanVerifier([t].concat(autres.map(x => x.t)), gaPlan.date); // [HORS PLAN]
     // [PARTIE] tournée notée partie (libérée) puis regarée : elle n'est plus partie (suggestions et synthèse cohérentes)
     if (gaImp && gaImp.parties && gaImp.parties[t]) gaImpPartie([t], false);
     gaFermer();
@@ -15554,7 +15600,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const err = m => showError(esc(m));
     const EMB = [['055', 'Palettes EUR'], ['052', 'Palettes CHEP'], ['026', 'Palettes Demi-CHEP'], ['1450', 'Palettes ISO'], ['340', 'Roll classique'], ['243', 'Palette LPR'], ['058', 'Palette PERDUE'], ['888', 'Palette EUR CASSÉE']];
     const TRANSP = ['CARREFOUR', 'STEF', 'MUTUAL', 'SOFRILOG', 'PERRENOT', 'BESNIER', 'FIRST', 'BERTO'];
-    const MOTIFS = [['EUROPE', 'Palettes Europe dans le camion'], ['DEMI', 'Pas assez de ½ palettes dans la cde'], ['AUTRE', 'Autre (précisez)']];
+    const MOTIFS = [['DEMI', 'Pas assez de ½ palettes dans la cde'], ['AUTRE', 'Autre (précisez)']];
+    const motifTxt = r => r.motif === 'AUTRE' ? r.precision : r.motif === 'EUROPE' ? 'Palettes Europe dans le camion' : ((MOTIFS.find(m => m[0] === r.motif) || [])[1] || ''); // EUROPE : anciens restes
     const CLE_AGENT = 'mc_chg_agent';
     const RENFORTS = ['Après-midi', 'Matin', 'Nuit'];
 
@@ -15599,8 +15646,11 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         v._lab = numeroterHaut(labelsVoyage(h).reverse());
         return v._lab;
     }
-    const labCls = l => l === 'dédié' ? 'lab-d' : 'lab-g' + Math.min(4, +String(l).slice(8) || 1);
+    const labCls = l => l === 'dédié' ? 'lab-d' : 'lab-g' + Math.min(7, +String(l).slice(8) || 1); // [GROUPAGES] jusqu'à 7
     const labHtml = l => '<span class="lab ' + labCls(l) + '">' + esc(l) + '</span>';
+    // Légende : dédié + groupages présents dans le voyage (jusqu'à groupage7)
+    const legende = v => { const L = labels(v), n = Math.max(1, ...L.map(x => x === 'dédié' ? 0 : +x.slice(8) || 0));
+        return ['dédié'].concat(Array.from({ length: Math.min(7, n) }, (_, k) => 'groupage' + (k + 1))).map(labHtml).join(''); };
     // Nouveau groupe de livraison : groupage différent du magasin précédent, ou magasin dédié
     const sepGrp = (L, i) => i > 0 && (L[i] !== L[i - 1] || L[i] === 'dédié') ? ' class="grp-sep"' : '';
     // [ORDRE] ordre de chargement de chaque magasin (langage de l'exploit) : 10, 20, 30… par groupe,
@@ -15622,6 +15672,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const transp = v => { const t = String(v.plan.transporteur || ''); if (t.startsWith('STEF')) return 'STEF';
         return { MUT: 'MUTUAL', BES: 'BESNIER', SOF: 'SOFRILOG', PER: 'PERRENOT', FIR: 'FIRST', BER: 'BERTO' }[t.slice(0, 3)] || 'CARREFOUR'; };
     const nomT = v => v.tournee || '?';
+    // [HORS PLAN] synthèse créée depuis le plan des gares : clé provisoire HP… tant que le vrai n° de voyage n'est pas saisi
+    const voyProv = v => /^HP/.test(v.voyage);
+    const numV = v => voyProv(v) ? '' : v.voyage;
     const garesDe = v => (v.fige && v.fige.gares) || S.gares[v.tournee] || [];
     const portesDe = v => S.portes[v.tournee] || [];
     const garesTxt = v => garesDe(v).map(x => x.g).concat(portesDe(v).map(x => 'P' + x.p)).join(' · ');
@@ -15651,11 +15704,11 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         if (v.nonCharge) return 'nc';
         if (v.valideLe) return 'parti';
         if (v.agent) return 'chg';
-        if (v.saisie.arrivee && nbSup(v) !== '') return 'dispo';
+        if (v.saisie.arrivee && v.saisie.quai && nbSup(v) !== '') return 'dispo'; // quai obligatoire
         if (v.saisie.arrivee) return 'arr';
         return 'plan';
     }
-    const statutTxt = v => ({ nc: 'Non chargé', plan: 'Planifié', arr: 'Chauffeur arrivé', dispo: 'Disponible', chg: 'En chargement', parti: 'Parti' })[statut(v)];
+    const statutTxt = v => ({ nc: 'Non chargé', plan: 'Planifié', arr: 'Chauffeur arrivé', dispo: 'Disponible', chg: 'En chargement', parti: 'Expédié' })[statut(v)];
     const statutHtml = v => '<span class="st st-' + statut(v) + '">' + statutTxt(v) + '</span>';
     const masqueFRC = x => { const d = String(x || '').replace(/\D/g, '').slice(0, 4); return d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; };
     const frcValide = x => /^(0[1-9]|1[0-2])\/\d{2}$/.test(x);
@@ -15731,7 +15784,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     function renderKpis() {
         const vs = S.ordre.map(k => S.voyages[k]); const c = k => vs.filter(v => statut(v) === k).length;
         $('#chgKpis').innerHTML = [['Voyages', vs.length], ['Garés au plan des gares', vs.filter(v => garesDe(v).length || portesDe(v).length).length], ['Chauffeur arrivé', c('arr')],
-            ['Disponibles', c('dispo')], ['En chargement', c('chg')], ['Partis', c('parti')], ['Arrivées en retard', vs.filter(v => calc(v).retardCamion).length], ['Contrôle 10 %', vs.filter(v => v.controle10).length]]
+            ['Disponibles', c('dispo')], ['En chargement', c('chg')], ['Expédiés', c('parti')], ['Arrivées en retard', vs.filter(v => calc(v).retardCamion).length], ['Contrôle 10 %', vs.filter(v => v.controle10).length]]
             .map(([l, n]) => '<div class="kpi"><b>' + n + '</b><span>' + l + '</span></div>').join('');
     }
     function renderTable() {
@@ -15740,10 +15793,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         t.innerHTML = '<tr><th>Tournée</th><th>Prévu</th><th>Transporteur</th><th>Gares</th><th>Arrivée</th><th>Nb sup.</th><th>Quai</th><th>Statut</th><th></th></tr>' +
             S.ordre.map(k => {
                 const v = S.voyages[k], c = calc(v);
-                return '<tr class="clic ' + (selV === k ? 'actif' : '') + '" data-v="' + k + '"><td class="mono"><b>' + esc(nomT(v)) + '</b><br><span class="note">' + k + '</span></td><td>' + heure(v) + '</td><td>' + esc(transp(v)) + '</td>'
+                return '<tr class="clic ' + (selV === k ? 'actif' : '') + '" data-v="' + k + '"><td class="mono"><b>' + esc(nomT(v)) + '</b><br><span class="note">' + (voyProv(v) ? 'n° voyage ?' : k) + '</span></td><td>' + heure(v) + '</td><td>' + esc(transp(v)) + '</td>'
                     + '<td>' + (garesChips(v) || '<span class="note">pas garée</span>') + '</td>'
                     + '<td>' + esc(v.saisie.arrivee || '') + (v.saisie.borne === 'oui' ? ' <span title="Annoncé à la borne chauffeur">📟</span>' : '') + (c.retardCamion ? ' <span class="st st-ret">retard</span>' : '') + (v.saisie.arrivee && !v.saisie.quai && statut(v) !== 'parti' ? ' <span class="st st-arr">quai ?</span>' : '') + '</td><td>' + esc(nbSup(v)) + '</td><td>' + esc(v.saisie.quai || '') + '</td><td>' + statutHtml(v) + '</td>'
-                    + '<td>' + (v.controle10 ? '<span class="st st-dispo">10 %</span> ' : '') + (frcExpire(v.saisie.frc) ? '<span class="flag">FRC expiré</span> ' : '') + (v.modifie ? '<span class="flag">modifié</span> ' : '') + (v.absent ? '<span class="flag">hors dernier plan</span>' : '') + '</td></tr>';
+                    + '<td>' + (v.controle10 ? '<span class="st st-dispo">10 %</span> ' : '') + (frcExpire(v.saisie.frc) ? '<span class="flag">FRC expiré</span> ' : '') + (v.modifie ? '<span class="flag">modifié</span> ' : '') + (v.absent ? '<span class="flag">hors dernier plan</span>' : '') + (v.horsPlan ? '<span class="flag">hors plan</span>' : '') + '</td></tr>';
             }).join('');
         t.querySelectorAll('tr.clic').forEach(tr => tr.onclick = () => { selV = tr.dataset.v; renderTable(); renderPanneau(); });
     }
@@ -15753,7 +15806,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         if (!v) { p.innerHTML = '<p class="note">Sélectionne un voyage pour le compléter.</p>'; return; }
         const s = v.saisie, verrou = statut(v) === 'parti', gs = garesDe(v).length || portesDe(v).length, manuel = s.nbSup !== undefined && s.nbSup !== '';
         const L = labels(v);
-        p.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><h2 style="margin:0">Tournée ' + esc(nomT(v)) + ' · ' + v.voyage + '</h2><span style="margin-left:auto">' + statutHtml(v) + '</span></div>'
+        p.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><h2 style="margin:0">Tournée ' + esc(nomT(v)) + ' · ' + esc(voyProv(v) ? 'hors plan' : v.voyage) + '</h2><span style="margin-left:auto">' + statutHtml(v) + '</span></div>'
             + '<p class="note" style="margin:0 0 10px">' + esc(v.plan.transporteur) + ' · ' + esc(v.plan.tracteur) + ' · prévu ' + dateFr(v.prevue) + ' ' + heure(v) + ' · ' + esc(v.plan.commentaire) + (v.agent ? ' · pris par <b>' + esc(v.agent) + '</b>' : '') + '</p>'
             + '<div class="lien-gares">' + (gs ? 'Plan des gares : ' + garesChips(v) + ' · ' + supGares(v) + ' supports' : 'Pas encore garée au plan des gares : gares et nb de supports se rempliront tout seuls dès qu\'elle le sera.') + '</div>'
             + '<div class="champs">'
@@ -15761,12 +15814,13 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="champ"><label>Nb total de supports ' + (gs && !manuel ? '<span class="src g">plan des gares</span>' : '') + (manuel ? '<span class="src">corrigé</span>' : '') + '</label><input data-k="nbSup" type="number" inputmode="numeric" value="' + esc(nbSup(v)) + '"></div>'
             + champ('quai', 'N° quai', s.quai) + champ('tArrivee', 'T° d\'arrivée (°C)', s.tArrivee, 'text')
             + '<div class="champ"><label>FRC (MM/AA)</label><input data-k="frc" class="frc" inputmode="numeric" placeholder="12/26" value="' + esc(s.frc || '') + '"></div>'
-            + champ('plomb', 'Plomb', s.plomb) + champ('affrete', 'Transporteur affrété', s.affrete) + champ('tonnage', 'Tonnage', s.tonnage ?? '')
+            + champ('plomb', 'Plomb', s.plomb) + champ('affrete', 'Transporteur affrété', s.affrete)
             + '</div>'
             + (frcExpire(s.frc) ? '<div class="alerte r">⛔ FRC expiré (' + esc(s.frc) + ') : camion non conforme.</div>' : '')
-            + '<p class="note">Contrôle 10 % : <b>' + (v.controle10 ? 'OUI (tiré au sort)' : 'non') + '</b>. Le voyage devient <b>Disponible</b> pour les agents dès que l\'heure d\'arrivée est saisie et que le nb de supports est connu (plan des gares ou saisie).</p>'
+            + '<p class="note">Contrôle 10 % : <b>' + (v.controle10 ? 'OUI (tiré au sort)' : 'non') + '</b>. Le voyage devient <b>Disponible</b> pour les agents dès que l\'heure d\'arrivée et le quai sont saisis et que le nb de supports est connu (plan des gares ou saisie).</p>'
+            + (v.horsPlan ? horsPlanHtml(v, verrou) : '')
             + '<h2 style="margin-top:12px">Ordre de chargement (' + v.plan.lignes.length + ' magasins)</h2>'
-            + '<div class="legende">' + ['dédié', 'groupage1', 'groupage2', 'groupage3'].map(labHtml).join('') + '<span class="note">Gares à noter par magasin (vide par défaut). En grisé : gares de la tournée au plan des gares, à titre indicatif.</span></div>'
+            + '<div class="legende">' + legende(v) + '<span class="note">Gares à noter par magasin (vide par défaut). En grisé : gares de la tournée au plan des gares, à titre indicatif.</span></div>'
             + '<div class="tab" style="max-height:320px"><table class="mini"><tr><th>#</th><th></th><th>Code</th><th>Magasin</th><th>Livraison</th><th>EUT</th><th>Gares</th><th>Sup/tournée</th><th>À charger</th></tr>'
             + v.plan.lignes.map((l, i) => { const m = v.mag[i] || {};
                 return '<tr' + sepGrp(L, i) + '><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td>' + l.eut + '</td>'
@@ -15794,6 +15848,58 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         $('#chgNc').onchange = () => maj(v.voyage, 'nonCharge', { oui: !!$('#chgNc').value, raison: $('#chgNcR').value });
         $('#chgNcR').onchange = () => { if (v.nonCharge) maj(v.voyage, 'nonCharge', { oui: true, raison: $('#chgNcR').value }, () => ok('Enregistré')); };
         if ($('#chgRetirer')) $('#chgRetirer').onclick = () => chgConfirmer('Retirer le voyage à ' + v.agent + ' ? Sa synthèse en cours est gardée.', () => maj(v.voyage, 'rendre'));
+        if (v.horsPlan && !verrou) brancherHorsPlan(v);
+    }
+
+    // ---------- [HORS PLAN] synthèse créée au plan des gares, complétée par l'expédition ----------
+    const ligneHp = (l, verrou) => '<tr><td><input data-hp="code" value="' + esc(l.code || '') + '" style="width:80px"' + (verrou ? ' disabled' : '') + '></td>'
+        + '<td><input data-hp="nom" value="' + esc(l.nom || '') + '"' + (verrou ? ' disabled' : '') + '></td>'
+        + '<td><input data-hp="liv" type="time" value="' + esc(String(l.liv || '').slice(11)) + '"' + (verrou ? ' disabled' : '') + '></td>'
+        + '<td>' + (verrou ? '' : '<button type="button" class="btn s" data-hpsuppr style="min-height:32px;padding:0 10px">✕</button>') + '</td></tr>';
+    function horsPlanHtml(v, verrou) {
+        const js = [...new Set([v.journee].concat(S.journees || []).filter(Boolean).map(String))].sort().reverse();
+        const dis = verrou ? ' disabled' : '';
+        return '<div class="carte" style="margin-top:12px;border:2px solid var(--amber)"><h2 style="margin-top:0">Synthèse hors plan</h2>'
+            + '<p class="note" style="margin-top:-6px">Créée depuis le plan des gares avec le n° de tournée seul. À compléter par l\'expédition.</p>'
+            + '<div class="champs">'
+            + '<div class="champ"><label>N° de voyage</label><input id="chgHpVoy" inputmode="numeric" placeholder="à saisir" value="' + esc(numV(v)) + '"' + dis + '></div>'
+            + '<div class="champ"><label>Transporteur</label><input id="chgHpTr" value="' + esc(v.plan.transporteur || '') + '"' + dis + '></div>'
+            + '<div class="champ"><label>Heure de chargement prévue</label><input id="chgHpH" type="time" value="' + esc(heure(v)) + '"' + dis + '></div>'
+            + '<div class="champ"><label>Journée</label><select id="chgHpJ"' + dis + '>' + js.map(j => '<option value="' + esc(j) + '"' + (j === String(v.journee) ? ' selected' : '') + '>' + dateFr(j) + '</option>').join('') + '</select></div>'
+            + '</div>'
+            + '<div class="tab" style="margin-top:10px"><table class="mini" id="chgHpMag"><tr><th>Code</th><th>Magasin</th><th>Livraison</th><th></th></tr>'
+            + v.plan.lignes.map(l => ligneHp(l, verrou)).join('') + '</table></div>'
+            + (verrou ? '' : '<div class="barre" style="margin-top:10px"><button type="button" class="btn s" id="chgHpAjout">＋ Magasin</button><button type="button" class="btn p" id="chgHpOk">Enregistrer les infos</button></div>')
+            + '</div>';
+    }
+    function brancherHorsPlan(v) {
+        const tab = $('#chgHpMag');
+        const suppr = () => tab.querySelectorAll('[data-hpsuppr]').forEach(b => b.onclick = () => b.closest('tr').remove());
+        suppr();
+        $('#chgHpAjout').onclick = () => { tab.insertAdjacentHTML('beforeend', ligneHp({}, false)); suppr(); };
+        $('#chgHpOk').onclick = () => {
+            const lignes = [...tab.querySelectorAll('tr')].slice(1).map(tr => ({ code: tr.querySelector('[data-hp="code"]').value.trim(),
+                nom: tr.querySelector('[data-hp="nom"]').value.trim(), liv: tr.querySelector('[data-hp="liv"]').value }))
+                .filter(l => l.code || l.nom);
+            if (lignes.some(l => !/^\d{2}:\d{2}$/.test(l.liv))) { err('Heure de livraison manquante pour un magasin.'); return; }
+            lignes.sort((a, b) => a.liv < b.liv ? -1 : a.liv > b.liv ? 1 : 0); // heure de livraison client croissante
+            const voy = $('#chgHpVoy').value.replace(/\D/g, '');
+            if (voy && !/^\d{4,12}$/.test(voy)) { err('N° de voyage : 4 à 12 chiffres.'); return; }
+            if (!/^\d{2}:\d{2}$/.test($('#chgHpH').value)) { err('Heure de chargement prévue manquante.'); return; }
+            showLoading();
+            google.script.run
+                .withSuccessHandler(r => {
+                    hideLoading();
+                    if (!r || !r.success) { err((r && r.error) || 'Enregistrement impossible.'); return; }
+                    selV = r.voyage.voyage;
+                    vueJour = String(r.voyage.journee);
+                    ok('Synthèse hors plan enregistrée');
+                    chgCharger(true);
+                })
+                .withFailureHandler(e => { hideLoading(); err('Enregistrement impossible : ' + e.message); })
+                .chgHorsPlan({ op: 'infos', voyage: v.voyage, voyageReel: voy, transporteur: $('#chgHpTr').value.trim(),
+                    prevue: $('#chgHpH').value, journee: $('#chgHpJ').value, lignes: lignes });
+        };
     }
 
     // ---------- RESTES (RAL / RAQ) ----------
@@ -15802,13 +15908,14 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const rs = v.restes || []; if (!rs.length) return '<p class="note">Aucun reste déclaré.</p>';
         return '<div class="tab"><table class="mini"><tr><th>Type</th><th>Magasin</th><th>N° support</th><th>Motif</th><th>Reprog.</th><th>N° Carla</th><th></th></tr>'
             + rs.map(r => '<tr><td><span class="st ' + (r.type === 'RAL' ? 'st-ret' : 'st-arr') + '">' + r.type + '</span></td><td>' + esc(r.code) + ' ' + esc((v.plan.lignes.find(l => l.code === r.code) || {}).nom || '') + '</td><td class="mono">' + esc(r.support) + '</td>'
-                + '<td>' + esc(r.motif === 'AUTRE' ? r.precision : ((MOTIFS.find(m => m[0] === r.motif) || [])[1] || '')) + '</td><td>' + esc(r.reprog) + '</td>'
+                + '<td>' + esc(motifTxt(r)) + '</td><td>' + esc(r.reprog) + '</td>'
                 + '<td>' + (editable ? '<input data-carla="' + esc(r.id) + '" value="' + esc(r.carla) + '" placeholder="à compléter" style="width:110px">' : esc(r.carla || '—')) + '</td>'
                 + '<td><button type="button" class="btn s" style="min-height:32px;padding:0 10px" data-redit="' + esc(r.id) + '">✎</button></td></tr>').join('') + '</table></div>';
     }
     function ouvrirReste(v, code, id, apres) {
         const ex = id ? (v.restes || []).find(r => r.id === id) : null;
         const r = ex ? Object.assign({}, ex) : { type: '', motif: '', reprog: '', support: '', precision: '', carla: '' };
+        if (r.motif === 'EUROPE') r.motif = ''; // motif retiré : à rechoisir
         const mag = v.plan.lignes.find(l => l.code === code) || {};
         const dessin = () => {
             $('#chgModalC').innerHTML = '<h2>' + (ex ? 'Modifier' : 'Déclarer') + ' un reste : ' + esc(mag.nom || code) + ' <span class="note">(' + esc(code) + ' · tournée ' + esc(nomT(v)) + ')</span></h2>'
@@ -15846,7 +15953,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     function choisirReste(v, code) {
         const rs = restesMag(v, code);
         $('#chgModalC').innerHTML = '<h2>Restes : ' + esc((v.plan.lignes.find(l => l.code === code) || {}).nom || code) + '</h2>'
-            + '<div class="choix" style="flex-direction:column">' + rs.map(r => '<button type="button" data-rid="' + esc(r.id) + '" style="text-align:left">' + r.type + ' · support ' + esc(r.support) + ' · ' + esc(r.motif === 'AUTRE' ? r.precision : ((MOTIFS.find(m => m[0] === r.motif) || [])[1] || '')) + '</button>').join('') + '</div>'
+            + '<div class="choix" style="flex-direction:column">' + rs.map(r => '<button type="button" data-rid="' + esc(r.id) + '" style="text-align:left">' + r.type + ' · support ' + esc(r.support) + ' · ' + esc(motifTxt(r)) + '</button>').join('') + '</div>'
             + '<div class="barre" style="margin-top:12px"><button type="button" class="btn p" id="chgRcAdd">＋ Ajouter un support</button><button type="button" class="btn s" id="chgRcAn">Fermer</button></div>';
         modal(true);
         $('#chgModalC').querySelectorAll('[data-rid]').forEach(b => b.onclick = () => ouvrirReste(v, code, b.dataset.rid));
@@ -15877,9 +15984,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<table><tr><td style="width:22%;border-right:0"></td><td class="titre" style="border-left:0;border-right:0">Synthèse chargement</td><td style="width:26%;font-size:9px">VERSION 19<br>OMP.003.D03</td></tr></table>'
             + '<table style="margin-top:4px"><tr><th colspan="6" style="text-align:left">Informations chargement</th></tr>'
             + '<tr><td>Date de chargement</td><td>' + val(dateFr(v.prevue)) + '</td><td>Heure prévue</td><td>' + val(heure(v)) + '</td><td>Transporteur donneur d\'ordre</td><td>' + val(v.plan.transporteur) + '</td></tr>'
-            + '<tr><td>Numéro voyage</td><td>' + val(v.voyage) + '</td><td>N° de tournée</td><td>' + val(v.tournee) + '</td><td>Transporteur affrété</td><td>' + val(s.affrete) + '</td></tr>'
-            + '<tr><td>Contrôle 10 %</td><td>' + box(v.controle10) + ' oui ' + box(!v.controle10) + ' non</td><td>T°c d\'arrivée</td><td>' + val(s.tArrivee) + '</td><td>FRC (MM/AA) : ' + val(s.frc) + '</td><td>Plomb : ' + val(s.plomb) + '</td></tr>'
-            + '<tr><td>N° quai</td><td>' + val(s.quai) + '</td><td>Nbr total de supports</td><td>' + val(nbSup(v)) + '</td><td>Tonnage</td><td>' + val(s.tonnage || (+v.plan.poids || 0).toFixed(2)) + '</td></tr>'
+            + '<tr><td>Numéro voyage</td><td>' + val(numV(v)) + '</td><td>N° de tournée</td><td>' + val(v.tournee) + '</td><td>Transporteur affrété</td><td>' + val(s.affrete) + '</td></tr>'
+            + '<tr><td>Contrôle 10 %</td><td>' + box(v.controle10) + ' oui ' + box(!v.controle10) + ' non</td><td>T°c d\'arrivée</td><td>' + val(s.tArrivee) + '</td><td>FRC (MM/AA)</td><td>' + val(s.frc) + '</td></tr>'
+            + '<tr><td>N° quai</td><td>' + val(s.quai) + '</td><td>Nbr total de supports</td><td>' + val(nbSup(v)) + '</td><td>Plomb</td><td>' + val(s.plomb) + '</td></tr>'
             + '<tr><td>Gares de la tournée</td><td colspan="5">' + val(garesTxt(v)) + ' <i style="font-size:9px">(plan des gares, à titre indicatif)</i></td></tr></table>'
             + '<table style="margin-top:4px"><tr><th style="width:62px">Dédié</th><th style="width:48px">Code client</th><th colspan="3">Nom client</th><th>Gares</th><th>Nb sup. par tournée</th><th>Nb sup. à charger</th><th>Reste à quai</th><th>Pal. CHEP</th><th>Pal. ½ CHEP</th><th>Autres</th></tr>' + rows.join('') + '</table>'
             + '<table style="margin-top:4px"><tr><th colspan="3" style="text-align:left">Traçabilité du chargement</th><th colspan="2">Total supports chargés par emballages : ' + val(c.totSup || '') + '</th></tr>'
@@ -15940,7 +16047,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<span>' + garesChips(v) + (s.quai ? ' Quai ' + esc(s.quai) + ' · ' : ' ') + (n !== '' ? esc(n) + ' supports' : '') + '</span>';
         if (mode === 'moi') return '<button type="button" class="tuile moi" data-ouvre="' + v.voyage + '">' + info + '<span class="st st-chg">Reprendre ▶</span></button>';
         if (mode === 'dispo') return '<button type="button" class="tuile" data-prend="' + v.voyage + '">' + info + '<span class="st st-dispo">Prendre ce voyage</span></button>';
-        const raison = v.nonCharge ? 'Non chargé : ' + esc(v.nonCharge.raison || '') : v.agent ? 'Pris par ' + esc(v.agent) : !s.arrivee ? 'En attente arrivée chauffeur' : 'Nb de supports à saisir au bureau';
+        const raison = v.nonCharge ? 'Non chargé : ' + esc(v.nonCharge.raison || '') : v.agent ? 'Pris par ' + esc(v.agent) : !s.arrivee ? 'En attente arrivée chauffeur' : !s.quai ? 'Quai à attribuer au bureau' : 'Nb de supports à saisir au bureau';
         return '<div class="tuile off">' + info + '<span class="st st-plan">' + raison + '</span></div>';
     }
     function renderListe() {
@@ -15950,9 +16057,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const B = $('#chgTBody');
         B.innerHTML = !S.ordre.length ? '<p class="alerte a">Aucun plan reçu pour l\'instant.</p>' :
             (moi.length ? '<h2>Mes chargements en cours</h2><div class="tuiles">' + moi.map(v => tuile(v, 'moi')).join('') + '</div><br>' : '')
-            + '<h2>Disponibles (' + dispo.length + ')</h2>' + (dispo.length ? '<div class="tuiles">' + dispo.map(v => tuile(v, 'dispo')).join('') + '</div>' : '<p class="note">Aucun. Le bureau saisit l\'heure d\'arrivée du chauffeur, le nb de supports vient du plan des gares.</p>')
+            + '<h2>Disponibles (' + dispo.length + ')</h2>' + (dispo.length ? '<div class="tuiles">' + dispo.map(v => tuile(v, 'dispo')).join('') + '</div>' : '<p class="note">Aucun. Le bureau saisit l\'heure d\'arrivée du chauffeur et le quai, le nb de supports vient du plan des gares.</p>')
             + '<br><h2>Pas encore disponibles (' + autres.length + ')</h2><div class="tuiles">' + autres.slice(0, 60).map(v => tuile(v, 'off')).join('') + '</div>'
-            + (partis.length ? '<br><h2>Mes voyages validés</h2><div class="tuiles">' + partis.map(v => '<button type="button" class="tuile" data-voir="' + v.voyage + '"><b class="n">Tournée ' + esc(nomT(v)) + '</b><span class="st st-parti">Parti ' + esc((v.agentData || {}).depart || '') + '</span><span>Revoir / réimprimer la synthèse</span></button>').join('') + '</div>' : '');
+            + (partis.length ? '<br><h2>Mes voyages validés</h2><div class="tuiles">' + partis.map(v => '<button type="button" class="tuile" data-voir="' + v.voyage + '"><b class="n">Tournée ' + esc(nomT(v)) + '</b><span class="st st-parti">Expédié ' + esc((v.agentData || {}).depart || '') + '</span><span>Revoir / réimprimer la synthèse</span></button>').join('') + '</div>' : '');
         B.querySelectorAll('[data-prend]').forEach(b => b.onclick = () => {
             const k = b.dataset.prend;
             maj(k, 'prendre', { agent: T.agent }, nv => { T.voyage = nv.voyage; brouillon = JSON.parse(JSON.stringify(nv.agentData || {})); rendreTablette(); window.scrollTo(0, 0); });
@@ -15986,7 +16093,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<button type="button" class="btn s" id="chgFApercu">📄 Aperçu synthèse</button><button type="button" class="btn s" id="chgFRendre">Rendre le voyage</button></div>'
             + '<div class="etape"><div class="etape-t"><span class="etape-n">1</span>En-tête <small>prérempli par le plan, le plan des gares et le bureau</small></div>'
             + '<div class="champs c4">'
-            + '<div class="champ"><label>Tournée / voyage</label><input disabled value="' + esc(nomT(v)) + ' / ' + v.voyage + '"></div>'
+            + '<div class="champ"><label>Tournée / voyage</label><input disabled value="' + esc(nomT(v)) + ' / ' + esc(numV(v) || 'hors plan') + '"></div>'
             + '<div class="champ"><label>Transporteur</label><input disabled value="' + esc(v.plan.transporteur) + '"></div>'
             + '<div class="champ"><label>Prévu</label><input disabled value="' + heure(v) + '"></div>'
             + '<div class="champ"><label>Arrivée chauffeur</label><input disabled value="' + esc(s.arrivee || '') + (c.retardCamion ? ' (retard)' : '') + '"></div>'
@@ -15997,21 +16104,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="champ"><label>Contrôle 10 %</label><input disabled value="' + (v.controle10 ? 'OUI, double contrôle T° requis' : 'non') + '"></div>'
             + '</div>' + (frcExpire(s.frc) ? '<div class="alerte r">⛔ FRC expiré (' + esc(s.frc) + ') : prévenir le chef d\'équipe avant de charger.</div>' : '') + '</div>'
 
-            + '<div class="etape"><div class="etape-t"><span class="etape-n">2</span>Ordre de chargement <small>' + v.plan.lignes.length + ' magasins · ' + (+v.plan.eut || 0).toFixed(1) + ' EUT au plan</small></div>'
-            + '<div class="legende">' + ['dédié', 'groupage1', 'groupage2', 'groupage3'].map(labHtml).join('') + '<span class="note">Trié par heure de livraison client (1re en haut). Gares : notez celles du magasin ; en grisé, gares de la tournée à titre indicatif.</span></div>'
-            + '<div class="tab" style="max-height:420px"><table class="mag"><tr><th>#</th><th></th><th>Code</th><th>Magasin</th><th>Livr.</th><th>Gares</th><th>Sup/tournée</th><th>À charger</th><th>Reste (RAL/RAQ)</th><th>CHEP</th><th>½ CHEP</th><th>Autres</th></tr>'
-            + v.plan.lignes.map((l, i) => { const m = a.mag[i] || {}, mb = v.mag[i] || {}, rs = restesMag(v, l.code), q = rs.filter(r => r.type === 'RAQ').length, nL = rs.length - q;
-                return '<tr' + sepGrp(L, i) + '><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td><input class="mono" data-mg="' + i + '" data-mgk="gares" value="' + esc(m.gares || mb.gares || '') + '" placeholder="' + esc(garesTxt(v)) + '" style="width:86px"></td><td>' + esc(mb.supT || '') + '</td><td><b>' + esc(mb.charger || '') + '</b></td>'
-                    + '<td><button type="button" class="btn ' + (rs.length ? 'd' : 's') + '" data-reste="' + esc(l.code) + '" style="min-height:44px;padding:0 10px;font-size:14px">' + (rs.length ? [q ? q + ' RAQ' : '', nL ? nL + ' RAL' : ''].filter(Boolean).join(' · ') + ' ✎' : '＋') + '</button></td>'
-                    + ['chep', 'demi', 'autres'].map(k => '<td><input data-mg="' + i + '" data-mgk="' + k + '" type="number" min="0" inputmode="numeric" value="' + esc(m[k] ?? '') + '"></td>').join('') + '</tr>'; }).join('')
-            + '</table></div><div style="margin-top:10px">' + ((v.restes || []).length ? listeRestesHtml(v, false) : '') + '</div></div>'
-
-            + '<div class="etape"><div class="etape-t"><span class="etape-n">3</span>Horaires <small>un appui = heure actuelle ; appui long pour corriger</small></div>'
-            + '<div class="horo"><button type="button" disabled class="' + (s.arrivee ? 'fait' : '') + '">Arrivée<b>' + esc(s.arrivee || '--:--') + '</b><span class="note">saisie bureau</span></button>'
-            + H.map(([k, l], i) => { const prev = i === 0 ? true : !!a[H[i - 1][0]]; return '<button type="button" data-h="' + k + '" class="' + (a[k] ? 'fait' : '') + '"' + (prev || a[k] ? '' : ' disabled') + '>' + l + '<b>' + esc(a[k] || '--:--') + '</b>' + (a[k] ? '<span class="note">✓</span>' : '') + '</button>'; }).join('') + '</div>'
-            + (c.retardChgt ? '<div class="alerte r">Chargement en retard (fin &gt; prévu + 1 h 30)</div>' : '') + '</div>'
-
-            + '<div class="etape"><div class="etape-t"><span class="etape-n">4</span>Température et contrôles</div>'
+            + '<div class="etape"><div class="etape-t"><span class="etape-n">2</span>Température et contrôles</div>'
             + '<div class="champs c4">'
             + '<div class="champ"><label>T° groupe au chargement (°C)</label><input class="t-num" data-ak="tGroupe" inputmode="decimal" value="' + esc(a.tGroupe ?? '') + '"></div>'
             + '<div class="champ"><label>T° paroi (°C)</label><input class="t-num" data-ak="tParoi" inputmode="decimal" value="' + esc(a.tParoi ?? '') + '"></div>'
@@ -16028,6 +16121,20 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div><div class="champ"><label>Remise des docs au chauffeur</label></div>' + choix('docs', [['OUI', 'OUI'], ['NON', 'NON']], a.docs) + '</div>'
             + '<div><div class="champ"><label>Palette manquante (PAL MQ)</label></div>' + choix('palmq', [['NON', 'NON'], ['OUI', 'OUI']], a.palmq) + '</div>'
             + '</div></div>'
+
+            + '<div class="etape"><div class="etape-t"><span class="etape-n">3</span>Ordre de chargement <small>' + v.plan.lignes.length + ' magasins · ' + (+v.plan.eut || 0).toFixed(1) + ' EUT au plan</small></div>'
+            + '<div class="legende">' + legende(v) + '<span class="note">Trié par heure de livraison client (1re en haut). Gares : notez celles du magasin ; en grisé, gares de la tournée à titre indicatif.</span></div>'
+            + '<div class="tab" style="max-height:420px"><table class="mag"><tr><th>#</th><th></th><th>Code</th><th>Magasin</th><th>Livr.</th><th>Gares</th><th>Sup/tournée</th><th>À charger</th><th>Reste (RAL/RAQ)</th><th>CHEP</th><th>½ CHEP</th><th>Autres</th></tr>'
+            + v.plan.lignes.map((l, i) => { const m = a.mag[i] || {}, mb = v.mag[i] || {}, rs = restesMag(v, l.code), q = rs.filter(r => r.type === 'RAQ').length, nL = rs.length - q;
+                return '<tr' + sepGrp(L, i) + '><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td><input class="mono" data-mg="' + i + '" data-mgk="gares" value="' + esc(m.gares || mb.gares || '') + '" placeholder="' + esc(garesTxt(v)) + '" style="width:86px"></td><td>' + esc(mb.supT || '') + '</td><td><b>' + esc(mb.charger || '') + '</b></td>'
+                    + '<td><button type="button" class="btn ' + (rs.length ? 'd' : 's') + '" data-reste="' + esc(l.code) + '" style="min-height:44px;padding:0 10px;font-size:14px">' + (rs.length ? [q ? q + ' RAQ' : '', nL ? nL + ' RAL' : ''].filter(Boolean).join(' · ') + ' ✎' : '＋') + '</button></td>'
+                    + ['chep', 'demi', 'autres'].map(k => '<td><input data-mg="' + i + '" data-mgk="' + k + '" type="number" min="0" inputmode="numeric" value="' + esc(m[k] ?? '') + '"></td>').join('') + '</tr>'; }).join('')
+            + '</table></div><div style="margin-top:10px">' + ((v.restes || []).length ? listeRestesHtml(v, false) : '') + '</div></div>'
+
+            + '<div class="etape"><div class="etape-t"><span class="etape-n">4</span>Horaires <small>un appui = heure actuelle ; appui long pour corriger</small></div>'
+            + '<div class="horo"><button type="button" disabled class="' + (s.arrivee ? 'fait' : '') + '">Arrivée<b>' + esc(s.arrivee || '--:--') + '</b><span class="note">saisie bureau</span></button>'
+            + H.map(([k, l], i) => { const prev = i === 0 ? true : !!a[H[i - 1][0]]; return '<button type="button" data-h="' + k + '" class="' + (a[k] ? 'fait' : '') + '"' + (prev || a[k] ? '' : ' disabled') + '>' + l + '<b>' + esc(a[k] || '--:--') + '</b>' + (a[k] ? '<span class="note">✓</span>' : '') + '</button>'; }).join('') + '</div>'
+            + (c.retardChgt ? '<div class="alerte r">Chargement en retard (fin &gt; prévu + 1 h 30)</div>' : '') + '</div>'
 
             + '<div class="etape"><div class="etape-t"><span class="etape-n">5</span>Supports chargés par emballage <small>total ' + c.totSup + ' / prévu ' + esc(nbSup(v) || '?') + '</small></div>'
             + '<div class="emb">' + EMB.map(e => '<div><span>' + e[0] + ' · ' + e[1] + '</span>' + stepper('emb.' + e[0], a.emb[e[0]]) + '</div>').join('') + '</div>'
@@ -16090,7 +16197,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const jour = gaDateIso(new Date());
         const marquerPartie = () => { if (t) google.script.run.withFailureHandler(() => {}).marquerTourneesParties(jour, [t], true); };
         if (!t || !(gs.length || portesDe(v).length)) { marquerPartie(); return; }
-        $('#chgModalC').innerHTML = '<h2>Départ validé, tournée ' + esc(nomT(v)) + '</h2>'
+        $('#chgModalC').innerHTML = '<h2>Tournée expédiée : ' + esc(nomT(v)) + '</h2>'
             + '<p>La synthèse est envoyée à l\'imprimante (exemplaire chauffeur) et reste consultable dans « Mes voyages validés ».</p>'
             + '<div class="lien-gares">Plan des gares : tournée notée <b>🚚 Partie</b>. Emplacements occupés : ' + garesChips(v) + '</div>'
             + '<div class="barre" style="margin-top:12px"><button type="button" class="btn p xl" id="chgAdLib">Libérer ses gares</button><button type="button" class="btn s xl" id="chgAdGarde">Garder les gares occupées</button></div>';
@@ -16133,10 +16240,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const nc = S.ordre.map(k => S.voyages[k]).filter(v => v.nonCharge);
         const x = on => on ? 'X' : '';
         const sect = (titre, def, rows) => '<div class="carte"><h2>➜ ' + titre + ' : ' + rows.length + '</h2><p class="note" style="margin-top:-6px">' + def + '</p>'
-            + '<div class="tab"><table class="mini"><tr><th>N° tournée</th><th>N° voyage</th><th>N° magasin</th><th>N° support</th><th>Pal. Europe dans le camion</th><th>Pas assez de ½ pal. dans la cde</th><th>Autre (précisez)</th><th>N° Carla</th><th>Pal. reprogrammées</th><th></th></tr>'
-            + (rows.length ? rows.map(({ v, r }) => '<tr><td>' + esc(nomT(v)) + '</td><td>' + esc(v.voyage) + '</td><td>' + esc(r.code) + '</td><td class="mono">' + esc(r.support) + '</td><td style="text-align:center">' + x(r.motif === 'EUROPE') + '</td><td style="text-align:center">' + x(r.motif === 'DEMI') + '</td><td>' + esc(r.motif === 'AUTRE' ? r.precision : '') + '</td>'
+            + '<div class="tab"><table class="mini"><tr><th>N° tournée</th><th>N° voyage</th><th>N° magasin</th><th>N° support</th><th>Pas assez de ½ pal. dans la cde</th><th>Autre (précisez)</th><th>N° Carla</th><th>Pal. reprogrammées</th><th></th></tr>'
+            + (rows.length ? rows.map(({ v, r }) => '<tr><td>' + esc(nomT(v)) + '</td><td>' + esc(v.voyage) + '</td><td>' + esc(r.code) + '</td><td class="mono">' + esc(r.support) + '</td><td style="text-align:center">' + x(r.motif === 'DEMI') + '</td><td>' + esc(r.motif === 'DEMI' ? '' : motifTxt(r)) + '</td>'
                 + '<td><input data-bcarla="' + esc(r.id) + '" data-bv="' + v.voyage + '" value="' + esc(r.carla) + '" placeholder="à compléter" style="width:110px"></td><td>' + esc(r.reprog) + '</td><td><button type="button" class="btn s" style="min-height:30px;padding:0 8px" data-bedit="' + esc(r.id) + '" data-bv="' + v.voyage + '">✎</button></td></tr>').join('')
-                : '<tr><td colspan="10" class="note">Aucun.</td></tr>') + '</table></div></div>';
+                : '<tr><td colspan="9" class="note">Aucun.</td></tr>') + '</table></div></div>';
         corps.innerHTML = '<p><b>Bilan de la journée du : ' + dateFr(S.journee) + '</b></p>'
             + sect('Reste à Livrer (RAL)', 'Support non chargé et non facturé', L.filter(o => o.r.type === 'RAL'))
             + sect('Reste à Quai (RAQ)', 'Support non chargé et facturé (flashé ou post-chargement)', L.filter(o => o.r.type === 'RAQ'))
