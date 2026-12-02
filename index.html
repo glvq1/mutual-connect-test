@@ -5845,6 +5845,20 @@ function mcNormaliser(t) {
     return String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
+// [AGENTS-NOMS] clé d'un nom indépendante de l'écriture : majuscules, accents, ordre des mots
+// (« Dimitri Abadie » = « ABADIE Dimitri »)
+function mcCleNom(n) {
+    return String(n == null ? '' : n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+        .split(/[\s-]+/).filter(Boolean).sort().join(' ');
+}
+// Nom tel qu'écrit dans Configuration (liste des agents d'expédition), sinon le nom reçu
+function mcNomAgent(n) {
+    const k = mcCleNom(n);
+    const a = k ? EQUIPE_EXPEDITION.find(x => mcCleNom(x) === k) : null;
+    return a || n;
+}
+const MC_CLE_AGENTS_EXP = 'mc_agents_expedition'; // dernière liste reçue : boutons justes dès l'ouverture
+
 function mcChargerPersonnes(apres) {
     google.script.run
         .withSuccessHandler(res => {
@@ -5860,6 +5874,7 @@ function mcChargerPersonnes(apres) {
             if (res && res.success && Array.isArray(res.agentsExpedition) && res.agentsExpedition.length
                 && res.agentsExpedition.join('|') !== EQUIPE_EXPEDITION.join('|')) {
                 EQUIPE_EXPEDITION.splice(0, EQUIPE_EXPEDITION.length, ...res.agentsExpedition);
+                try { localStorage.setItem(MC_CLE_AGENTS_EXP, JSON.stringify(res.agentsExpedition)); } catch (e) {}
                 if (apres) apres(true);
             }
         })
@@ -9759,11 +9774,17 @@ const EQUIPE_EXPEDITION = [
     'SEDILLIERE Anthony',
     'SEPRE Thomas'
 ];
+// [AGENTS-NOMS] liste de Configuration gardée sur l'appareil : pas d'anciens noms à l'ouverture
+try {
+    const l = JSON.parse(localStorage.getItem(MC_CLE_AGENTS_EXP) || 'null');
+    if (Array.isArray(l) && l.length && l.every(x => typeof x === 'string')) EQUIPE_EXPEDITION.splice(0, EQUIPE_EXPEDITION.length, ...l);
+} catch (e) {}
 const RENFORT_EXPEDITION = ['Matin', 'Après midi', 'Nuit'];
 let riAgent = '';
 let riDateSaisie = null; // 'yyyy-mm-dd' quand on saisit pour une autre date que aujourd'hui
 
 function riBuildAgents() {
+    const garde = riAgent && RENFORT_EXPEDITION.indexOf(riAgent) === -1 ? mcNomAgent(riAgent) : ''; // [AGENTS-NOMS]
     const remplir = (containerId, liste) => {
         const c = document.getElementById(containerId);
         c.innerHTML = '';
@@ -9794,6 +9815,7 @@ function riBuildAgents() {
     riAgent = '';
     document.getElementById('riAutreBloc').style.display = 'none';
     document.getElementById('ri_autre_nom').value = '';
+    if (garde) { const b = [...document.querySelectorAll('#riAgentGroup .ri-agent-btn')].find(x => x.dataset.value === garde); if (b) b.click(); } // [AGENTS-NOMS]
     document.getElementById('ri_autre_nom').classList.remove('ri-invalide');
 }
 
@@ -9865,7 +9887,7 @@ function resetRollsIso() {
     riMajBandeauDate();
     riBuildAgents();
     riAjouterClient(false);
-    mcChargerPersonnes(change => { if (change && !riAgent) riBuildAgents(); }); // [AGENTS] liste modifiée dans Configuration
+    mcChargerPersonnes(change => { if (change && RENFORT_EXPEDITION.indexOf(riAgent) === -1) riBuildAgents(); }); // [AGENTS] liste modifiée dans Configuration
 }
 
 function submitRollsIso() {
@@ -14868,6 +14890,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     let selV = null, vueJour = null, chargement = false, envois = 0;
     let T = { agent: null, voyage: null };
     try { T.agent = localStorage.getItem(CLE_AGENT) || null; } catch (e) {}
+    // [AGENTS-NOMS] même agent quelle que soit l'écriture du nom (voyages pris avant un changement dans Configuration)
+    const moiAgent = a => !!a && !!T.agent && mcCleNom(a) === mcCleNom(T.agent);
     let brouillon = null, minuteurBrouillon = null; // agentData en cours de saisie sur la tablette (enregistré 1 s après la dernière action)
 
     // ---------- calculs ----------
@@ -15218,6 +15242,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         $('#chgQui').innerHTML = T.agent ? '<b>' + esc(T.agent) + '</b> <button type="button" class="btn s" id="chgDeco" style="min-height:44px">Changer d\'agent</button>' : '';
         if ($('#chgDeco')) $('#chgDeco').onclick = () => { enregistrerBrouillon(); T = { agent: null, voyage: null }; try { localStorage.removeItem(CLE_AGENT); } catch (e) {} rendreTablette(); };
         if (!T.agent) return renderLogin();
+        if (!/\(renfort /i.test(T.agent) && mcNomAgent(T.agent) !== T.agent) { T.agent = mcNomAgent(T.agent); try { localStorage.setItem(CLE_AGENT, T.agent); } catch (e) {} return rendreTablette(); } // [AGENTS-NOMS]
         if (T.voyage && S.voyages[T.voyage]) return renderForm();
         T.voyage = null;
         renderListe();
@@ -15247,8 +15272,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
     function renderListe() {
         const vs = S.ordre.map(k => S.voyages[k]).filter(v => !v.valideLe);
-        const moi = vs.filter(v => v.agent === T.agent), dispo = vs.filter(v => statut(v) === 'dispo'), autres = vs.filter(v => !moi.includes(v) && !dispo.includes(v));
-        const partis = S.ordre.map(k => S.voyages[k]).filter(v => v.valideLe && v.agent === T.agent);
+        const moi = vs.filter(v => moiAgent(v.agent)), dispo = vs.filter(v => statut(v) === 'dispo'), autres = vs.filter(v => !moi.includes(v) && !dispo.includes(v));
+        const partis = S.ordre.map(k => S.voyages[k]).filter(v => v.valideLe && moiAgent(v.agent));
         const B = $('#chgTBody');
         B.innerHTML = !S.ordre.length ? '<p class="alerte a">Aucun plan reçu pour l\'instant.</p>' :
             (moi.length ? '<h2>Mes chargements en cours</h2><div class="tuiles">' + moi.map(v => tuile(v, 'moi')).join('') + '</div><br>' : '')
@@ -15268,10 +15293,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         clearTimeout(minuteurBrouillon); minuteurBrouillon = null;
         if (!T.voyage || !brouillon) return;
         const v = S.voyages[T.voyage];
-        if (!v || v.valideLe || v.agent !== T.agent) return;
+        if (!v || v.valideLe || !moiAgent(v.agent)) return;
         if (JSON.stringify(brouillon) === JSON.stringify(v.agentData || {})) return;
         const data = JSON.parse(JSON.stringify(brouillon));
-        maj(v.voyage, 'agent', { agent: T.agent, data: data }, nv => { S.voyages[nv.voyage] = nv; });
+        maj(v.voyage, 'agent', { agent: v.agent, data: data }, nv => { S.voyages[nv.voyage] = nv; });
     }
     function stepper(key, x) { return '<div class="stepper"><button type="button" data-st="' + key + '" data-d="-1">−</button><input data-sti="' + key + '" type="number" min="0" inputmode="numeric" value="' + esc(x ?? '') + '"><button type="button" data-st="' + key + '" data-d="1">+</button></div>'; }
     function renderForm() {
@@ -15282,7 +15307,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const tg = a.tGroupe === '' || a.tGroupe == null ? null : +a.tGroupe, tp = a.tParoi === '' || a.tParoi == null ? null : +a.tParoi;
         const horsSeuil = (tg !== null && tg >= -18) || (tp !== null && tp >= -10);
         const H = [['quai', 'Mise à quai'], ['fin', 'Fin chargement'], ['depart', 'Départ']];
-        const pasAMoi = v.agent !== T.agent;
+        const pasAMoi = !moiAgent(v.agent);
         $('#chgTBody').innerHTML = (pasAMoi ? '<div class="alerte r">Ce voyage a été retiré ou pris par ' + esc(v.agent || 'personne') + ' : ta saisie n\'est plus enregistrée.</div>' : '')
             + '<div class="barre"><button type="button" class="btn s" id="chgFRetour">◀ Mes voyages</button><span style="flex:1"></span>'
             + '<button type="button" class="btn s" id="chgFApercu">📄 Aperçu synthèse</button><button type="button" class="btn s" id="chgFRendre">Rendre le voyage</button></div>'
@@ -15379,7 +15404,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             clearTimeout(minuteurBrouillon);
             const fige = { gares: garesDe(v).slice(), portes: portesDe(v).slice() };
             const champsNb = (s.nbSup === undefined || s.nbSup === '') && supGares(v) ? { champs: { nbSup: String(supGares(v)) } } : null;
-            const valider = () => maj(v.voyage, 'valider', { agent: T.agent, data: JSON.parse(JSON.stringify(a)), fige: fige }, nv => {
+            const valider = () => maj(v.voyage, 'valider', { agent: v.agent, data: JSON.parse(JSON.stringify(a)), fige: fige }, nv => {
                 T.voyage = null; brouillon = null; rendreTablette(); window.scrollTo(0, 0); apresDepart(nv);
             });
             if (champsNb) maj(v.voyage, 'saisie', champsNb, valider); else valider();
@@ -15538,7 +15563,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     function ligneDe(agent) {
         const m = String(agent || '').match(/\(renfort ([^)]+)\)\s*$/i);
         if (m) { const e = RENFORTS.find(r => normNom(r) === normNom(m[1])); return e || null; }
-        const a = agents().find(x => normNom(x) === normNom(agent));
+        const a = agents().find(x => mcCleNom(x) === mcCleNom(agent)); // [AGENTS-NOMS]
         return a || null;
     }
     function chgSemaine(silencieux) {
@@ -15589,7 +15614,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     // API pour showForm / synchro
     window.chgOuvrirBureau = () => { vueJour = null; onglet('voy'); chgCharger(false); };
     window.chgOuvrirAgent = () => { vueJour = null; T.voyage = null; brouillon = null; rendreTablette(); chgCharger(false);
-        mcChargerPersonnes(change => { if (change && !T.agent) rendreTablette(); }); }; // [AGENTS]
+        mcChargerPersonnes(change => { if (change && (!T.agent || !T.voyage)) rendreTablette(); }); }; // [AGENTS]
     window.chgRelire = () => chgCharger(true);
     // [GROUPAGES] libellés dédié / groupageN d'une liste de magasins (plan des gares)
     window.chgLabelsLignes = lignes => numeroterHaut(labelsVoyage(lignes.map(l => String(l.liv || '').slice(11)).reverse()).reverse());
