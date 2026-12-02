@@ -772,6 +772,13 @@ html.mc-sombre .hx-carte mark { background: #6b5a2a; }
 /* [NOUVEAU] Photo de la lettre de voiture */
 .bn-lv { flex-direction: column; padding: 14px 16px; border-style: dashed; border-color: var(--primary); background: #fdfbf6; gap: 10px; }
 .bn-lv.bn-lv-manque { border-color: #c0392b; background: #fdf1ef; }
+/* [PAS-LV] case « Pas de LV » : réception et chargement, photo facultative mais observations obligatoires */
+.bn-lv-pas { display: none; flex: none; align-items: center; gap: 12px; min-height: 56px; padding: 0 18px; border-radius: 10px; border: 2px solid var(--border-color); background: #fff; font-size: 16px; font-weight: 700; color: var(--dark); cursor: pointer; }
+.bn-lv.bn-lv-recep .bn-lv-pas { display: flex; }
+.bn-lv-pas input { width: 28px; height: 28px; margin: 0; accent-color: var(--secondary); flex: none; }
+.bn-lv.bn-lv-sans { border-color: #d68a00; background: #fff8ec; }
+.bn-lv-etat.info { color: #a86a00; }
+#be_obsTexte.bn-obs-manque { border-color: #c0392b; background: #fdf1ef; }
 .bn-lv-titre { font-size: 16px; font-weight: 800; color: var(--dark); }
 .bn-lv-btns { display: flex; gap: 10px; flex-wrap: wrap; }
 .bn-lv-btn { flex: 1; min-width: 200px; min-height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%); background-color: var(--secondary); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; text-align: center; padding: 0 12px; }
@@ -1609,6 +1616,21 @@ html.mc-sombre .xr-dates span, html.mc-sombre .xr-aide { color: #a9a294; }
 .stats-container { grid-template-columns: repeat(2, 1fr); }
 @media (min-width: 600px) { .stats-container { grid-template-columns: repeat(4, 1fr); } }
 .btn-modal-retirer { background: #fff; color: #8a5a0f; border: 2px solid #e0a84a; }
+/* [VIDAGE] Gravité des équipements abîmés + demande de vidage des emplacements */
+.grav-choix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 12px; }
+.grav-choix button { min-height: 56px; border-radius: 10px; border: 2px solid #e4dccb; background: #fff; font-size: 15px; font-weight: 700; color: #4a3f2c; cursor: pointer; touch-action: manipulation; }
+.grav-choix button.on[data-g="Faible"] { border-color: #2e8b57; background: #e6f4ec; color: #1f6b41; }
+.grav-choix button.on[data-g="Moyen"] { border-color: #d98a1c; background: #fdf0d8; color: #8a5a0f; }
+.grav-choix button.on[data-g="Urgent"] { border-color: #c0392b; background: #fbe4e1; color: #a12a1e; }
+.issue-chip.grav-Faible { background: #e6f4ec; color: #1f6b41; }
+.issue-chip.grav-Moyen { background: #fdf0d8; color: #8a5a0f; }
+.issue-chip.grav-Urgent { background: #fbe4e1; color: #a12a1e; }
+.vidage-bloc { margin: 8px 0 4px; padding: 10px 14px; border-radius: 10px; background: #eef3fa; border: 1px solid #c9d8ee; color: #23446e; font-size: 14px; line-height: 1.5; }
+.vidage-bloc.fait { background: #e6f4ec; border-color: #b9dcc7; color: #1f6b41; }
+.vidage-bloc b { display: block; font-size: 14.5px; }
+.btn-vidage-issue { background: #fff; color: #23446e; border: 2px solid #7a9cc6; padding: 0 18px; border-radius: 8px; cursor: pointer; font-size: 15px; font-weight: 600; min-height: 60px; width: 100%; touch-action: manipulation; }
+.btn-vidage-issue.fait { color: #1f6b41; border-color: #4aa874; }
+@media (min-width: 768px) { .btn-vidage-issue { width: auto; } }
 
 .empty-state { text-align: center; padding: 50px 20px; color: #999; }
 .empty-state-icon { font-size: 56px; margin-bottom: 16px; }
@@ -2569,6 +2591,10 @@ html.mc-sombre .bn-lv.bn-lv-manque { background: #3a2220; border-color: #e57368;
 html.mc-sombre .bn-lv-btn-sec { background: #26231f; }
 html.mc-sombre .bn-lv-etat { color: #e57368; }
 html.mc-sombre .bn-lv-etat.ok { color: #7bc67e; }
+html.mc-sombre .bn-lv-pas { background: #26231f; border-color: #4a443b; color: inherit; }
+html.mc-sombre .bn-lv.bn-lv-sans { background: #33291a; border-color: #d68a00; }
+html.mc-sombre .bn-lv-etat.info { color: #f0b450; }
+html.mc-sombre #be_obsTexte.bn-obs-manque { background: #3a2220; border-color: #e57368; }
 html.mc-sombre .bn-col + .bn-col { border-left: 2px solid #423924; }
 html.mc-sombre .bn-champ label, html.mc-sombre .bn-label { color: var(--dark); }
 html.mc-sombre .bn-champ input, html.mc-sombre .bn-champ select { border: 2px solid #363636; outline: none; background: #26231f; }
@@ -2785,6 +2811,14 @@ html.mc-sombre .attente-bloc .attente-date { color: #dec69b; }
 html.mc-sombre .btn-attente-issue { background: #26231f; color: #f3ce93; border: 2px solid #e0a84a; }
 html.mc-sombre .btn-attente-issue:hover { background: #403218; }
 html.mc-sombre .btn-modal-retirer { background: #26231f; color: #f3ce93; border: 2px solid #e0a84a; }
+html.mc-sombre .grav-choix button { background: #26231f; border-color: #4a4236; color: #e8dfcf; }
+html.mc-sombre .grav-choix button.on[data-g="Faible"], html.mc-sombre .issue-chip.grav-Faible { background: rgba(46,139,87,.22); color: #8fd6ab; border-color: #4aa874; }
+html.mc-sombre .grav-choix button.on[data-g="Moyen"], html.mc-sombre .issue-chip.grav-Moyen { background: rgba(217,138,28,.22); color: #f3ce93; border-color: #e0a84a; }
+html.mc-sombre .grav-choix button.on[data-g="Urgent"], html.mc-sombre .issue-chip.grav-Urgent { background: rgba(192,57,43,.25); color: #f4a69c; border-color: #e0675a; }
+html.mc-sombre .vidage-bloc { background: #1f2a38; border-color: #3a4d66; color: #bcd2ee; }
+html.mc-sombre .vidage-bloc.fait { background: #1d3027; border-color: #3c6b50; color: #9fdcb8; }
+html.mc-sombre .btn-vidage-issue { background: #26231f; color: #bcd2ee; border-color: #5d7fa8; }
+html.mc-sombre .btn-vidage-issue.fait { color: #9fdcb8; border-color: #4aa874; }
 html.mc-sombre .empty-state { color: #999; }
 html.mc-sombre .loading-overlay { background: rgba(0,0,0,0.5); }
 html.mc-sombre .loading-spinner { background: #26231f; }
@@ -3705,8 +3739,17 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
     <!-- ===== [v2.2] MODAL MISE EN ATTENTE (technique) ===== -->
     <div class="modal-overlay" id="attenteModal">
         <div class="modal-content">
-            <div class="modal-header">Mettre en attente</div>
+            <div class="modal-header" id="attenteTitre">Mettre en attente</div>
             <div class="modal-body">
+                <div id="attenteInfoVidage" style="display:none;margin-bottom:10px;font-size:14px;color:#23446e;">📦 Un mail part à l'exploitation (RAE / GV) pour vider les emplacements. La remontée passe « en attente ». Relance automatique au bout d'une semaine sans retour.</div>
+                <div id="attenteGraviteBloc" style="display:none;">
+                    <label>Gravité :</label>
+                    <div class="grav-choix" id="attenteGravite">
+                        <button type="button" data-g="Faible" onclick="choisirGravite(this)">🟢 Faible</button>
+                        <button type="button" data-g="Moyen" onclick="choisirGravite(this)">🟠 Moyen</button>
+                        <button type="button" data-g="Urgent" onclick="choisirGravite(this)">🔴 Urgent</button>
+                    </div>
+                </div>
                 <label>Commentaire (optionnel) :</label>
                 <textarea id="attenteComment" maxlength="300" placeholder="Pièce commandée, intervention prévue jeudi..." style="width:100%;min-height:70px;"></textarea>
                 <label style="margin-top:10px;display:block;" id="attentePasswordLabel">Mot de passe technique :</label>
@@ -3717,7 +3760,26 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
             <div class="modal-footer" style="flex-wrap:wrap;">
                 <button class="btn-modal btn-modal-cancel" onclick="closeAttenteModal()">Annuler</button>
                 <button class="btn-modal btn-modal-retirer" id="attenteRetirerBtn" onclick="confirmAttente(true)">Retirer l'attente</button>
-                <button class="btn-modal btn-modal-confirm" onclick="confirmAttente(false)">Valider</button>
+                <button class="btn-modal btn-modal-confirm" id="attenteValiderBtn" onclick="confirmAttente(false)">Valider</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== [VIDAGE] MODAL « EMPLACEMENTS VIDÉS » (exploitation) ===== -->
+    <div class="modal-overlay" id="vidageFaitModal">
+        <div class="modal-content">
+            <div class="modal-header">Emplacements vidés</div>
+            <div class="modal-body">
+                <div id="vidageFaitInfo" style="margin-bottom:10px;font-size:14px;"></div>
+                <label>Votre nom :</label>
+                <input type="text" id="vidageFaitNom" maxlength="60" list="vidageFaitNoms" autocomplete="off" placeholder="Nom Prénom">
+                <datalist id="vidageFaitNoms"></datalist>
+                <div style="margin-top:8px;font-size:13px;color:#8c7a5a;">La technique est prévenue par mail que la réparation peut être faite.</div>
+                <div class="error-message" id="vidageFaitError"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal btn-modal-cancel" onclick="closeVidageFaitModal()">Annuler</button>
+                <button class="btn-modal btn-modal-confirm" id="vidageFaitBtn" onclick="confirmVidageFait()">Confirmer</button>
             </div>
         </div>
     </div>
@@ -3801,7 +3863,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.3.0</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.4.0</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -4693,9 +4755,11 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
             <!-- [NOUVEAU] Photo de la lettre de voiture (obligatoire, ajoutée au PDF après le bon) -->
             <div class="bn-carte bn-lv" id="beLvZone">
                 <div class="bn-lv-titre">📄 Photo de la lettre de voiture <span class="required">*</span></div>
-                <p class="bn-aide">Obligatoire. Photographiez la lettre de voiture à plat, en entier et lisible (3 pages au maximum). Elle sera ajoutée au PDF du bon.</p>
+                <p class="bn-aide" id="beLvAide">Obligatoire. Photographiez la lettre de voiture à plat, en entier et lisible (3 pages au maximum). Elle sera ajoutée au PDF du bon.</p>
                 <div class="bn-lv-btns">
                     <label class="bn-lv-btn" id="beLvBtnPhoto">📸 Prendre la photo<input type="file" accept="image/*" capture="environment" hidden onchange="beLvAjouter(this)"></label>
+                    <!-- [PAS-LV] Réception sans lettre de voiture : photo facultative, justification obligatoire dans Observations -->
+                    <label class="bn-lv-pas" for="be_pasLv"><input type="checkbox" id="be_pasLv" onchange="beLvPasChanger(this.checked)">Pas de LV</label>
                 </div>
                 <div class="bn-lv-vignettes" id="beLvVignettes"></div>
                 <div class="bn-lv-etat" id="beLvEtat"></div>
@@ -4721,7 +4785,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
             <!-- Observations et visas -->
             <div class="bn-carte bn-bas">
                 <div class="bn-bloc-ink bn-obs">
-                    <div class="bn-ink-tete"><label class="bn-ink-titre" for="be_obsTexte">Observations</label></div>
+                    <div class="bn-ink-tete"><label class="bn-ink-titre" for="be_obsTexte">Observations <span class="required" id="beObsRequis" hidden>*</span></label></div>
                     <textarea id="be_obsTexte" maxlength="400" placeholder="Observations (facultatif)…"></textarea>
                 </div>
                 <div class="bn-bloc-ink">
@@ -8081,7 +8145,7 @@ function createIssueCard(issue) {
     let detailsHTML = '';
     for (let key in issue) {
         // [BORNE] Valeurs échappées : la borne est en libre-service, un texte saisi ne doit jamais devenir du HTML
-        if (!['timestamp','id','formType','treated','sortTs','Source','Nb signalements','archivee','Traité le','Traité par'].concat(CHAMPS_ATTENTE).includes(key)) {
+        if (!['timestamp','id','formType','treated','sortTs','Source','Nb signalements','archivee','Traité le','Traité par'].concat(CHAMPS_ATTENTE, CHAMPS_VIDAGE).includes(key)) {
             const multi = key === 'Signalements' ? ' multi' : '';
             detailsHTML += `<div class="issue-field"><span class="issue-field-label">${dbEsc(key)} : </span><span class="issue-field-value${multi}">${dbEsc(issue[key])}</span></div>`;
         }
@@ -8090,7 +8154,10 @@ function createIssueCard(issue) {
     const chips = (issue['Source'] === 'Borne' ? '<span class="issue-chip">📟 Borne</span>' : '')
         + (nbSig > 1 ? `<span class="issue-chip doublon">🔁 Signalé ${nbSig} fois</span>` : '')
         + (issue['Possible doublon'] ? '<span class="issue-chip doublon">🔁 Possible doublon</span>' : '')
-        + (issue.archivee ? '<span class="issue-chip">📦 Archivée</span>' : '');
+        + (issue.archivee ? '<span class="issue-chip">📦 Archivée</span>' : '')
+        + (GRAVITES[issue['Gravité']] ? `<span class="issue-chip grav-${issue['Gravité']}">${GRAVITES[issue['Gravité']]} ${dbEsc(issue['Gravité'])}</span>` : '');
+    const vidageDemande = !!issue['Vidage demandé le'], vidageFait = !!issue['Vidage fait le'];
+    const vidagePossible = issue.formType === 'equipements' && !issue.treated && !issue.archivee;
     const avecAttente = TYPES_TECHNIQUE.includes(issue.formType) || TYPES_LOCAUX.includes(issue.formType);
     card.innerHTML = `
         <div class="issue-type ${issue.formType}">${getFormTypeLabel(issue.formType)}</div>${chips ? `<span class="issue-chips">${chips}</span>` : ''}
@@ -8098,8 +8165,13 @@ function createIssueCard(issue) {
         <div class="issue-timestamp">📅 ${issue.timestamp}</div>
         ${issue.treated && (issue['Traité par'] || issue['Traité le']) ? `<div class="traite-bloc">✅ <b>${issue['Traité par'] ? 'Traité par ' + dbEsc(issue['Traité par']) : 'Traité'}</b>${issue['Traité le'] ? ' · ' + dbEsc(issue['Traité le']) : ''}</div>` : ''}
         ${attente ? `<div class="attente-bloc"><b>⏳ En attente</b>${issue.commentaireAttente ? dbEsc(issue.commentaireAttente) + '<br>' : ''}<span class="attente-date">Depuis le ${dbEsc(issue.dateAttente || '')}</span></div>` : ''}
+        ${vidageDemande ? `<div class="vidage-bloc${vidageFait ? ' fait' : ''}"><b>${vidageFait ? '✅ Emplacements vidés' : '📦 Vidage des emplacements demandé'}</b>`
+            + (vidageFait ? `Le ${dbEsc(issue['Vidage fait le'])}${issue['Vidage fait par'] ? ' par ' + dbEsc(issue['Vidage fait par']) : ''}`
+                          : `Le ${dbEsc(issue['Vidage demandé le'])} · en attente de l'exploitation (RAE / GV)`) + '</div>' : ''}
         ${issue.archivee ? '' : `<div class="issue-actions">
             ${avecAttente && !issue.treated ? `<button class="btn-attente-issue" onclick="requestAttente('${issue.id}')">${attente ? '✏️ Modifier l\'attente' : '⏳ Mettre en attente'}</button>` : ''}
+            ${vidagePossible && (!vidageDemande || vidageFait) ? `<button class="btn-vidage-issue" onclick="requestAttente('${issue.id}', true)">📦 Demander le vidage des emplacements</button>` : ''}
+            ${vidagePossible && vidageDemande && !vidageFait ? `<button class="btn-vidage-issue fait" onclick="requestVidageFait('${issue.id}')">✅ Emplacements vidés</button>` : ''}
             <div class="checkbox-treated" onclick="requestTechTreated('${issue.id}', '${issue.formType}')">
                 <input type="checkbox" id="treated_${issue.id}" ${issue.treated ? 'checked' : ''} onchange="event.stopPropagation()">
                 <label for="treated_${issue.id}">Marquer comme traité</label>
@@ -8134,6 +8206,7 @@ document.addEventListener('keydown', e => {
         closePasswordModal();
         closeTechPasswordModal();
         closeAttenteModal();
+        if (document.getElementById('vidageFaitModal').classList.contains('show')) closeVidageFaitModal();
         const cm = document.getElementById('confirmModal');
         if (cm && cm.classList.contains('show')) document.getElementById('confirmModalCancel').click();
     }
@@ -8208,6 +8281,9 @@ function confirmTechTreated() {
 // Statut intermédiaire : la remontée reste « à réparer » (compteurs, engins en panne)
 // mais tout le monde voit qu'elle est prise en charge et pourquoi elle traîne.
 const CHAMPS_ATTENTE = ['enAttente', 'commentaireAttente', 'dateAttente'];
+// [VIDAGE] Gravité (équipements abîmés) et demande de vidage des emplacements : affichées à part sur la carte
+const CHAMPS_VIDAGE = ['Gravité', 'Vidage demandé le', 'Vidage demandé par', 'Vidage fait le', 'Vidage fait par', 'vidageTs'];
+const GRAVITES = { Faible: '🟢', Moyen: '🟠', Urgent: '🔴' };
 function estEnAttente(i) { return String(i.enAttente) === 'true' && String(i.treated) !== 'true'; }
 
 let issueEnAttente = null;
@@ -8221,20 +8297,30 @@ async function trouverRemontee(issueId) {
     return null;
 }
 
-async function requestAttente(id) {
+// vidage = true : [VIDAGE] demande de vidage des emplacements (équipements abîmés) : même fenêtre, mot de passe technique
+async function requestAttente(id, vidage) {
     const trouve = await trouverRemontee(id);
     if (!trouve) return;
     const locaux = TYPES_LOCAUX.includes(trouve.record.formType);
-    issueEnAttente = { id: id, formNumber: trouve.formNumber, locaux: locaux };
+    const gravite = trouve.record.formType === 'equipements';
+    issueEnAttente = { id: id, formNumber: trouve.formNumber, locaux: locaux, gravite: gravite, vidage: !!vidage };
+    document.getElementById('attenteTitre').textContent = vidage ? 'Demander le vidage des emplacements' : 'Mettre en attente';
+    document.getElementById('attenteInfoVidage').style.display = vidage ? '' : 'none';
+    document.getElementById('attenteGraviteBloc').style.display = gravite ? '' : 'none';
+    document.querySelectorAll('#attenteGravite button').forEach(b => b.classList.toggle('on', b.dataset.g === trouve.record['Gravité']));
+    document.getElementById('attenteValiderBtn').textContent = vidage ? 'Envoyer la demande' : 'Valider';
     document.getElementById('attentePasswordLabel').style.display = locaux ? 'none' : '';
     document.getElementById('attentePassword').style.display = locaux ? 'none' : '';
     document.getElementById('attenteInfoBorne').style.display = locaux ? '' : 'none';
-    document.getElementById('attenteComment').value = trouve.record.commentaireAttente || '';
+    document.getElementById('attenteComment').value = vidage ? '' : (trouve.record.commentaireAttente || '');
     document.getElementById('attentePassword').value = '';
     document.getElementById('attenteError').classList.remove('show');
-    document.getElementById('attenteRetirerBtn').style.display = estEnAttente(trouve.record) ? '' : 'none';
+    document.getElementById('attenteRetirerBtn').style.display = !vidage && estEnAttente(trouve.record) ? '' : 'none';
     document.getElementById('attenteModal').classList.add('show');
     setTimeout(() => document.getElementById('attenteComment').focus(), 50);
+}
+function choisirGravite(btn) {
+    document.querySelectorAll('#attenteGravite button').forEach(b => b.classList.toggle('on', b === btn));
 }
 function closeAttenteModal() {
     const m = document.getElementById('attenteModal');
@@ -8247,9 +8333,12 @@ function confirmAttente(retirer) {
     const commentaire = document.getElementById('attenteComment').value.trim();
     const pwd = document.getElementById('attentePassword').value.trim();
     const errEl = document.getElementById('attenteError');
+    const gBtn = document.querySelector('#attenteGravite button.on');
+    const gravite = gBtn ? gBtn.dataset.g : '';
+    if (cible.gravite && !retirer && !gravite) { errEl.textContent = 'Choisissez la gravité'; errEl.classList.add('show'); return; }
     if (!pwd && !cible.locaux) { errEl.textContent = 'Mot de passe requis'; errEl.classList.add('show'); return; }
     showLoading();
-    google.script.run
+    const appel = google.script.run
         .withSuccessHandler(r => {
             hideLoading();
             if (!r || !r.success) {
@@ -8261,13 +8350,66 @@ function confirmAttente(retirer) {
             cache[`form${cible.formNumber}`] = r.records || [];
             displayAllIssues();
             updateAllBadges();
+            if (cible.vidage) showToast(r.avertissement || 'Demande de vidage envoyée à l\'exploitation', r.avertissement ? 'error' : 'success'); // [VIDAGE]
         })
         .withFailureHandler(err => {
             hideLoading();
             errEl.textContent = 'Erreur : ' + (err && err.message || err);
             errEl.classList.add('show');
         })
-        .mettreEnAttente(cible.formNumber, cible.id, commentaire, pwd, !!retirer);
+    ;
+    if (cible.vidage) appel.demanderVidageEmplacements(cible.id, gravite, commentaire, pwd);
+    else appel.mettreEnAttente(cible.formNumber, cible.id, commentaire, pwd, !!retirer, gravite);
+}
+
+// ===== [VIDAGE] Retour de l'exploitation : emplacements vidés =====
+let issueVidageFait = null;
+async function requestVidageFait(id) {
+    const trouve = await trouverRemontee(id);
+    if (!trouve) return;
+    const r = trouve.record;
+    issueVidageFait = { id: id, formNumber: trouve.formNumber };
+    document.getElementById('vidageFaitInfo').textContent = 'Allée ' + (r['Allées'] || '?') + (r['Emplacement'] ? ' · empl. ' + r['Emplacement'] : '')
+        + (r['Niveau'] ? ' · niveau ' + r['Niveau'] : '') + ' — demandé le ' + (r['Vidage demandé le'] || '');
+    document.getElementById('vidageFaitNoms').innerHTML = (mcPersonnes || []).map(p => '<option value="' + dbEsc(p.nom) + '">').join('');
+    document.getElementById('vidageFaitNom').value = '';
+    document.getElementById('vidageFaitError').classList.remove('show');
+    document.getElementById('vidageFaitBtn').disabled = false;
+    document.getElementById('vidageFaitModal').classList.add('show');
+    setTimeout(() => document.getElementById('vidageFaitNom').focus(), 50);
+}
+function closeVidageFaitModal() {
+    document.getElementById('vidageFaitModal').classList.remove('show');
+    issueVidageFait = null;
+}
+function confirmVidageFait() {
+    if (!issueVidageFait) { closeVidageFaitModal(); return; }
+    const cible = issueVidageFait;
+    const nom = document.getElementById('vidageFaitNom').value.trim();
+    const errEl = document.getElementById('vidageFaitError');
+    const btn = document.getElementById('vidageFaitBtn');
+    if (!nom) { errEl.textContent = 'Indiquez votre nom'; errEl.classList.add('show'); return; }
+    if (btn.disabled) return;
+    btn.disabled = true;
+    showLoading();
+    google.script.run
+        .withSuccessHandler(r => {
+            hideLoading();
+            btn.disabled = false;
+            if (!r || !r.success) { errEl.textContent = (r && r.error) || 'Mise à jour impossible'; errEl.classList.add('show'); return; }
+            closeVidageFaitModal();
+            cache[`form${cible.formNumber}`] = r.records || [];
+            displayAllIssues();
+            updateAllBadges();
+            showToast('Merci, la technique est prévenue', 'success');
+        })
+        .withFailureHandler(err => {
+            hideLoading();
+            btn.disabled = false;
+            errEl.textContent = 'Erreur : ' + (err && err.message || err);
+            errEl.classList.add('show');
+        })
+        .signalerEmplacementsVides(cible.id, nom);
 }
 
 // ===== TOGGLE TRAITÉ — déclenche l'archivage automatique =====
@@ -10733,10 +10875,31 @@ function beLvRendre() {
     const n = beLvPhotos.length, plein = n >= BE_LV_MAX;
     document.getElementById('beLvBtnPhoto').classList.toggle('bn-lv-off', plein);
     const etat = document.getElementById('beLvEtat');
-    etat.className = 'bn-lv-etat' + (n ? ' ok' : '');
+    // [PAS-LV] case visible dès que Réception ou Chargement est coché ; cochée → photo facultative, observations obligatoires
+    const sans = bePasLv(), zoneLv = document.getElementById('beLvZone');
+    zoneLv.classList.toggle('bn-lv-recep', !!beEtat.mouvement); // réception et chargement
+    zoneLv.classList.toggle('bn-lv-sans', sans);
+    document.getElementById('be_pasLv').checked = sans;
+    document.getElementById('beLvAide').textContent = sans
+        ? 'Pas de LV : photo facultative. Expliquez l\'absence de lettre de voiture dans « Observations » (obligatoire).'
+        : 'Obligatoire. Photographiez la lettre de voiture à plat, en entier et lisible (3 pages au maximum). Elle sera ajoutée au PDF du bon.';
+    document.getElementById('beObsRequis').hidden = !sans;
+    const obs = document.getElementById('be_obsTexte');
+    obs.placeholder = sans ? 'Pourquoi pas de lettre de voiture ? (obligatoire)…' : 'Observations (facultatif)…';
+    if (!sans) obs.classList.remove('bn-obs-manque');
+    etat.className = 'bn-lv-etat' + (n ? ' ok' : sans ? ' info' : '');
     etat.textContent = n ? '✓ ' + n + ' page(s) de lettre de voiture' + (plein ? ' (maximum atteint)' : '')
+                         : sans ? 'Pas de LV : justification à écrire dans « Observations ».'
                          : 'Aucune photo : enregistrement impossible.';
-    if (n) document.getElementById('beLvZone').classList.remove('bn-lv-manque');
+    if (n || sans) zoneLv.classList.remove('bn-lv-manque');
+}
+// [PAS-LV] Réception ou chargement (ignorée tant qu'aucune opération n'est cochée)
+function bePasLv() { return !!(beEtat && beEtat.pasLv && beEtat.mouvement); }
+function beLvPasChanger(v) {
+    beEtat.pasLv = !!v;
+    beSauver();
+    beLvRendre();
+    if (v && !beEtat.obsTexte.trim()) showToast('Expliquez l\'absence de LV dans « Observations ».', 'info', 4000);
 }
 
 // --- État du bon (brouillon gardé sur la tablette) ---
@@ -10748,7 +10911,8 @@ function beEtatVide() {
     return {
         mouvement: '', livrePar: '', lv: '', donneur: '', interDepot: '', date: beAujourdhui(),
         qte: BE_MATERIEL.map(() => 0), autres: [],
-        supports: [], obsMode: 'clavier', obsTexte: '', traits: []
+        supports: [], obsMode: 'clavier', obsTexte: '', traits: [],
+        pasLv: false // [PAS-LV]
     };
 }
 function beSauver() {
@@ -10773,6 +10937,7 @@ function beCharger() {
     beEtat.obsMode = 'clavier';
     beEtat.traits = beEtat.traits.filter(t => t.z !== 'obs');
     if (!beEtat.date) beEtat.date = beAujourdhui();
+    beEtat.pasLv = !!beEtat.pasLv; // [PAS-LV]
 }
 function beADesQuantites() {
     return beEtat.qte.some(q => q > 0) || beEtat.autres.some(a => a.qte > 0) || beEtat.supports.some(s => s.serie);
@@ -10811,6 +10976,7 @@ function beRendreMouvement() {
         b.classList.toggle('selected', on);
         b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
+    beLvRendre(); // [PAS-LV] case « Pas de LV » selon l'opération
 }
 function beRendreMateriel() {
     const actif = !!beEtat.mouvement;
@@ -11137,7 +11303,7 @@ function beDrawValeurs(ctx) {
         else { ctx.textAlign = 'left'; ctx.fillText(v, x1 + 4 + BE_OX, y); }
     };
     // [NOUVEAU] n° de lettre de voiture écrit à la suite du transporteur (pas de case sur le carnet papier)
-    ecrire(beNettoyer(beEtat.livrePar) + (beLv() ? '   –   LV n° ' + beLv() : ''), 532, 1030, 112, 141);
+    ecrire(beNettoyer(beEtat.livrePar) + (beLv() ? '   –   LV n° ' + beLv() : bePasLv() ? '   –   Pas de LV' : ''), 532, 1030, 112, 141);
     ecrire(beEtat.donneur.trim(), 592, 1030, 146, 175);
     ecrire(beEtat.interDepot.trim(), 536, 1030, 180, 209);
     ecrire(beEtat.date.trim(), 1118, 1600, 84, 114);
@@ -11228,6 +11394,7 @@ function beOuvrir() {
         lier('be_inter', 'interDepot');
         lier('be_date', 'date');
         lier('be_obsTexte', 'obsTexte');
+        document.getElementById('be_obsTexte').addEventListener('input', e => { if (e.target.value.trim()) e.target.classList.remove('bn-obs-manque'); }); // [PAS-LV]
         Object.keys(BE_PADS).forEach(beAttacherPad);
         let t;
         window.addEventListener('resize', () => {
@@ -11285,7 +11452,8 @@ function beDonnees() {
         observations: beEtat.obsTexte.trim(),
         visaChauffeur: beEtat.traits.some(t => t.z === 'visaTransp'),
         visaReceptionnaire: beEtat.traits.some(t => t.z === 'visaRecept'),
-        photosLv: beLvPhotos.length
+        photosLv: beLvPhotos.length,
+        pasLv: bePasLv() // [PAS-LV]
     };
 }
 function beValider() {
@@ -11293,9 +11461,14 @@ function beValider() {
     const manque = [];
     if (!beEtat.mouvement) manque.push('Réception ou Chargement');
     if (!beNettoyer(beEtat.livrePar)) manque.push('« Livré par »');
-    if (!beLvPhotos.length) {
-        manque.push('la photo de la lettre de voiture');
+    if (!beLvPhotos.length && !bePasLv()) {
+        manque.push('la photo de la lettre de voiture (ou cochez « Pas de LV »)');
         document.getElementById('beLvZone').classList.add('bn-lv-manque');
+    }
+    // [PAS-LV] justification obligatoire
+    if (bePasLv() && beEtat.obsTexte.trim().length < 5) {
+        manque.push('dans « Observations » la raison de l\'absence de LV');
+        document.getElementById('be_obsTexte').classList.add('bn-obs-manque');
     }
     if (!beEtat.donneur.trim()) manque.push('« Donneur d\'ordre »');
     if (!beDateIso(beEtat.date)) manque.push('une date valide (JJ/MM/AAAA)');
@@ -11317,7 +11490,8 @@ function beRecapHtml() {
     ajout('Date', beEtat.date);
     ajout('Livré par', beNettoyer(beEtat.livrePar));
     if (beLv()) ajout('N° lettre de voiture', beLv());
-    ajout('Photo(s) de la LV', beLvPhotos.length + ' page(s), ajoutée(s) au PDF');
+    if (bePasLv()) ajout('Lettre de voiture', 'Pas de LV (voir observations)'); // [PAS-LV]
+    if (beLvPhotos.length || !bePasLv()) ajout('Photo(s) de la LV', beLvPhotos.length + ' page(s), ajoutée(s) au PDF');
     ajout('Donneur d\'ordre', beEtat.donneur.trim());
     if (beEtat.interDepot.trim()) ajout('Inter-dépôt', beEtat.interDepot.trim());
     BE_MATERIEL.forEach((m, i) => { if (beEtat.qte[i] > 0) ajout(m, beEtat.qte[i]); });
@@ -11388,7 +11562,7 @@ async function beEnregistrer() {
         if (!beNumeroReserve) beNumeroReserve = (await beAppel('reserverNumeroBon')).numero;
         const numero = beNumeroReserve;
         const pdfBase64 = await beGenererPdf(numero);
-        // [NOUVEAU] Sans PDF, la photo de la LV serait perdue : on n'enregistre pas
+        // [NOUVEAU] Sans PDF, la photo de la LV serait perdue : on n'enregistre pas (PDF exigé aussi avec « Pas de LV »)
         if (!pdfBase64) throw new Error('PDF non généré (vérifiez la connexion internet)');
         const res = await beAppel('enregistrerBonEmballage', { numero: numero, donnees: beDonnees(), pdfBase64: pdfBase64 });
         beNumeroReserve = null;
