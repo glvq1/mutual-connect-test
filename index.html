@@ -1624,7 +1624,16 @@ html.mc-sombre .xr-dates span, html.mc-sombre .xr-aide { color: #a9a294; }
     justify-content: center;
     z-index: 9999;
 }
-.loading-overlay.show { display: flex; }
+.loading-overlay.show { display: flex; animation: mcChargeEntree .2s ease both; }
+/* [CHARGEMENT-LOGO] les 5 pièces du logo pulsent l'une après l'autre */
+.mc-charge-logo { display: block; width: 78px; height: auto; margin: 0 auto 14px; overflow: visible; }
+.mc-charge-logo .q { transform-box: fill-box; transform-origin: center; animation: mcChargePulse 1.25s ease-in-out infinite; }
+.mc-charge-logo .q2 { animation-delay: .12s; } .mc-charge-logo .q3 { animation-delay: .24s; }
+.mc-charge-logo .q4 { animation-delay: .36s; } .mc-charge-logo .q5 { animation-delay: .48s; }
+.mc-charge-txt { font-size: 16px; font-weight: 600; }
+@keyframes mcChargePulse { 0%, 100% { opacity: 1; transform: none; } 50% { opacity: .35; transform: scale(.9); } }
+@keyframes mcChargeEntree { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mc-charge-logo .q { animation: none; } .loading-overlay.show { animation: none; } }
 .loading-spinner { background: white; padding: 28px 32px; border-radius: var(--radius); text-align: center; }
 .spinner { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 56px; height: 56px; animation: spin 1s linear infinite; margin: 0 auto 16px; }
 @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
@@ -3611,10 +3620,17 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
 
     <div class="toast-container" id="toastContainer"></div>
 
-    <div class="loading-overlay" id="loadingOverlay">
+    <!-- [CHARGEMENT-LOGO] logo Mutual animé, affiché seulement si l'attente dure (voir showLoading) -->
+    <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite">
         <div class="loading-spinner">
-            <div class="spinner"></div>
-            <div style="font-size:16px;font-weight:600;">Chargement...</div>
+            <svg class="mc-charge-logo" viewBox="0 0 234 189" aria-hidden="true"><g transform="translate(-54,-69)">
+                <polygon class="q q1" fill="#bdac7d" points="54,69.5 54,177.8 166.2,243.8 166.2,213 85,165 85,83.2"/>
+                <polygon class="q q2" fill="#988761" points="166.2,243.8 228.8,208.5 228.8,178 166.2,213"/>
+                <polygon class="q q3" fill="#bdac7d" points="168.8,153 114,122.5 114,152.5 168.8,183.8"/>
+                <polygon class="q q4" fill="#988761" points="168.8,153 168.8,183.8 287.8,114.8 287.8,83.5"/>
+                <polygon class="q q5" fill="#988761" points="287.8,143 257,160.2 257,257.8 287.8,244.5"/>
+            </g></svg>
+            <div class="mc-charge-txt" id="loadingTexte">Chargement…</div>
         </div>
     </div>
 
@@ -3785,7 +3801,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v1.0</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.2.0</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -5811,8 +5827,36 @@ function invalidateCache(formNumber) {
 }
 
 // ===== UTILITAIRES =====
-function showLoading() { document.getElementById('loadingOverlay').classList.add('show'); }
-function hideLoading() { document.getElementById('loadingOverlay').classList.remove('show'); }
+// [CHARGEMENT-LOGO] Écran de chargement : n'apparaît que si l'attente dépasse MC_CHARGE_DELAI (une réponse
+// rapide ne fait plus clignoter l'écran), et reste au moins MC_CHARGE_MIN une fois affiché (pas de flash).
+// showLoading('Lecture des fichiers…') : texte facultatif. Même usage qu'avant : le dernier hideLoading() gagne.
+const MC_CHARGE_DELAI = 300, MC_CHARGE_MIN = 500;
+let mcChargeActif = false, mcChargeMinuteur = null, mcChargeMasque = null, mcChargeDepuis = 0;
+function showLoading(texte) {
+    mcChargeActif = true;
+    const t = document.getElementById('loadingTexte');
+    if (t) t.textContent = typeof texte === 'string' && texte ? texte : 'Chargement…';
+    clearTimeout(mcChargeMasque); mcChargeMasque = null;
+    const o = document.getElementById('loadingOverlay');
+    if (o.classList.contains('show') || mcChargeMinuteur) return;
+    mcChargeMinuteur = setTimeout(() => {
+        mcChargeMinuteur = null;
+        if (!mcChargeActif) return;
+        o.classList.add('show');
+        mcChargeDepuis = Date.now();
+    }, MC_CHARGE_DELAI);
+}
+function hideLoading() {
+    mcChargeActif = false;
+    clearTimeout(mcChargeMinuteur); mcChargeMinuteur = null;
+    const o = document.getElementById('loadingOverlay');
+    if (!o.classList.contains('show')) return;
+    clearTimeout(mcChargeMasque);
+    mcChargeMasque = setTimeout(() => { mcChargeMasque = null; if (!mcChargeActif) o.classList.remove('show'); },
+                                Math.max(0, MC_CHARGE_MIN - (Date.now() - mcChargeDepuis)));
+}
+// Chargement en cours, même pendant le court délai où l'écran n'est pas encore affiché
+function mcChargementEnCours() { return mcChargeActif || document.getElementById('loadingOverlay').classList.contains('show'); }
 
 // ===== TOASTS (remplacent les showError() bloquants) =====
 function showToast(message, type, duration) {
@@ -13112,8 +13156,7 @@ function syChampActif_(sec) {
 }
 // Chargement, enregistrement ou fenêtre ouverte : on réessaie au tour suivant
 function syOccupe_() {
-    const ch = document.getElementById('loadingOverlay');
-    if (ch && ch.classList.contains('show')) return true;
+    if (mcChargementEnCours()) return true; // [CHARGEMENT-LOGO]
     if (document.querySelector('.modal-overlay.show')) return true;
     const mh = document.getElementById('modalHistorique');
     return !!(mh && mh.style.display === 'flex');
@@ -15136,7 +15179,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         } catch (e) { if (!auto) message('Dossier non autorisé : ' + esc(e.message || e), 'r'); return; }
 
         envoi = true;
-        if (!auto) { showLoading(); message(''); }
+        if (!auto) { showLoading('Lecture des fichiers…'); message(''); }
         resultats = {};
         for (const f of fichiers) {
             try { resultats[f.source] = await majSource(f); }
