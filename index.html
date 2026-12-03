@@ -392,7 +392,7 @@ body {
     gap: 14px;
     margin-bottom: 20px;
 }
-@media (min-width: 768px) { .menu-grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; } }
+@media (min-width: 768px) { .menu-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); grid-auto-rows: 1fr; gap: 20px; } }
 
 .menu-card {
     background: linear-gradient(135deg, #faf8f3 0%, #f0ebe0 100%);
@@ -1040,6 +1040,16 @@ html.mc-sombre .mat-consigne-mail { color: var(--primary); }
 .cfg-badge:empty { display: none; }
 .cfg-quitter { width: 100%; }
 .cfg-tuiles { margin-bottom: 14px; }
+/* [NAVIGATION] catégories dans l'éditeur */
+.cfg-groupes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); grid-auto-rows: 1fr; gap: 10px; margin: 12px 0; }
+.cfg-groupes .cfg-tuile { min-height: 84px; }
+.cfg-groupe-desc { border: 2px solid var(--border-color); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; background: #faf8f3; }
+.cfg-gd-l { padding: 6px 0; border-bottom: 1px solid var(--border-color); font-size: 14px; }
+.cfg-gd-l:last-child { border-bottom: none; }
+.cfg-gd-n { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 700; background: #eaf4ee; color: #1e6b4f; }
+.cfg-gd-n.vide { background: #fdecea; color: #a93226; }
+.cfg-gd-t { display: block; font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+html.mc-sombre .cfg-groupe-desc { background: #26231f; }
 .cfg-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 4px 0 12px; }
 .cfg-kpi { border: 2px solid var(--border-color); border-radius: 12px; padding: 12px 14px; }
 .cfg-kpi b { display: block; font-size: 22px; font-weight: 800; color: var(--dark); font-variant-numeric: tabular-nums; }
@@ -2244,8 +2254,9 @@ body { background: var(--page); padding: 0; }
 .fh-pill .ic { width: 18px; height: 18px; }
 
 /* Cartes des écrans de bloc */
-.sous-menu .menu-grid { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; }
-.sous-menu .menu-card { flex: 1 1 320px; min-height: 120px; display: flex; flex-direction: row; align-items: center; gap: 14px; padding: 18px 16px; border-radius: 12px; border: 2px solid var(--line); border-left: 6px solid var(--primary); background: #fff; }
+/* [TUILES] grille fixe : même largeur et même hauteur quel que soit le nombre de tuiles */
+.sous-menu .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); grid-auto-rows: 1fr; gap: 14px; margin: 0; }
+.sous-menu .menu-card { flex: none; min-width: 0; min-height: 120px; display: flex; flex-direction: row; align-items: center; gap: 14px; padding: 18px 16px; border-radius: 12px; border: 2px solid var(--line); border-left: 6px solid var(--primary); background: #fff; }
 .sous-menu .menu-card::before { display: none; }
 .sous-menu .menu-card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(140,122,90,.18); border-color: var(--line); }
 #menuExploit .menu-card { border-left-color: #3498db; }
@@ -3913,7 +3924,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.7.0</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.7.1</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -4370,7 +4381,6 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                         <div class="menu-card-description">PC, réseau internet, scans, terminaux piétons, thermomètres</div>
                     </div>
                 </div>
-                </div>
                 <div class="menu-card" onclick="showForm('form4')">
                     <div class="menu-card-icon">🔧</div>
                     <div class="menu-card-text">
@@ -4400,6 +4410,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                         <div class="menu-card-title">Autres</div>
                         <div class="menu-card-description">Signaler un problème ponctuel sans formulaire dédié</div>
                     </div>
+                </div>
                 <!-- [TÉLÉPHONIE] à venir -->
                 <div class="menu-card menu-card-avenir" data-ic="tel" onclick="showInfo('Téléphonie : bientôt disponible')">
                     <div class="menu-card-icon">📞</div>
@@ -5430,7 +5441,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('util')"><span class="cfg-bloc-ico c-util">👥</span><span><b>Utilisateurs</b><small>Encadrement, agents d'expédition, opérateurs borne</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('gares')"><span class="cfg-bloc-ico c-gare">🅿️</span><span><b>Paramétrage du plan de gares</b><small>Capacités des gares, motifs de blocage</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('fichiers')"><span class="cfg-bloc-ico c-fich">📂</span><span><b>Fichiers des briefs</b><small>Chemins des fichiers Excel lus pour les indicateurs</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('contacts')"><span class="cfg-bloc-ico c-cont">📞</span><span><b>Contacts dépannage</b><small>Numéro à appeler pour les copieurs et imprimantes Xerox</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('contacts')"><span class="cfg-bloc-ico c-cont">📞</span><span><b>Contacts dépannage</b><small>Xerox, PC Mutual, CRF (ticket CARE)</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mdp')"><span class="cfg-bloc-ico c-mdp">🔑</span><span><b>Gestion des mots de passe</b><small>Admin, technique, QHSE</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('sante')"><span class="cfg-bloc-ico c-sante">🩺</span><span><b>Santé de l'appli</b><small>Stockage, mails, archivage, maintenance</small></span><span class="cfg-badge" id="cfgBadgeSante"></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('journal')"><span class="cfg-bloc-ico c-jour">📋</span><span><b>Journal des modifications</b><small>Date et détail de chaque changement</small></span><span class="cfg-badge" id="cfgBadgeJournal"></span></button>
@@ -5447,6 +5458,9 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                             <a class="cfg-lien" id="cfgLienSheets" href="#" target="_blank" rel="noopener">Ouvrir dans Sheets ↗</a>
                         </div>
                         <div class="cfg-aide" id="cfgEdAide"></div>
+                        <!-- [NAVIGATION] tuiles par catégorie (destinataires des mails, contacts) -->
+                        <div class="cfg-groupes" id="cfgGroupes" style="display:none;"></div>
+                        <div class="cfg-groupe-desc" id="cfgGroupeDesc" style="display:none;"></div>
                         <div class="cfg-barre">
                             <input type="text" id="cfgFiltre" class="op-input" placeholder="🔍 Rechercher…" oninput="cfgFiltrer()">
                             <button type="button" class="btn-reset cfg-btn-ajout" id="cfgBtnAjout" onclick="cfgAjouterLigne()">＋ Ajouter une ligne</button>
@@ -9829,6 +9843,37 @@ function cfgAfficherTable() {
     tab.innerHTML = '<thead><tr>' + t.cols.map(c => '<th>' + dbEsc(c.nom) + (c.requis ? ' *' : '') + '</th>').join('') + '<th></th></tr></thead><tbody>'
         + cfgTable.lignes.map(x => cfgLigneHtml_(x.l, x.v)).join('') + '</tbody>';
     cfgBrancherLignes_(tab);
+    // [NAVIGATION] catégorie gardée après un enregistrement de la même table
+    if (cfgGroupeTable !== cfgTable.id) { cfgGroupeTable = cfgTable.id; cfgGroupe = -1; }
+    cfgAfficherGroupes_();
+}
+
+// ===== [NAVIGATION] Tuiles par catégorie : filtre sur la 1re colonne (Liste, Contact…) =====
+let cfgGroupe = -1, cfgGroupeTable = null;
+function cfgCle_(v) { return String(v || '').trim().toLowerCase(); }
+function cfgAfficherGroupes_() {
+    const box = document.getElementById('cfgGroupes');
+    const desc = document.getElementById('cfgGroupeDesc');
+    const gs = (cfgTable && cfgTable.table.groupes) || null;
+    if (!gs || !gs.length) { box.style.display = 'none'; desc.style.display = 'none'; cfgGroupe = -1; return; }
+    const compte = vals => cfgTable.lignes.filter(x => vals.indexOf(cfgCle_(x.v[0])) !== -1).length;
+    const tuile = (i, icone, titre, n) => '<button type="button" class="cfg-tuile cfg-groupe' + (cfgGroupe === i ? ' on' : '') + '" data-g="' + i + '">'
+        + '<span class="cfg-tuile-ico">' + dbEsc(icone) + '</span><span class="cfg-tuile-t">' + dbEsc(titre) + '</span>'
+        + '<span class="cfg-tuile-d">' + n + ' ligne' + (n > 1 ? 's' : '') + '</span></button>';
+    box.innerHTML = tuile(-1, '📋', 'Tout', cfgTable.lignes.length) + gs.map((g, i) => tuile(i, g.icone, g.titre, compte(g.valeurs))).join('');
+    box.querySelectorAll('.cfg-groupe').forEach(b => { b.onclick = () => { cfgGroupe = Number(b.dataset.g); cfgAfficherGroupes_(); }; });
+    box.style.display = '';
+    // Rôle de chaque liste de la catégorie (destinataires) : liste sans adresse signalée
+    const d = cfgTable.table.descriptions;
+    if (cfgGroupe >= 0 && d) {
+        desc.innerHTML = gs[cfgGroupe].valeurs.map(v => {
+            const n = compte([v]);
+            return '<div class="cfg-gd-l"><b>' + dbEsc(v) + '</b> <span class="cfg-gd-n' + (n ? '' : ' vide') + '">' + (n ? n + ' adresse' + (n > 1 ? 's' : '') : 'aucune adresse') + '</span>'
+                + '<span class="cfg-gd-t">' + dbEsc(d[v] || '') + '</span></div>';
+        }).join('');
+        desc.style.display = '';
+    } else desc.style.display = 'none';
+    cfgFiltrer();
 }
 
 function cfgBrancherLignes_(racine) {
@@ -9869,7 +9914,10 @@ function cfgMarquer_(tr) {
 function cfgAjouterLigne() {
     if (!cfgTable || cfgTable.table.fixe) return;
     const tbody = document.querySelector('#cfgTab tbody');
-    tbody.insertAdjacentHTML('afterbegin', cfgLigneHtml_('n', null));
+    // [NAVIGATION] catégorie choisie : la nouvelle ligne en reprend la 1re liste
+    const gs = cfgTable.table.groupes;
+    const pre = gs && cfgGroupe >= 0 && gs[cfgGroupe].valeurs.length ? [gs[cfgGroupe].valeurs[0]] : null;
+    tbody.insertAdjacentHTML('afterbegin', cfgLigneHtml_('n', pre));
     cfgBrancherLignes_(tbody);
     const premier = tbody.querySelector('tr .cfg-in');
     if (premier) premier.focus();
@@ -9877,8 +9925,13 @@ function cfgAjouterLigne() {
 
 function cfgFiltrer() {
     const q = mcNormaliser(document.getElementById('cfgFiltre').value);
+    const gs = cfgTable && cfgTable.table.groupes;
+    const vals = gs && cfgGroupe >= 0 ? gs[cfgGroupe].valeurs : null; // [NAVIGATION]
     document.querySelectorAll('#cfgTab tbody tr').forEach(tr => {
-        tr.style.display = !q || tr.dataset.l === 'n' || mcNormaliser(cfgValeurs_(tr).join(' ')).indexOf(q) !== -1 ? '' : 'none';
+        if (tr.dataset.l === 'n') { tr.style.display = ''; return; }
+        const v = cfgValeurs_(tr);
+        const okGroupe = !vals || vals.indexOf(cfgCle_(v[0])) !== -1;
+        tr.style.display = okGroupe && (!q || mcNormaliser(v.join(' ')).indexOf(q) !== -1) ? '' : 'none';
     });
 }
 
@@ -12362,12 +12415,12 @@ const MAT_TYPES = [
     { id: 'pcMutual', libelle: 'PC Mutual', mode: 'contact', contact: 'PCMutual', titre: 'PC Mutual', consigne: 'Contactez :' },
     { id: 'pcCrf', libelle: 'PC CRF', mode: 'contact', contact: 'CRF', titre: 'PC CRF', consigne: 'Merci de faire un ticket CARE.' },
     { id: 'reseauCrf', libelle: 'Réseau internet CRF', mode: 'contact', contact: 'CRF', titre: 'Réseau internet CRF', consigne: 'Merci de faire un ticket CARE.' },
-    { id: 'reseauMutual', libelle: 'Réseau internet Mutual', mode: 'mail', champ: 'Zone touchée', service: 'la technique' },
-    { id: 'scan', libelle: 'Scan expédition / réception', mode: 'mail', champ: 'Scan concerné (n° ou libellé)', service: 'la technique',
+    { id: 'reseauMutual', libelle: 'Réseau internet Mutual', mode: 'mail', champ: 'Zone touchée', service: 'la technique', dest: 'à la technique' },
+    { id: 'scan', libelle: 'Scan expédition / réception', mode: 'mail', champ: 'Scan concerné (n° ou libellé)', service: 'la technique', dest: 'à la technique',
       apres: 'Déposez le scan à la technique.' },
-    { id: 'terminal', libelle: 'Terminal piéton cariste', mode: 'mail', champ: 'Terminal concerné (n° ou libellé)', service: 'la technique',
+    { id: 'terminal', libelle: 'Terminal piéton cariste', mode: 'mail', champ: 'Terminal concerné (n° ou libellé)', service: 'la technique', dest: 'à la technique',
       apres: 'Déposez le terminal à la technique.' },
-    { id: 'thermometre', libelle: 'Thermomètre expédition / réception', mode: 'mail', champ: 'Thermomètre concerné', service: 'le QHSE' }
+    { id: 'thermometre', libelle: 'Thermomètre expédition / réception', mode: 'mail', champ: 'Thermomètre concerné', service: 'le QHSE', dest: 'au QHSE' }
 ];
 let matType = null;
 
@@ -12387,7 +12440,7 @@ function matChoisir(libelle) {
         consigne.style.display = '';
         mcChargerPersonnes(); // contact à jour pour la prochaine ouverture
     } else {
-        consigne.innerHTML = '<div class="mat-consigne-mail">Un mail part à ' + dbEsc(matType.service) + ' à l\'envoi.'
+        consigne.innerHTML = '<div class="mat-consigne-mail">À l\'envoi, un mail part ' + dbEsc(matType.dest) + '.'
             + (matType.apres ? ' ' + dbEsc(matType.apres) : '') + '</div>';
         consigne.style.display = '';
         document.getElementById('matAppareilLabel').textContent = matType.champ;
@@ -12428,13 +12481,13 @@ function submitMateriel() {
         })
         .withFailureHandler(err => showError('Mail non envoyé : ' + err.message))
         .sendMaterielEmail(data);
-    document.getElementById('successMatTexte').textContent = 'Mail envoyé à ' + t.service + '.';
+    document.getElementById('successMatTexte').textContent = 'Mail envoyé ' + t.dest + '.';
     showSuccess('Mat');
     resetMateriel();
     if (t.apres) {
         document.getElementById('matModalTitre').textContent = t.libelle;
         document.getElementById('matModalCorps').innerHTML = '<div class="mat-consigne-titre">' + dbEsc(t.apres) + '</div>'
-            + '<div class="xerox-prec">Le mail est parti à ' + dbEsc(t.service) + '.</div>';
+            + '<div class="xerox-prec">Le mail est parti ' + dbEsc(t.dest) + '.</div>';
         document.getElementById('matModal').classList.add('show');
     }
 }
