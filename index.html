@@ -3936,7 +3936,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.8.4</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.9.0</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -4040,7 +4040,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                             <span class="db-mod-t">Expédition</span>
                             <span class="db-mod-d">Gestion des emballages</span>
                         </div>
-                        <!-- [EXPORTS] aussi dans le bloc Expédition ; tuile sur l'accueil pour que tout le monde la voie -->
+                        <!-- [EXPORTS] tuile sur l'accueil uniquement (retirée du bloc Expédition) -->
                         <div class="db-mod m-exp" role="button" tabindex="0" onclick="showForm('formExports')">
                             <span class="db-mod-top"><span class="db-mod-ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.7 3.7 5.7 3.7 9s-1.2 6.3-3.7 9c-2.5-2.7-3.7-5.7-3.7-9S9.5 5.7 12 3z"/></svg></span></span>
                             <span class="db-mod-t">Exports</span>
@@ -4613,13 +4613,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                         <div class="menu-card-description">Plan du jour, arrivées, préremplissage, bilan RAL / RAQ</div>
                     </div>
                 </div>
-                <div class="menu-card" onclick="showForm('formExports')">
-                    <div class="menu-card-icon">🌍</div>
-                    <div class="menu-card-text">
-                        <div class="menu-card-title">Exports</div>
-                        <div class="menu-card-description">Voyages Le Havre et Rungis du transport, tournées à saisir</div>
-                    </div>
-                </div>
+                <!-- [EXPORTS] tuile retirée du bloc : elle est sur l'accueil -->
                 <div class="menu-card" onclick="showForm('formChgSemaine')">
                     <div class="menu-card-icon">📊</div>
                     <div class="menu-card-text">
@@ -4685,6 +4679,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                 <div class="barre">
                     <select id="chgJour" class="chg-jour"></select>
                     <label class="btn s">📂 Déposer un fichier (secours)<input type="file" id="chgFichier" accept=".xls,.xlsx,.xlsm"></label>
+                    <button type="button" class="btn s" id="chgCreer">＋ Créer une synthèse</button> <!-- [SYNTHÈSE MANUELLE] -->
                     <span class="note" id="chgRecu"></span>
                 </div>
                 <div id="chgRapport"></div>
@@ -9562,7 +9557,7 @@ const FORM_TO_BLOC = {
     form8: 'menuTechnique', form9: 'menuTechnique', formMateriel: 'menuTechnique', // [MATÉRIEL]
     formRollsIso: 'menuExpedition', formRollsIsoHisto: 'menuExpedition', formBonEmballage: 'menuExpedition', formBonsHisto: 'menuExpedition',
     formChgBureau: 'menuExpedition', formChgAgent: 'menuExpedition', formChgSemaine: 'menuExpedition', // [CHARGEMENT]
-    formExports: 'menuExpedition', // [EXPORTS]
+    // [EXPORTS] formExports : ouvert depuis l'accueil, retour à l'accueil
     formBorneChauffeur: 'menuExpedition', // [BORNE CHAUFFEUR]
     formIndicateurs: 'menuExploit', // [INDICATEURS]
     formPause: 'menuLocaux', formChambre: 'menuLocaux', formToilettes: 'menuLocaux', formVestiaire: 'menuLocaux', formDivers: 'menuLocaux',
@@ -16267,7 +16262,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const js = [...new Set([v.journee].concat(S.journees || []).filter(Boolean).map(String))].sort().reverse();
         const dis = verrou ? ' disabled' : '';
         return '<div class="carte" style="margin-top:12px;border:2px solid var(--amber)"><h2 style="margin-top:0">Synthèse hors plan</h2>'
-            + '<p class="note" style="margin-top:-6px">Créée depuis le plan des gares avec le n° de tournée seul. À compléter par l\'expédition.</p>'
+            + '<p class="note" style="margin-top:-6px">Créée hors plan de chargement (plan des gares ou création manuelle) avec le n° de tournée seul. À compléter par l\'expédition.</p>'
             + '<div class="champs">'
             + '<div class="champ"><label>N° de voyage</label><input id="chgHpVoy" inputmode="numeric" placeholder="à saisir" value="' + esc(numV(v)) + '"' + dis + '></div>'
             + '<div class="champ"><label>Transporteur</label><input id="chgHpTr" value="' + esc(v.plan.transporteur || '') + '"' + dis + '></div>'
@@ -16306,6 +16301,46 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 .withFailureHandler(e => { hideLoading(); err('Enregistrement impossible : ' + e.message); })
                 .chgHorsPlan({ op: 'infos', voyage: v.voyage, voyageReel: voy, transporteur: $('#chgHpTr').value.trim(),
                     prevue: $('#chgHpH').value, journee: $('#chgHpJ').value, lignes: lignes });
+        };
+    }
+
+    // [SYNTHÈSE MANUELLE] création d'une synthèse sans plan de chargement (n° de tournée + journée),
+    // même mécanisme que les synthèses hors plan du plan des gares ; le reste se complète dans le panneau
+    function creerManuelle() {
+        selV = null; renderTable();
+        const p2 = n => String(n).padStart(2, '0'), d0 = new Date();
+        const iso = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+        const auj = iso(d0), dem = iso(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + 1));
+        const js = [...new Set([auj, dem, S.journee].concat(S.journees || []).filter(Boolean).map(String))].sort().reverse();
+        const defJ = S.journee ? String(S.journee) : auj;
+        const p = $('#chgPanneau');
+        p.innerHTML = '<h2 style="margin-top:0">Créer une synthèse</h2>'
+            + '<p class="note" style="margin-top:-6px">Pour un voyage absent du plan de chargement. Transporteur, heure, magasins et n° de voyage se complètent ensuite dans la synthèse.</p>'
+            + '<div class="champs">'
+            + '<div class="champ"><label>N° de tournée</label><input id="chgMnT" inputmode="numeric" maxlength="6" placeholder="ex. 5090"></div>'
+            + '<div class="champ"><label>Journée</label><select id="chgMnJ">' + js.map(j => '<option value="' + esc(j) + '"' + (j === defJ ? ' selected' : '') + '>' + dateFr(j) + '</option>').join('') + '</select></div>'
+            + '</div>'
+            + '<div class="barre" style="margin-top:10px"><button type="button" class="btn s" id="chgMnAnnul">Annuler</button><button type="button" class="btn p" id="chgMnOk">Créer la synthèse</button></div>';
+        const champT = $('#chgMnT');
+        champT.addEventListener('input', () => { champT.value = champT.value.replace(/\D/g, '').slice(0, 6); });
+        champT.focus();
+        $('#chgMnAnnul').onclick = () => renderPanneau();
+        $('#chgMnOk').onclick = () => {
+            const t = champT.value.trim(), j = $('#chgMnJ').value;
+            if (!/^\d{1,6}$/.test(t)) { err('N° de tournée manquant (chiffres seulement).'); return; }
+            showLoading();
+            google.script.run
+                .withSuccessHandler(r => {
+                    hideLoading();
+                    if (!r || !r.success) { err((r && r.error) || 'Synthèse non créée.'); return; }
+                    selV = r.voyage.voyage;
+                    vueJour = String(r.voyage.journee);
+                    if (r.deja) showToast('La tournée ' + esc(t) + ' a déjà une synthèse : elle est ouverte.', 'info', 4000);
+                    else ok('Synthèse créée pour la tournée ' + t);
+                    chgCharger(true);
+                })
+                .withFailureHandler(e => { hideLoading(); err('Synthèse non créée : ' + e.message); })
+                .chgHorsPlan({ op: 'creer', tournee: t, date: j });
         };
     }
 
@@ -16737,6 +16772,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
     document.querySelectorAll('#formChgBureau .sc-onglets button').forEach(b => b.onclick = () => onglet(b.dataset.p));
     $('#chgJour').onchange = () => { vueJour = $('#chgJour').value || null; selV = null; chgCharger(false); };
+    $('#chgCreer').onclick = creerManuelle; // [SYNTHÈSE MANUELLE]
     $('#chgFichier').onchange = e => { const f = e.target.files[0]; e.target.value = ''; deposerFichier(f); };
     $('#chgBilanAjout').onclick = declarerResteBureau;
     $('#chgBilanMail').onclick = envoyerBilan;
