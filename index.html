@@ -5359,7 +5359,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('util')"><span class="cfg-bloc-ico c-util">👥</span><span><b>Utilisateurs</b><small>Encadrement, agents d'expédition, opérateurs borne</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('gares')"><span class="cfg-bloc-ico c-gare">🅿️</span><span><b>Paramétrage du plan de gares</b><small>Capacités des gares, motifs de blocage</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('fichiers')"><span class="cfg-bloc-ico c-fich">📂</span><span><b>Fichiers des briefs</b><small>Chemins des fichiers Excel lus pour les indicateurs</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('contacts')"><span class="cfg-bloc-ico c-cont">📞</span><span><b>Contacts dépannage</b><small>Numéros à appeler pour les copieurs et imprimantes Xerox</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('contacts')"><span class="cfg-bloc-ico c-cont">📞</span><span><b>Contacts dépannage</b><small>Numéro à appeler pour les copieurs et imprimantes Xerox</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mdp')"><span class="cfg-bloc-ico c-mdp">🔑</span><span><b>Gestion des mots de passe</b><small>Admin, technique, QHSE</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('sante')"><span class="cfg-bloc-ico c-sante">🩺</span><span><b>Santé de l'appli</b><small>Stockage, mails, archivage, maintenance</small></span><span class="cfg-badge" id="cfgBadgeSante"></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('journal')"><span class="cfg-bloc-ico c-jour">📋</span><span><b>Journal des modifications</b><small>Date et détail de chaque changement</small></span><span class="cfg-badge" id="cfgBadgeJournal"></span></button>
@@ -12098,16 +12098,17 @@ try { MC_PC.addEventListener('change', () => imprChoisirVue(imprVue)); } catch (
 function xeroxAfficherNumeros(appareils) {
     const corps = document.getElementById('xeroxModalCorps');
     if (!corps || !appareils.length) return;
-    corps.innerHTML = appareils.map(a => {
-        const c = mcContacts[a] || {};
-        const tel = String(c.tel || '').trim();
+    // Un seul numéro pour les 4 appareils (Configuration > Contacts dépannage)
+    const c = mcContacts.Xerox || {};
+    const tel = String(c.tel || '').trim();
+    const noms = appareils.map(a => {
         const it = XEROX_ITEMS.find(x => x.id === a);
-        const bureau = a.indexOf('expédition') !== -1 ? 'bureau expédition' : 'bureau exploitation';
-        return '<div class="xerox-app">' + dbEsc((it ? it.label : a) + ' · ' + bureau) + '</div>'
-            + (tel ? '<a class="xerox-tel" href="tel:' + dbEsc(tel.replace(/[^0-9]/g, '')) + '">' + dbEsc(tel) + '</a>'
-                   : '<div class="xerox-vide">Numéro non renseigné : à ajouter dans Configuration › Contacts dépannage.</div>')
-            + (c.precision ? '<div class="xerox-prec">' + dbEsc(c.precision) + '</div>' : '');
-    }).join('');
+        return (it ? it.label : a) + ' · ' + (a.indexOf('expédition') !== -1 ? 'bureau expédition' : 'bureau exploitation');
+    });
+    corps.innerHTML = noms.map(n => '<div class="xerox-app">' + dbEsc(n) + '</div>').join('')
+        + (tel ? '<a class="xerox-tel" href="tel:' + dbEsc(tel.replace(/[^0-9]/g, '')) + '">' + dbEsc(tel) + '</a>'
+               : '<div class="xerox-vide">Numéro non renseigné : à ajouter dans Configuration › Contacts dépannage.</div>')
+        + (c.precision ? '<div class="xerox-prec">' + dbEsc(c.precision) + '</div>' : '');
     document.getElementById('xeroxModal').classList.add('show');
 }
 
