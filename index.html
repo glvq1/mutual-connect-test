@@ -3367,6 +3367,8 @@ html.mc-sombre .ga-extra input.ga-autre-t, html.mc-sombre .ga-extra input.ga-po-
 
 /* ===== [ENTRETIEN] tâches des agents d'entretien ===== */
 .db-mod.m-ent { border-left-color: #1e8449; }
+.db-mod.m-exp { border-left-color: #4a3fb0; } /* [EXPORTS] */
+.m-exp .db-mod-ico { background: #eeecfb; color: #3c3489; }
 .m-ent .db-mod-ico { background: #e8f6ee; color: #1e6b4f; }
 .ent-onglets { display: flex; gap: 8px; margin: 0 0 14px; }
 .ent-onglet { flex: 1; min-height: 56px; border-radius: 12px; border: 2px solid var(--line); background: #fff; color: var(--secondary); font-family: inherit; font-size: 16px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
@@ -3444,6 +3446,7 @@ html.mc-sombre .ent-pill.s-non_fait { background: #2a2f33; color: #aab7c4; }
 html.mc-sombre .ent-justif textarea { background: #26231f; color: var(--dark); }
 @media (max-width: 560px) { .ent-row { flex-wrap: wrap; } .ent-act { flex-direction: row; width: 100%; } .ent-btn { flex: 1; } }
 html.mc-sombre .m-ent .db-mod-ico { background: #16301f; color: #7fd6a3; }
+html.mc-sombre .m-exp .db-mod-ico { background: #221e44; color: #b3abf0; }
 html.mc-sombre .ent-onglet, html.mc-sombre .ent-agent, html.mc-sombre .ent-liste, html.mc-sombre .ent-titre button,
 html.mc-sombre .ent-chip, html.mc-sombre .ent-kpi { background: #26231f; border-color: #363636; color: var(--dark); }
 html.mc-sombre .ent-onglet.on, html.mc-sombre .ent-chip.on { background: var(--primary); border-color: var(--primary); color: #171512; }
@@ -3930,7 +3933,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.8.1</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.8.2</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -4033,6 +4036,12 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                             <span class="db-mod-top"><span class="db-mod-ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5h11v10h-11z"/><path d="M13.5 9.5h4l3 3.5v3.5h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg></span></span>
                             <span class="db-mod-t">Expédition</span>
                             <span class="db-mod-d">Gestion des emballages</span>
+                        </div>
+                        <!-- [EXPORTS] aussi dans le bloc Expédition ; tuile sur l'accueil pour que tout le monde la voie -->
+                        <div class="db-mod m-exp" role="button" tabindex="0" onclick="showForm('formExports')">
+                            <span class="db-mod-top"><span class="db-mod-ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.7 3.7 5.7 3.7 9s-1.2 6.3-3.7 9c-2.5-2.7-3.7-5.7-3.7-9S9.5 5.7 12 3z"/></svg></span></span>
+                            <span class="db-mod-t">Exports</span>
+                            <span class="db-mod-d">Voyages Le Havre et Rungis</span>
                         </div>
                         <!-- [CONFIG] « Opérateurs borne » déplacé dans Configuration (engrenage de l'en-tête) -->
                         <div class="db-mod m-vet" role="button" tabindex="0" onclick="showBloc('menuVetements')">
