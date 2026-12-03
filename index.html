@@ -1019,6 +1019,14 @@ label.field-label {
 .cfg-bloc-ico { width: 48px; height: 48px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
 .cfg-bloc-ico.c-mail { background: #e8eef7; } .cfg-bloc-ico.c-util { background: #eaf4ee; } .cfg-bloc-ico.c-gare { background: #f3ead7; }
 .cfg-bloc-ico.c-fich { background: #e9edf3; }
+.cfg-bloc-ico.c-cont { background: #e5fff3; } /* [XEROX] */
+.xerox-bloc { border-top: 2px dashed var(--line, #e0d6c2); padding-top: 14px; }
+.xerox-note { font-size: 13px; color: #777; margin: -4px 0 10px; }
+.xerox-tel { display: block; margin: 10px 0 4px; font-size: 26px; font-weight: 800; letter-spacing: .5px; color: #16a085; text-align: center; text-decoration: none; }
+.xerox-app { font-weight: 700; text-align: center; margin-top: 6px; }
+.xerox-prec { font-size: 13px; color: #777; text-align: center; }
+.xerox-vide { color: #c0392b; text-align: center; margin-top: 8px; }
+html.mc-sombre .xerox-note, html.mc-sombre .xerox-prec { color: #b5ab9a; }
 .cfg-bloc-ico.c-mdp { background: #f4e9f1; } .cfg-bloc-ico.c-sante { background: #e6f5f2; } .cfg-bloc-ico.c-jour { background: #efe9dc; }
 .cfg-badge { position: absolute; top: 12px; right: 12px; padding: 3px 9px; border-radius: 12px; font-size: 12px; font-weight: 800; }
 .cfg-badge:empty { display: none; }
@@ -2693,6 +2701,7 @@ html.mc-sombre .cfg-bloc-ico.c-mail { background: #22324a; }
 html.mc-sombre .cfg-bloc-ico.c-util { background: #1f3a2c; }
 html.mc-sombre .cfg-bloc-ico.c-gare { background: #3d3220; }
 html.mc-sombre .cfg-bloc-ico.c-fich { background: #26303d; }
+html.mc-sombre .cfg-bloc-ico.c-cont { background: #143626; }
 html.mc-sombre .cfg-bloc-ico.c-mdp { background: #3d2338; }
 html.mc-sombre .cfg-bloc-ico.c-sante { background: #1c3a37; }
 html.mc-sombre .cfg-bloc-ico.c-jour { background: #3a3326; }
@@ -3856,6 +3865,17 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         </div>
     </div>
 
+    <!-- [XEROX] Numéro à appeler après une remontée sur le copieur / l'imprimante Xerox -->
+    <div class="modal-overlay" id="xeroxModal">
+        <div class="modal-content">
+            <div class="modal-header">📞 Appeler le dépannage Xerox</div>
+            <div class="modal-body" id="xeroxModalCorps"></div>
+            <div class="modal-footer">
+                <button class="btn-modal btn-modal-ok" onclick="document.getElementById('xeroxModal').classList.remove('show')">J'ai noté</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="confirmModal">
         <div class="modal-content">
             <div class="modal-header" id="confirmModalTitle">Confirmation</div>
@@ -3874,7 +3894,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.5.0</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.6.0</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -4312,28 +4332,28 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                 <div class="menu-card" onclick="showForm('form2')">
                     <div class="menu-card-icon">⚠️</div>
                     <div class="menu-card-text">
-                        <div class="menu-card-title">Équipements abîmés</div>
+                        <div class="menu-card-title">Équipements</div>
                         <div class="menu-card-description">Signaler des équipements endommagés</div>
                     </div>
                 </div>
                 <div class="menu-card" onclick="showForm('form6')">
                     <div class="menu-card-icon">🖨️</div>
                     <div class="menu-card-text">
-                        <div class="menu-card-title">Imprimante HS</div>
+                        <div class="menu-card-title">Imprimantes</div>
                         <div class="menu-card-description">Signaler une panne d'imprimante</div>
                     </div>
                 </div>
                 <div class="menu-card" onclick="showForm('form4')">
                     <div class="menu-card-icon">🔧</div>
                     <div class="menu-card-text">
-                        <div class="menu-card-title">Filmeuse HS</div>
+                        <div class="menu-card-title">Filmeuses</div>
                         <div class="menu-card-description">Signaler une panne de filmeuse</div>
                     </div>
                 </div>
                 <div class="menu-card" onclick="showForm('formEngins')">
                     <div class="menu-card-icon">🚜</div>
                     <div class="menu-card-text">
-                        <div class="menu-card-title">Engins en panne</div>
+                        <div class="menu-card-title">Engins</div>
                         <div class="menu-card-description">Cocher les engins en panne (caristes, réception/expé, prépa, location, gerbeurs, nacelle)</div>
                     </div>
                 </div>
@@ -5052,7 +5072,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <!-- ===== FORM 2 : ÉQUIPEMENTS ABÎMÉS ===== -->
         <div id="form2" class="form-section">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
-            <div class="form-header"><div class="form-icon">⚠️</div><div class="form-title">Équipements abîmés</div></div>
+            <div class="form-header"><div class="form-icon">⚠️</div><div class="form-title">Équipements</div></div>
             <div class="info-box">
                 <div class="info-box-title">ℹ️ Information</div>
                 <div class="info-box-text">Signalez les équipements endommagés en chambre.<br>1 formulaire par équipement.</div>
@@ -5142,7 +5162,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <!-- ===== FORM 4 : FILMEUSE HS ===== -->
         <div id="form4" class="form-section">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
-            <div class="form-header"><div class="form-icon">🔧</div><div class="form-title">Filmeuse HS</div></div>
+            <div class="form-header"><div class="form-icon">🔧</div><div class="form-title">Filmeuses</div></div>
             <div class="info-box">
                 <div class="info-box-title">ℹ️ Information</div>
                 <div class="info-box-text">Touchez « En marche » sur l'élément concerné pour le passer « En panne », puis décrivez la panne. Chaque nouvelle panne déclenche un mail. Les pannes en cours restent en rouge jusqu'à leur traitement dans les remontées.</div>
@@ -5210,7 +5230,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <!-- ===== FORM 6 : IMPRIMANTE HS ===== -->
         <div id="form6" class="form-section">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
-            <div class="form-header"><div class="form-icon">🖨️</div><div class="form-title">Imprimante HS</div></div>
+            <div class="form-header"><div class="form-icon">🖨️</div><div class="form-title">Imprimantes</div></div>
             <div class="info-box">
                 <div class="info-box-title">ℹ️ Information</div>
                 <div class="info-box-text">Touchez « En marche » sur l'élément concerné pour le passer « En panne », puis décrivez la panne. Chaque nouvelle panne déclenche un mail. Les pannes en cours restent en rouge jusqu'à leur traitement dans les remontées.</div>
@@ -5229,6 +5249,18 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                     </table>
                 </div>
             </div>
+            <!-- [XEROX] Module annexe, affiché sur PC seulement -->
+            <div class="form-group xerox-bloc" id="xeroxBloc" style="display:none;">
+                <label class="field-label">Copieur et imprimante Xerox (bureaux)</label>
+                <div class="xerox-note">Une panne signalée ici est enregistrée dans les remontées, puis l'appli affiche le numéro à appeler pour le dépannage.</div>
+                <div class="panne-resume" id="resumeXerox"></div>
+                <div class="table-container panne-table">
+                    <table class="tournees-table">
+                        <thead><tr><th class="col-id">Appareil</th><th class="col-etat">État</th><th>Description de la panne</th></tr></thead>
+                        <tbody id="xeroxTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
             <button class="btn-save" onclick="submitForm6()">✅ Valider</button>
             <button class="btn-reset" onclick="resetForm6()">🔄 Réinitialiser</button>
             <div id="success6" class="success-message"><div class="success-icon">✅</div><div>Panne(s) d'imprimante signalée(s) avec succès !</div></div>
@@ -5237,7 +5269,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <!-- ===== FORM ENGINS EN PANNE ===== -->
         <div id="formEngins" class="form-section">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
-            <div class="form-header"><div class="form-icon">🚜</div><div class="form-title">Engins en panne</div></div>
+            <div class="form-header"><div class="form-icon">🚜</div><div class="form-title">Engins</div></div>
             <div class="info-box">
                 <div class="info-box-title">ℹ️ Information</div>
                 <div class="info-box-text">Touchez « En marche » sur l'élément concerné pour le passer « En panne », puis décrivez la panne. Chaque nouvelle panne déclenche un mail. Les pannes en cours restent en rouge jusqu'à leur traitement dans les remontées. Dépliez une catégorie pour voir ses engins.<br>R = caristes · Q = réception/expédition · P = préparations · Loc = location · G = gerbeurs · N = nacelle.</div>
@@ -5326,6 +5358,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('util')"><span class="cfg-bloc-ico c-util">👥</span><span><b>Utilisateurs</b><small>Encadrement, agents d'expédition, opérateurs borne</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('gares')"><span class="cfg-bloc-ico c-gare">🅿️</span><span><b>Paramétrage du plan de gares</b><small>Capacités des gares, motifs de blocage</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('fichiers')"><span class="cfg-bloc-ico c-fich">📂</span><span><b>Fichiers des briefs</b><small>Chemins des fichiers Excel lus pour les indicateurs</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('contacts')"><span class="cfg-bloc-ico c-cont">📞</span><span><b>Contacts dépannage</b><small>Numéro à appeler pour le copieur et l'imprimante Xerox</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mdp')"><span class="cfg-bloc-ico c-mdp">🔑</span><span><b>Gestion des mots de passe</b><small>Admin, technique, QHSE</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('sante')"><span class="cfg-bloc-ico c-sante">🩺</span><span><b>Santé de l'appli</b><small>Stockage, mails, archivage, maintenance</small></span><span class="cfg-badge" id="cfgBadgeSante"></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('journal')"><span class="cfg-bloc-ico c-jour">📋</span><span><b>Journal des modifications</b><small>Date et détail de chaque changement</small></span><span class="cfg-badge" id="cfgBadgeJournal"></span></button>
@@ -6047,6 +6080,11 @@ function mcChargerPersonnes(apres) {
     google.script.run
         .withSuccessHandler(res => {
             if (res && res.success && Array.isArray(res.personnes)) mcPersonnes = res.personnes.slice();
+            // [XEROX] numéros de dépannage (Configuration > Contacts dépannage), gardés pour l'ouverture suivante
+            if (res && res.success && res.contacts && typeof res.contacts === 'object') {
+                mcContacts = res.contacts;
+                try { localStorage.setItem(MC_CLE_CONTACTS, JSON.stringify(mcContacts)); } catch (e) {}
+            }
             // [AGENTS] agents d'expédition (Configuration) reconnus aussi dans « Qui signale ? » (remontées depuis le PC)
             if (res && res.success) {
                 const agents = Array.isArray(res.agentsExpedition) && res.agentsExpedition.length ? res.agentsExpedition
@@ -7853,7 +7891,7 @@ function getFormType(n) {
 }
 
 function getFormTypeLabel(type) {
-    return {'equipements':'Équipement abîmé','allee':'Allée/picking sale','filmeuse':'Filmeuse HS','picking':'Picking à reconditionner','imprimante':'Imprimante HS','engin':'Engin en panne','porte':'Porte','autre':'Autre remontée',
+    return {'equipements':'Équipement','allee':'Allée/picking sale','filmeuse':'Filmeuse','picking':'Picking à reconditionner','imprimante':'Imprimante','engin':'Engin','porte':'Porte','autre':'Autre remontée',
             'pause':'☕ Salle de pause','chambre':'❄️ Chambre','toilettes':'🚻 Toilettes','vestiaire':'🔐 Vestiaire','divers':'📝 Autre (borne)'}[type] || 'Autre';
 }
 
@@ -9517,6 +9555,7 @@ const CFG_VUES = {
     util:    { titre: 'Utilisateurs', icone: '👥', div: 'cfgVueListe' },
     gares:   { titre: 'Paramétrage du plan de gares', icone: '🅿️', div: 'cfgVueListe' },
     fichiers: { titre: 'Fichiers des briefs', icone: '📂', div: 'cfgVueListe' }, // [INDICATEURS]
+    contacts: { titre: 'Contacts dépannage', icone: '📞', div: 'cfgVueListe' }, // [XEROX]
     mdp:     { titre: 'Gestion des mots de passe', icone: '🔑', div: 'cfgVueMdp' },
     sante:   { titre: "Santé de l'appli", icone: '🩺', div: 'cfgVueSante' },
     journal: { titre: 'Journal des modifications', icone: '📋', div: 'cfgVueJournal' }
@@ -9526,6 +9565,7 @@ const CFG_J_BLOCS = {
     util:  { nom: 'Utilisateurs',  coul: '#2e8b57' },
     gares: { nom: 'Plan de gares', coul: '#b8860b' },
     fichiers: { nom: 'Fichiers briefs', coul: '#5b6f8a' },
+    contacts: { nom: 'Contacts dépannage', coul: '#16a085' }, // [XEROX]
     mails: { nom: 'Destinataires', coul: '#2c5d93' },
     mdp:   { nom: 'Mots de passe', coul: '#8e3b7a' },
     maint: { nom: 'Maintenance',   coul: '#7a7366' }
@@ -9690,7 +9730,7 @@ function cfgChamp_(c, v) {
             + (c.requis && !val ? '<option value="" selected>—</option>' : '')
             + liste.map(o => '<option value="' + dbEsc(o) + '"' + (o === val ? ' selected' : '') + '>' + dbEsc(o || '(aucun)') + '</option>').join('') + '</select>';
     }
-    const mode = c.type === 'entier' ? ' inputmode="numeric"' : (c.type === 'email' ? ' inputmode="email"' : '');
+    const mode = c.type === 'entier' ? ' inputmode="numeric"' : (c.type === 'email' ? ' inputmode="email"' : (c.type === 'tel' ? ' inputmode="tel"' : ''));
     return '<input type="text" class="cfg-in" value="' + dbEsc(v) + '"' + mode + ' autocomplete="off"' + (c.type === 'code' ? ' style="text-transform:uppercase"' : '') + '>';
 }
 
@@ -9801,7 +9841,7 @@ async function cfgEnregistrer() {
         cfgTable = res;
         cfgAfficherTable();
         showToast(res.message || 'Enregistré', 'success');
-        if (id === 'equipe' || id === 'agents') mcChargerPersonnes(); // [AGENTS]
+        if (id === 'equipe' || id === 'agents' || id === 'contactsXerox') mcChargerPersonnes(); // [AGENTS] [XEROX]
         if (res.journal) cfgAfficherJournal(res.journal);
     }).withFailureHandler(cfgEchec_).cfgEnregistrer(cfgMdpSession, id, cfgTable.empreinte, c);
 }
@@ -12022,6 +12062,30 @@ function submitForm3() {
 // ===== FILMEUSE HS =====
 const FILMEUSES_IDS = ['F1','F2','F3','F4','F5','F6','F7','F8'];
 const IMPRIMANTES_IDS = ['Allée 4','Allée 8','Allée 14','Allée 18'];
+// [XEROX] Module annexe du formulaire Imprimantes, visible sur PC seulement (souris + écran ≥ 1024 px).
+// Mêmes remontées que les imprimantes (form 6, champ « Imprimante ») ; numéros dans Configuration > Contacts dépannage.
+const XEROX_IDS = ['Copieur Xerox', 'Imprimante Xerox'];
+const MC_PC = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px)');
+const MC_CLE_CONTACTS = 'mc_contacts_depannage';
+let mcContacts = (() => { try { return JSON.parse(localStorage.getItem(MC_CLE_CONTACTS) || '{}') || {}; } catch (e) { return {}; } })();
+function xeroxAfficherBloc() {
+    const bloc = document.getElementById('xeroxBloc');
+    if (bloc) bloc.style.display = MC_PC.matches ? '' : 'none';
+}
+try { MC_PC.addEventListener('change', () => { xeroxAfficherBloc(); if (MC_PC.matches) renderMachineTable('xeroxTableBody', XEROX_IDS, 6, 'Imprimante', 'resumeXerox'); }); } catch (e) {}
+function xeroxAfficherNumeros(appareils) {
+    const corps = document.getElementById('xeroxModalCorps');
+    if (!corps || !appareils.length) return;
+    corps.innerHTML = appareils.map(a => {
+        const c = mcContacts[a] || {};
+        const tel = String(c.tel || '').trim();
+        return '<div class="xerox-app">' + dbEsc(a) + '</div>'
+            + (tel ? '<a class="xerox-tel" href="tel:' + dbEsc(tel.replace(/[^0-9]/g, '')) + '">' + dbEsc(tel) + '</a>'
+                   : '<div class="xerox-vide">Numéro non renseigné : à ajouter dans Configuration › Contacts dépannage.</div>')
+            + (c.precision ? '<div class="xerox-prec">' + dbEsc(c.precision) + '</div>' : '');
+    }).join('');
+    document.getElementById('xeroxModal').classList.add('show');
+}
 
 // [FIX] Les éléments avec une remontée non traitée restent « En panne » (bouton verrouillé)
 // items : 'F1' | { id, label, detail } | { groupe: 'Titre' }
@@ -12085,7 +12149,11 @@ const PORTES_ITEMS = [{ groupe: 'Sas et accès quais' }]
     .concat(Array.from({ length: NB_PORTES_QUAI }, (_, k) => ({ id: 'Porte de quai ' + (k + 1), label: 'Quai ' + (k + 1) })));
 
 function renderFilmeuseTable()   { return renderMachineTable('filmeuseTableBody',   FILMEUSES_IDS,   4, 'Filmeuse(s)', 'resumeFilmeuse'); }
-function renderImprimanteTable() { return renderMachineTable('imprimanteTableBody', IMPRIMANTES_IDS, 6, 'Imprimante',  'resumeImprimante'); }
+function renderImprimanteTable() {
+    xeroxAfficherBloc();
+    if (MC_PC.matches) renderMachineTable('xeroxTableBody', XEROX_IDS, 6, 'Imprimante', 'resumeXerox'); // [XEROX]
+    return renderMachineTable('imprimanteTableBody', IMPRIMANTES_IDS, 6, 'Imprimante',  'resumeImprimante');
+}
 function renderPorteTable()      { return renderMachineTable('porteTableBody',      PORTES_ITEMS,    8, 'Porte',       'resumePortes'); }
 
 // Soumission commune filmeuses / imprimantes / portes
@@ -12094,14 +12162,16 @@ function submitMachines(cfg) {
     if (!requireFields([[nom, 'Veuillez saisir votre nom.']])) return false;
     const aSignaler = [];
     let descManquante = null;
-    document.querySelectorAll('#' + cfg.tbodyId + ' tr[data-machine-id]').forEach(row => {
+    // [XEROX] tbodyId : un id ou une liste d'ids (imprimantes + module Xerox) ; tableaux masqués ignorés
+    [].concat(cfg.tbodyId).map(t => document.getElementById(t)).filter(t => t && t.offsetParent !== null)
+      .forEach(t => t.querySelectorAll('tr[data-machine-id]').forEach(row => {
         const btn = row.querySelector('.engin-etat-btn');
         if (btn.dataset.panne === 'true' && row.dataset.existing !== 'true') {
             const desc = row.querySelector('.engin-desc-input').value.trim();
             if (!desc) { if (!descManquante) descManquante = row.dataset.nom; return; }
             aSignaler.push({ id: row.dataset.machineId, description: desc });
         }
-    });
+    }));
     if (descManquante) { showError('Veuillez décrire la panne : ' + descManquante + '.'); return false; }
     if (aSignaler.length === 0) { showError('Passez au moins un élément « En panne » (' + cfg.libelle + ').'); return false; }
     const { date, time, timestamp, sortTs } = getNow();
@@ -12113,6 +12183,7 @@ function submitMachines(cfg) {
         .withFailureHandler(err => console.warn('Erreur envoi mail ' + cfg.libelle + ' :', err.message))[cfg.mail](recordData));
     saveRecords(cfg.formNumber, liste).then(() => cfg.reset());
     showSuccess(cfg.formNumber);
+    if (cfg.apres) cfg.apres(aSignaler.map(m => m.id)); // [XEROX]
     return true;
 }
 
@@ -12144,8 +12215,9 @@ function submitForm6() {
     if (submitForm6._isSubmitting) return;
     submitForm6._isSubmitting = true;
     setTimeout(() => { submitForm6._isSubmitting = false; }, 4000);
-    if (!submitMachines({ formNumber: 6, groupeNom: 'nom_6', tbodyId: 'imprimanteTableBody', champ: 'Imprimante',
-        extra: { 'Défaut': 'Panne' }, mail: 'sendImprimanteEmail', libelle: 'imprimante', reset: resetForm6 })) submitForm6._isSubmitting = false;
+    if (!submitMachines({ formNumber: 6, groupeNom: 'nom_6', tbodyId: ['imprimanteTableBody', 'xeroxTableBody'], champ: 'Imprimante',
+        extra: { 'Défaut': 'Panne' }, mail: 'sendImprimanteEmail', libelle: 'imprimante', reset: resetForm6,
+        apres: ids => xeroxAfficherNumeros(ids.filter(id => XEROX_IDS.indexOf(id) !== -1)) })) submitForm6._isSubmitting = false;
 }
 
 // ===== [NOUVEAU] SOUMISSION PORTES =====
@@ -13297,7 +13369,7 @@ function rafraichirRemontees() {
             updateAllBadges();
             if (activeId === 'formRemontees') displayAllIssues();
             if (activeId === 'form4' && !saisieEnCours('#filmeuseTableBody tr')) renderFilmeuseTable();
-            if (activeId === 'form6' && !saisieEnCours('#imprimanteTableBody tr')) renderImprimanteTable();
+            if (activeId === 'form6' && !saisieEnCours('#imprimanteTableBody tr, #xeroxTableBody tr')) renderImprimanteTable();
             if (activeId === 'formEngins' && !saisieEnCours('#enginsAccordion tbody tr')) renderEnginsForm();
             if (activeId === 'form8' && !saisieEnCours('#porteTableBody tr')) renderPorteTable();
             if (activeId === 'formEntretien' && !entEnvoi) entRecharger_(); // [ENTRETIEN] urgences chambre / mouchoirs
