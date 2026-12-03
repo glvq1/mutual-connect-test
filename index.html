@@ -159,7 +159,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     stockage: ['stockage'],
     colis: ['stockage'],
     entretien: ['entretien_executions', 'remontees'],
-    chargement: ['chg_voyages', 'chg_journees', 'gares_attributions', 'portes_attributions'],
+    chargement: ['chg_voyages', 'chg_journees', 'gares_attributions', 'portes_attributions', 'exp_lignes'],
     exports: ['exp_voyages', 'exp_lignes', 'gares_attributions'],
     indicateurs: ['indicateurs']
   };
@@ -3930,7 +3930,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.8.0</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.8.1</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -16055,12 +16055,23 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const dateFr = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
     const transp = v => { const t = String(v.plan.transporteur || ''); if (t.startsWith('STEF')) return 'STEF';
         return { MUT: 'MUTUAL', BES: 'BESNIER', SOF: 'SOFRILOG', PER: 'PERRENOT', FIR: 'FIRST', BER: 'BERTO' }[t.slice(0, 3)] || 'CARREFOUR'; };
-    const nomT = v => v.tournee || '?';
+    // [EXPORTS] un voyage export peut avoir plusieurs tournées (v.tournees, tournée du client chargé en premier d'abord)
+    const toutesT = v => (Array.isArray(v.tournees) && v.tournees.length ? v.tournees : [v.tournee]).filter(Boolean);
+    const nomT = v => toutesT(v).join(' / ') || '?';
+    // Tournée d'un magasin quand le voyage en a plusieurs (code client de l'export ; le plan ajoute parfois un chiffre devant)
+    const tMagTxt = (v, l) => {
+        if (toutesT(v).length < 2 || !v.tourneesMag) return '';
+        const c = String(l.code || ''), m = v.tourneesMag;
+        if (m[c]) return m[c];
+        const k = Object.keys(m).find(x => x.length >= 4 && c.length >= 4 && (c.endsWith(x) || x.endsWith(c)));
+        return k ? m[k] : '';
+    };
+    const tMag = (v, l) => { const t = tMagTxt(v, l); return t ? ' <span class="lab lab-d">T ' + esc(t) + '</span>' : ''; };
     // [HORS PLAN] synthèse créée depuis le plan des gares : clé provisoire HP… tant que le vrai n° de voyage n'est pas saisi
     const voyProv = v => /^HP/.test(v.voyage);
     const numV = v => voyProv(v) ? '' : v.voyage;
-    const garesDe = v => (v.fige && v.fige.gares) || S.gares[v.tournee] || [];
-    const portesDe = v => S.portes[v.tournee] || [];
+    const garesDe = v => (v.fige && v.fige.gares) || toutesT(v).reduce((a, t) => a.concat(S.gares[t] || []), []);
+    const portesDe = v => toutesT(v).reduce((a, t) => a.concat(S.portes[t] || []), []);
     const garesTxt = v => garesDe(v).map(x => x.g).concat(portesDe(v).map(x => 'P' + x.p)).join(' · ');
     const garesChips = v => garesDe(v).map(x => '<span class="gare-chip">' + x.g + '</span>').join('') + portesDe(v).map(x => '<span class="gare-chip porte">P' + x.p + '</span>').join('');
     const supGares = v => garesDe(v).reduce((s, x) => s + (+x.s || 0), 0) + portesDe(v).reduce((s, x) => s + (+x.s || 0), 0);
@@ -16125,7 +16136,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const a = avant[v.voyage], sv = v.saisie || {};
             if (sv.borne === 'oui' && sv.arrivee && a && !(a.saisie || {}).arrivee) {
                 const frcKo = frcExpire(sv.frc);
-                showToast((frcKo ? '⛔ ' : '🚚 ') + 'Chauffeur arrivé : tournée ' + esc(v.tournee || '?') + ' · ' + esc(sv.arrivee) + ' · T° ' + esc(sv.tArrivee || '?') + ' °C' + (frcKo ? ' · FRC expiré' : '') + ' · quai à attribuer', frcKo ? 'error' : 'success', 8000);
+                showToast((frcKo ? '⛔ ' : '🚚 ') + 'Chauffeur arrivé : tournée ' + esc(nomT(v)) + ' · ' + esc(sv.arrivee) + ' · T° ' + esc(sv.tArrivee || '?') + ' °C' + (frcKo ? ' · FRC expiré' : '') + ' · quai à attribuer', frcKo ? 'error' : 'success', 8000);
             }
         });
         const vs = {};
@@ -16207,7 +16218,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="legende">' + legende(v) + '<span class="note">Gares à noter par magasin (vide par défaut). En grisé : gares de la tournée au plan des gares, à titre indicatif.</span></div>'
             + '<div class="tab" style="max-height:320px"><table class="mini"><tr><th>#</th><th></th><th>Code</th><th>Magasin</th><th>Livraison</th><th>EUT</th><th>Gares</th><th>Sup/tournée</th><th>À charger</th></tr>'
             + v.plan.lignes.map((l, i) => { const m = v.mag[i] || {};
-                return '<tr' + sepGrp(L, i) + '><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td>' + l.eut + '</td>'
+                return '<tr' + sepGrp(L, i) + '><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + tMag(v, l) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td>' + l.eut + '</td>'
                     + '<td><input data-m="' + i + '" data-mk="gares" value="' + esc(m.gares || '') + '" placeholder="' + esc(garesTxt(v)) + '" style="width:86px"></td><td><input data-m="' + i + '" data-mk="supT" inputmode="numeric" value="' + esc(m.supT || '') + '"></td><td><input data-m="' + i + '" data-mk="charger" inputmode="numeric" value="' + esc(m.charger || '') + '"></td></tr>'; }).join('')
             + '</table></div>'
             + '<h2 style="margin-top:14px">Restes déclarés (RAL / RAQ)</h2>' + listeRestesHtml(v, true)
@@ -16359,7 +16370,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const s = v.saisie, a = agentData(v), c = calc(v), L = labels(v);
         const rows = v.plan.lignes.map((l, i) => { const m = v.mag[i] || {}, am = (a.mag || {})[i] || {};
             const rs = restesMag(v, l.code), q = rs.filter(r => r.type === 'RAQ').length, nL = rs.length - q;
-            return '<tr' + sepGrp(L, i) + '><td>' + esc(L[i]) + '</td><td>' + esc(l.code) + '</td><td colspan="3">' + esc(l.nom) + '</td><td>' + val(am.gares || m.gares || '') + '</td><td>' + val(m.supT) + '</td><td>' + val(m.charger) + '</td><td>'
+            return '<tr' + sepGrp(L, i) + '><td>' + esc(L[i]) + '</td><td>' + esc(l.code) + '</td><td colspan="3">' + esc(l.nom) + (tMagTxt(v, l) ? ' (T ' + esc(tMagTxt(v, l)) + ')' : '') + '</td><td>' + val(am.gares || m.gares || '') + '</td><td>' + val(m.supT) + '</td><td>' + val(m.charger) + '</td><td>'
                 + val([q ? q : '', nL ? nL + ' RAL' : ''].filter(Boolean).join(' + ')) + '</td><td>' + val(am.chep) + '</td><td>' + val(am.demi) + '</td><td>' + val(am.autres) + '</td></tr>'; });
         while (rows.length < 28) rows.push('<tr><td></td><td></td><td colspan="3"></td>' + '<td></td>'.repeat(7) + '</tr>');
         const emb = EMB.map(e => '<tr><td colspan="2">' + e[0] + ' - ' + e[1] + '</td><td style="width:40px">' + val((a.emb || {})[e[0]]) + '</td></tr>').join('');
@@ -16368,7 +16379,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<table><tr><td style="width:22%;border-right:0"></td><td class="titre" style="border-left:0;border-right:0">Synthèse chargement</td><td style="width:26%;font-size:9px">VERSION 19<br>OMP.003.D03</td></tr></table>'
             + '<table style="margin-top:4px"><colgroup><col style="width:14%"><col style="width:14%"><col style="width:15%"><col style="width:11%"><col style="width:20%"><col style="width:26%"></colgroup><tr><th colspan="6" style="text-align:left">Informations chargement</th></tr>'
             + '<tr><td>Date de chargement</td><td>' + val(dateFr(v.prevue)) + '</td><td>Heure prévue</td><td>' + val(heure(v)) + '</td><td>Transporteur donneur d\'ordre</td><td>' + val(v.plan.transporteur) + '</td></tr>'
-            + '<tr><td>Numéro voyage</td><td>' + val(numV(v)) + '</td><td>N° de tournée</td><td>' + val(v.tournee) + '</td><td>Transporteur affrété</td><td>' + val(s.affrete) + '</td></tr>'
+            + '<tr><td>Numéro voyage</td><td>' + val(numV(v)) + '</td><td>N° de tournée</td><td>' + val(toutesT(v).join(' / ')) + '</td><td>Transporteur affrété</td><td>' + val(s.affrete) + '</td></tr>'
             + '<tr><td>Contrôle 10 %</td><td>' + box(v.controle10) + ' oui ' + box(!v.controle10) + ' non</td><td>T°c d\'arrivée</td><td>' + val(s.tArrivee) + '</td><td>FRC (MM/AA)</td><td>' + val(s.frc) + '</td></tr>'
             + '<tr><td>N° quai</td><td>' + val(s.quai) + '</td><td>Nbr total de supports</td><td>' + val(nbSup(v)) + '</td><td>Plomb</td><td>' + val(s.plomb) + '</td></tr>'
             + '<tr><td>Gares de la tournée</td><td colspan="5">' + val(garesTxt(v)) + ' <i style="font-size:9px">(plan des gares, à titre indicatif)</i></td></tr></table>'
@@ -16510,7 +16521,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="legende">' + legende(v) + '<span class="note">Trié par heure de livraison client (1re en haut). Gares : notez celles du magasin ; en grisé, gares de la tournée à titre indicatif.</span></div>'
             + '<div class="tab" style="max-height:420px"><table class="mag"><tr><th>#</th><th></th><th>Code</th><th>Magasin</th><th>Livr.</th><th>Gares</th><th>Sup/tournée</th><th>À charger</th><th>Reste (RAL/RAQ)</th><th>CHEP</th><th>½ CHEP</th><th>Autres</th></tr>'
             + v.plan.lignes.map((l, i) => { const m = a.mag[i] || {}, mb = v.mag[i] || {}, rs = restesMag(v, l.code), q = rs.filter(r => r.type === 'RAQ').length, nL = rs.length - q;
-                return '<tr' + sepGrp(L, i) + '><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td><input class="mono" data-mg="' + i + '" data-mgk="gares" value="' + esc(m.gares || mb.gares || '') + '" placeholder="' + esc(garesTxt(v)) + '" style="width:86px"></td><td>' + esc(mb.supT || '') + '</td><td><b>' + esc(mb.charger || '') + '</b></td>'
+                return '<tr' + sepGrp(L, i) + '><td class="ordre">' + (i + 1) + '</td><td>' + labHtml(L[i]) + '</td><td class="mono">' + esc(l.code) + '</td><td>' + esc(l.nom) + tMag(v, l) + '</td><td>' + esc(l.liv.slice(11)) + '</td><td><input class="mono" data-mg="' + i + '" data-mgk="gares" value="' + esc(m.gares || mb.gares || '') + '" placeholder="' + esc(garesTxt(v)) + '" style="width:86px"></td><td>' + esc(mb.supT || '') + '</td><td><b>' + esc(mb.charger || '') + '</b></td>'
                     + '<td><button type="button" class="btn ' + (rs.length ? 'd' : 's') + '" data-reste="' + esc(l.code) + '" style="min-height:44px;padding:0 10px;font-size:14px">' + (rs.length ? [q ? q + ' RAQ' : '', nL ? nL + ' RAL' : ''].filter(Boolean).join(' · ') + ' ✎' : '＋') + '</button></td>'
                     + ['chep', 'demi', 'autres'].map(k => '<td><input data-mg="' + i + '" data-mgk="' + k + '" type="number" min="0" inputmode="numeric" value="' + esc(m[k] ?? '') + '"></td>').join('') + '</tr>'; }).join('')
             + '</table></div><div style="margin-top:10px">' + ((v.restes || []).length ? listeRestesHtml(v, false) : '') + '</div></div>'
@@ -16577,10 +16588,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     // Départ validé : impression de l'exemplaire chauffeur, tournée « partie » au plan des gares, libération proposée
     function apresDepart(v) {
         imprimer(v);
-        const t = v.tournee, gs = garesDe(v);
+        const ts = toutesT(v), gs = garesDe(v); // [EXPORTS] toutes les tournées du voyage
         const jour = gaDateIso(new Date());
-        const marquerPartie = () => { if (t) google.script.run.withFailureHandler(() => {}).marquerTourneesParties(jour, [t], true); };
-        if (!t || !(gs.length || portesDe(v).length)) { marquerPartie(); return; }
+        const marquerPartie = () => { if (ts.length) google.script.run.withFailureHandler(() => {}).marquerTourneesParties(jour, ts, true); };
+        if (!ts.length || !(gs.length || portesDe(v).length)) { marquerPartie(); return; }
         $('#chgModalC').innerHTML = '<h2>Tournée expédiée : ' + esc(nomT(v)) + '</h2>'
             + '<p>La synthèse est envoyée à l\'imprimante (exemplaire chauffeur) et reste consultable dans « Mes voyages validés ».</p>'
             + '<div class="lien-gares">Plan des gares : tournée notée <b>🚚 Partie</b>. Emplacements occupés : ' + garesChips(v) + '</div>'
@@ -16588,8 +16599,11 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         modal(true);
         $('#chgAdLib').onclick = () => {
             modal(false);
-            google.script.run.withSuccessHandler(r => { if (r && r.success) ok('Gares libérées'); else err((r && r.error) || 'Libération impossible.'); chgCharger(true); })
-                .withFailureHandler(e => err('Libération impossible : ' + e.message)).libererTournee(jour, t);
+            const liberer = i => google.script.run
+                .withSuccessHandler(r => { if (!r || !r.success) { err((r && r.error) || 'Libération impossible.'); chgCharger(true); return; }
+                    if (i + 1 < ts.length) liberer(i + 1); else { ok('Gares libérées'); chgCharger(true); } })
+                .withFailureHandler(e => err('Libération impossible : ' + e.message)).libererTournee(jour, ts[i]);
+            liberer(0);
         };
         $('#chgAdGarde').onclick = () => { modal(false); marquerPartie(); };
     }
@@ -16663,7 +16677,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const COLS = [['B', 'Transporteur'], ['C', 'N° Tournée'], ['D', 'N° voyage'], ['E', 'Mise à quai prévue'], ['F', 'Nb sup prévu'], ['G', 'Reste à charger'], ['H', 'H. arrivée'], ['J', 'Retard'], ['K', 'H. mise à quai'], ['L', 'H. fin chgt'], ['M', 'H. départ'], ['N', 'T° arrivée'], ['O', 'T° chgt'], ['Q', 'Chgt à l\'heure'], ['R', 'N° FRC'], ['S', 'PAL SNCF'], ['T', 'PAL CHEP'], ['U', 'PAL LPR'], ['V', 'PAL PERDUE'], ['W', '½ CHEP'], ['X', 'PAL ISO'], ['Y', 'ROLL'], ['Z', 'PAL CASSÉE'], ['AA', 'TOTAL SUP'], ['AB', 'PAL MQ'], ['AC', 'Caisse à quai'], ['AD', 'Présence chauffeur'], ['AE', 'Commentaires'], ['AF', 'Agent'], ['AG', 'Nuisible'], ['AH', 'Propreté'], ['AI', 'Double T°']];
     function ligneExcel(v) {
         const s = v.saisie, a = v.agentData || {}, c = calc(v), e = a.emb || {}, tr = transp(v);
-        return { B: tr, C: v.tournee, D: v.voyage, E: heure(v), F: nbSup(v), G: c.reste ?? '', H: s.arrivee || '', J: c.retardCamion === null ? '' : (c.retardCamion ? tr : 'OK'), K: a.quai || '', L: a.fin || '', M: a.depart || '',
+        return { B: tr, C: toutesT(v).join(' / '), D: v.voyage, E: heure(v), F: nbSup(v), G: c.reste ?? '', H: s.arrivee || '', J: c.retardCamion === null ? '' : (c.retardCamion ? tr : 'OK'), K: a.quai || '', L: a.fin || '', M: a.depart || '',
             N: s.tArrivee ?? '', O: a.tGroupe ?? '', Q: c.retardChgt === null ? '' : (c.retardChgt ? tr : 'OK'), R: s.frc || '', S: e['055'] || '', T: e['052'] || '', U: e['243'] || '', V: e['058'] || '', W: e['026'] || '', X: e['1450'] || '', Y: e['340'] || '', Z: e['888'] || '',
             AA: c.totSup || '', AB: a.palmq || '', AC: a.chauffeur === 'CAISSE' ? 1 : '', AD: a.chauffeur ? (a.chauffeur === 'OUI' ? 'oui' : 'non') : '', AE: a.comment || '', AF: v.agent || '', AG: a.nuisibles || '', AH: a.proprete || '', AI: v.controle10 ? 'OUI' : 'NON' };
     }
