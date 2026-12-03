@@ -3926,7 +3926,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.7.6</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.7.7</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -7971,7 +7971,7 @@ async function getAllIssues() {
     const results = await Promise.all(FORM_NUMBERS.map(i => getCachedRecords(i)));
     let all = [];
     results.forEach(r => { all = all.concat(r); });
-    all.sort((a, b) => (b.sortTs || b.id || 0) - (a.sortTs || a.id || 0));
+    all.sort((a, b) => (b.remonteTs || b.sortTs || b.id || 0) - (a.remonteTs || a.sortTs || a.id || 0)); // remonteTs : remontée relancée, remise en haut
     return all;
 }
 
@@ -8445,7 +8445,7 @@ function confirmTechTreated() {
 // mais tout le monde voit qu'elle est prise en charge et pourquoi elle traîne.
 const CHAMPS_ATTENTE = ['enAttente', 'commentaireAttente', 'dateAttente'];
 // [VIDAGE] Gravité (équipements abîmés) et demande de vidage des emplacements : affichées à part sur la carte
-const CHAMPS_VIDAGE = ['Gravité', 'Vidage demandé le', 'Vidage demandé par', 'Vidage fait le', 'Vidage fait par', 'vidageTs'];
+const CHAMPS_VIDAGE = ['Gravité', 'Vidage demandé le', 'Vidage demandé par', 'Vidage fait le', 'Vidage fait par', 'vidageTs', 'remonteTs'];
 const GRAVITES = { Faible: '🟢', Moyen: '🟠', Urgent: '🔴' };
 function estEnAttente(i) { return String(i.enAttente) === 'true' && String(i.treated) !== 'true'; }
 
