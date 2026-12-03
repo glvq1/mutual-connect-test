@@ -3620,6 +3620,8 @@ html.mc-sombre .sc .lien-gares{background:#2b1840;color:#d6c4f2}
 .sc .champ input:disabled{opacity:.75;background:var(--soft)}
 
 .sc .champs.c4{grid-template-columns:repeat(4,1fr)}
+.sc .champ.large{grid-column:span 2}
+.sc .champ.large input{font-size:17px;letter-spacing:.5px}
 @media(max-width:900px){.sc .champs.c4{grid-template-columns:repeat(2,1fr)}}
 .sc .gare-chip.porte{border-color:#c0392b;color:#c0392b}
 .sc .chg-jour{min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 12px;font-weight:800;font-size:15px}
@@ -3924,7 +3926,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.7.3</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.7.4</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -16125,7 +16127,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="champ"><label>Nb total de supports ' + (gs && !manuel ? '<span class="src g">plan des gares</span>' : '') + (manuel ? '<span class="src">corrigé</span>' : '') + '</label><input data-k="nbSup" type="number" inputmode="numeric" value="' + esc(nbSup(v)) + '"></div>'
             + champ('quai', 'N° quai', s.quai) + champ('tArrivee', 'T° d\'arrivée (°C)', s.tArrivee, 'text')
             + '<div class="champ"><label>FRC (MM/AA)</label><input data-k="frc" class="frc" inputmode="numeric" placeholder="12/26" value="' + esc(s.frc || '') + '"></div>'
-            + champ('plomb', 'Plomb', s.plomb) + champ('affrete', 'Transporteur affrété', s.affrete)
+            + champ('plomb', 'Plomb', s.plomb).replace('class="champ"', 'class="champ large"') + champ('affrete', 'Transporteur affrété', s.affrete)
             + '</div>'
             + (frcExpire(s.frc) ? '<div class="alerte r">⛔ FRC expiré (' + esc(s.frc) + ') : camion non conforme.</div>' : '')
             + '<p class="note">Contrôle 10 % : <b>' + (v.controle10 ? 'OUI (tiré au sort)' : 'non') + '</b>. Le voyage devient <b>Disponible</b> pour les agents dès que l\'heure d\'arrivée et le quai sont saisis et que le nb de supports est connu (plan des gares ou saisie).</p>'
@@ -16410,7 +16412,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="champ"><label>Arrivée chauffeur</label><input disabled value="' + esc(s.arrivee || '') + (c.retardCamion ? ' (retard)' : '') + '"></div>'
             + '<div class="champ"><label>Gares <span class="src g">plan des gares, indicatif</span></label><input disabled value="' + esc(garesTxt(v) || '—') + '"></div>'
             + [['quai', 'N° quai'], ['tArrivee', 'T° arrivée (°C)'], ['plomb', 'Plomb'], ['nbSup', 'Nb supports prévu'], ['affrete', 'Transporteur affrété']]
-                .map(([k, l]) => '<div class="champ"><label>' + l + '</label><input data-sk="' + k + '" value="' + esc(k === 'nbSup' ? nbSup(v) : (s[k] || '')) + '"' + (k === 'nbSup' || k === 'tArrivee' ? ' inputmode="decimal"' : '') + '></div>').join('')
+                .map(([k, l]) => '<div class="champ' + (k === 'plomb' ? ' large' : '') + '"><label>' + l + '</label><input data-sk="' + k + '" value="' + esc(k === 'nbSup' ? nbSup(v) : (s[k] || '')) + '"' + (k === 'nbSup' || k === 'tArrivee' ? ' inputmode="decimal"' : '') + '></div>').join('')
             + '<div class="champ"><label>FRC (MM/AA)</label><input data-sk="frc" class="frc" inputmode="numeric" placeholder="12/26" value="' + esc(s.frc || '') + '"></div>'
             + '<div class="champ"><label>Contrôle 10 %</label><input disabled value="' + (v.controle10 ? 'OUI, double contrôle T° requis' : 'non') + '"></div>'
             + '</div>' + (frcExpire(s.frc) ? '<div class="alerte r">⛔ FRC expiré (' + esc(s.frc) + ') : prévenir le chef d\'équipe avant de charger.</div>' : '') + '</div>'
