@@ -14,7 +14,7 @@
 <script>
 window.MC_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxbm1vLfINpV-_amVyCflk6pdR5A7LhXDJjoWTR2U13H6ywkLq718pEZ7n_N31EZWRp/exec';
 // Modules passés sur Supabase (les autres restent sur Apps Script). Clé publique : lecture et fonctions contrôlées seulement.
-window.MC_SUPABASE = {"url": "https://qrxdmibqzycumbzdxgyd.supabase.co", "cle": "sb_publishable_VFoLXNLumDvr6U3UF-DqRQ_Ww5EAlnj", "site": "allonnes", "modules": {"gares": true, "remontees": true, "stockage": true, "colis": true, "entretien": true, "chargement": true, "indicateurs": true}};
+window.MC_SUPABASE = {"url": "https://qrxdmibqzycumbzdxgyd.supabase.co", "cle": "sb_publishable_VFoLXNLumDvr6U3UF-DqRQ_Ww5EAlnj", "site": "allonnes", "modules": {"gares": true, "remontees": true, "stockage": true, "colis": true, "entretien": true, "chargement": true, "indicateurs": true, "exports": true}};
 // Messages de l'appli envoyés avant que la coquille soit prête (traités au démarrage de la coquille)
 window.mcsFile = [];
 addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.push(e); });
@@ -53,6 +53,8 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     entretien: { entTableau: 'ent_tableau', entSuivi: 'ent_suivi', entDebuter: 'ent_debuter', entTerminer: 'ent_terminer', entAnnuler: 'ent_annuler', entNonFait: 'ent_non_fait', entIdentifier: 'ent_identifier' },
     // [CHARGEMENT] synthèses de chargement : lecture / écriture directes (import, bilan mail et trame suivi : Apps Script)
     chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares', chgHorsPlan: 'chg_hors_plan' },
+    // [EXPORTS] lecture directe ; import, saisie et tournées : Apps Script (mot de passe Transport, mail + notification)
+    exports: { expLire: 'exp_lire', expHistorique: 'exp_historique' },
     // [INDICATEURS] chiffres des briefs lus dans les fichiers Excel par le navigateur du poste
     indicateurs: { indLire: 'ind_lire', indEnregistrer: 'ind_enregistrer', indEnregistrerLot: 'ind_enregistrer_lot' }
   };
@@ -158,6 +160,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     colis: ['stockage'],
     entretien: ['entretien_executions', 'remontees'],
     chargement: ['chg_voyages', 'chg_journees', 'gares_attributions', 'portes_attributions'],
+    exports: ['exp_voyages', 'exp_lignes', 'gares_attributions'],
     indicateurs: ['indicateurs']
   };
   // Modules de synchro de l'appli touchés par un changement (payload Supabase)
@@ -184,9 +187,10 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
       return (f === undefined || Number(f) === 11) ? ['entretien'] : [];
     },
     chargement: function () { return ['chargement']; },
+    exports: function () { return ['exports']; },
     indicateurs: function () { return ['indicateurs']; }
   };
-  var SYNCHROS = { gares: ['gares'], remontees: [], stockage: ['tournees', 'anomalie', 'nettoyage', 'pointages'], colis: ['colis'], entretien: ['entretien'], chargement: ['chargement'], indicateurs: ['indicateurs'] };
+  var SYNCHROS = { gares: ['gares'], remontees: [], stockage: ['tournees', 'anomalie', 'nettoyage', 'pointages'], colis: ['colis'], entretien: ['entretien'], chargement: ['chargement'], exports: ['exports'], indicateurs: ['indicateurs'] };
   // Action directe : remontées → relecture immédiate (sinon toutes les 15 s)
   var ACTIONS = {
     remontees: function () { if (typeof window.rafraichirRemontees === 'function') { try { window.rafraichirRemontees(); } catch (e) {} } }
@@ -3926,7 +3930,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.7.9</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.8.0</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -4597,6 +4601,13 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                         <div class="menu-card-description">Plan du jour, arrivées, préremplissage, bilan RAL / RAQ</div>
                     </div>
                 </div>
+                <div class="menu-card" onclick="showForm('formExports')">
+                    <div class="menu-card-icon">🌍</div>
+                    <div class="menu-card-text">
+                        <div class="menu-card-title">Exports</div>
+                        <div class="menu-card-description">Voyages Le Havre et Rungis du transport, tournées à saisir</div>
+                    </div>
+                </div>
                 <div class="menu-card" onclick="showForm('formChgSemaine')">
                     <div class="menu-card-icon">📊</div>
                     <div class="menu-card-text">
@@ -4719,6 +4730,57 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                 <label for="indNom" style="font-weight:700">Votre nom (affiché avec la mise à jour)</label>
                 <input type="text" id="indNom" maxlength="60" autocomplete="name" style="display:block;width:100%;max-width:340px;margin-top:6px;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px">
             </div>
+        </div>
+
+        <!-- ===== [EXPORTS] EXPORTS LE HAVRE + RUNGIS ===== -->
+        <div id="formExports" class="form-section sc">
+            <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
+            <div class="form-header"><div class="form-icon">🌍</div><div class="form-title">Exports</div></div>
+            <div class="info-box">
+                <div class="info-box-title">ℹ️ Information</div>
+                <div class="info-box-text">Le transport importe son fichier Excel complet, puis complète et valide chaque voyage : l'exploitation reçoit un mail et une notification. Le pilotage saisit les n° de tournée, qui remontent dans les synthèses de chargement.</div>
+            </div>
+            <div class="sc-onglets" id="expOnglets"><button type="button" data-p="voy" aria-pressed="true">🚚 Voyages</button><button type="button" data-p="imp" aria-pressed="false">🔒 Importer l'Excel</button><button type="button" data-p="hist" aria-pressed="false">📊 Historique</button></div>
+            <div class="sc-pane on" id="expP-voy">
+                <div class="barre">
+                    <button type="button" class="btn s" id="expPrec" aria-label="Jour précédent">◀</button>
+                    <input type="date" id="expJour" class="chg-jour" style="min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 10px">
+                    <button type="button" class="btn s" id="expSuiv" aria-label="Jour suivant">▶</button>
+                    <span id="expResume" class="note"></span>
+                    <span style="flex:1"></span>
+                    <button type="button" class="btn s" id="expNouveau">🔒 ＋ Voyage à la main</button>
+                </div>
+                <div id="expAVenir" class="barre"></div>
+                <div id="expListe"></div>
+            </div>
+            <div class="sc-pane" id="expP-imp">
+                <div class="carte" id="expVerrou">
+                    <h2>Accès transport</h2>
+                    <p class="note">Mot de passe « Transport » pour importer le fichier et compléter ou modifier les voyages.</p>
+                    <div class="barre" style="margin:0"><input type="password" id="expMdp" autocomplete="off" placeholder="Mot de passe Transport" style="min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 12px;flex:1;max-width:320px"><button type="button" class="btn p" id="expDeverrouiller">Déverrouiller</button></div>
+                </div>
+                <div id="expImport" hidden>
+                    <div class="carte">
+                        <h2>Fichier EXPORT LE HAVRE + RUNGIS</h2>
+                        <p class="note">Déposez le fichier complet de l'année : l'appli ne garde que les nouveautés et vous montre ce qui change avant d'enregistrer.</p>
+                        <label class="btn p">📂 Choisir le fichier Excel<input type="file" id="expFichier" accept=".xls,.xlsx,.xlsm"></label>
+                    </div>
+                    <div id="expRapport"></div>
+                </div>
+            </div>
+            <div class="sc-pane" id="expP-hist">
+                <div class="carte">
+                    <h2>Export Excel</h2>
+                    <div class="barre" style="margin:0">
+                        <label class="note">Du <input type="date" id="expDu" style="min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 10px"></label>
+                        <label class="note">au <input type="date" id="expAu" style="min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 10px"></label>
+                        <button type="button" class="btn p" id="expExporter">📥 Export Excel</button>
+                    </div>
+                    <p class="note" style="margin-top:10px">Format du fichier du transport, avec en plus semi, tracteur, heure de départ, ordre de chargement et tournée.</p>
+                </div>
+            </div>
+            <datalist id="expListeTransitaires"></datalist>
+            <datalist id="expListeTractions"></datalist>
         </div>
 
         <!-- ===== [CHARGEMENT] MES CHARGEMENTS : TABLEAU DE LA SEMAINE ===== -->
@@ -9488,6 +9550,7 @@ const FORM_TO_BLOC = {
     form8: 'menuTechnique', form9: 'menuTechnique', formMateriel: 'menuTechnique', // [MATÉRIEL]
     formRollsIso: 'menuExpedition', formRollsIsoHisto: 'menuExpedition', formBonEmballage: 'menuExpedition', formBonsHisto: 'menuExpedition',
     formChgBureau: 'menuExpedition', formChgAgent: 'menuExpedition', formChgSemaine: 'menuExpedition', // [CHARGEMENT]
+    formExports: 'menuExpedition', // [EXPORTS]
     formBorneChauffeur: 'menuExpedition', // [BORNE CHAUFFEUR]
     formIndicateurs: 'menuExploit', // [INDICATEURS]
     formPause: 'menuLocaux', formChambre: 'menuLocaux', formToilettes: 'menuLocaux', formVestiaire: 'menuLocaux', formDivers: 'menuLocaux',
@@ -9568,6 +9631,7 @@ function showForm(formId) {
     if (formId === 'formChgBureau') chgOuvrirBureau(); // [CHARGEMENT]
     if (formId === 'formChgAgent') chgOuvrirAgent();
     if (formId === 'formChgSemaine') chgOuvrirSemaine();
+    if (formId === 'formExports') expOuvrir(); // [EXPORTS]
     if (formId === 'formBorneChauffeur') bcOuvrir(); // [BORNE CHAUFFEUR]
     if (formId === 'formIndicateurs') indOuvrir(); // [INDICATEURS]
     if (formId === 'formGares') gaOuvrirEcran();
@@ -13088,6 +13152,7 @@ const MC_ICONE_ECRAN = {
     form2: 'warn', form6: 'print', form4: 'film', formEngins: 'engin', form8: 'porte', form9: 'crayon', formMateriel: 'pc',
     formRollsIso: 'neige', formRollsIsoHisto: 'agenda', formBonEmballage: 'bon', formBonsHisto: 'liste',
     formChgBureau: 'synthese', formChgAgent: 'tablette', formChgSemaine: 'chart', // [CHARGEMENT]
+    formExports: 'expe', // [EXPORTS]
     formIndicateurs: 'chart', // [INDICATEURS]
     formRemontees: 'chart', formDemande: 'idee',
     menuLocaux: 'locaux', formPause: 'tasse', formChambre: 'neige', formToilettes: 'wc', formVestiaire: 'cadenas', formDivers: 'crayon',
@@ -13454,7 +13519,9 @@ const NOTIF_BLOCS = [
       evenements: ['entretien'] },
     // [CHAUFFEUR] arrivées annoncées à la borne chauffeur (Chargement.gs → notifierChauffeur_)
     { id: 'chauffeurs', titre: 'Arrivées chauffeurs', detail: 'Chauffeur arrivé à la borne : tournée, T° du camion, FRC expiré',
-      evenements: ['chauffeurs'] }
+      evenements: ['chauffeurs'] },
+    { id: 'exports', titre: 'Exports', detail: 'Voyage export validé ou modifié par le transport, tournée saisie par le pilotage',
+      evenements: ['exports'] } // [EXPORTS]
 ];
 
 (function construireNotifBlocs() {
@@ -13484,7 +13551,8 @@ function prefsPushSaisies() {
         traitee: suivi,
         vetements: suivi,
         entretien: blocs.some(b => b.id === 'entretien'), // [ENTRETIEN]
-        chauffeurs: blocs.some(b => b.id === 'chauffeurs') // [CHAUFFEUR]
+        chauffeurs: blocs.some(b => b.id === 'chauffeurs'), // [CHAUFFEUR]
+        exports: blocs.some(b => b.id === 'exports') // [EXPORTS]
     };
 }
 
@@ -13543,7 +13611,7 @@ function fermerNotifs() { document.getElementById('notifModal').classList.remove
 
 function validerNotifs() {
     const prefs = prefsPushSaisies();
-    const aucune = !prefs.toutes && !prefs.modules.length && !prefs.traitee && !prefs.vetements && !prefs.entretien && !prefs.chauffeurs;
+    const aucune = !prefs.toutes && !prefs.modules.length && !prefs.traitee && !prefs.vetements && !prefs.entretien && !prefs.chauffeurs && !prefs.exports;
     if (pushEtatCourant && pushEtatCourant.etat === 'granted' && pushToken) { enregistrerPrefsPush(); return; }
     if (aucune) { fermerNotifs(); return; }
     pushAttenteActivation = true;
@@ -13664,6 +13732,7 @@ const SY_ECRANS = {
     formChgBureau:     { modules: ['chargement'], relire: () => chgRelire(), occupe: () => chgOccupe() }, // [CHARGEMENT]
     formChgAgent:      { modules: ['chargement'], relire: () => chgRelire(), occupe: () => chgOccupe() },
     formChgSemaine:    { modules: ['chargement'], relire: () => chgRelireSemaine() },
+    formExports:       { modules: ['exports'], relire: () => expRelire(), occupe: () => expOccupe() }, // [EXPORTS]
     formIndicateurs:   { modules: ['indicateurs'], relire: () => indRelire() } // [INDICATEURS]
 };
 let syVu = null;              // dernières heures de modification connues { module: version }
@@ -16716,6 +16785,438 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     window.chgOrdresLignes = ordresLignes; // [ORDRE]
     window.chgOccupe = () => envois > 0 || chargement || !$('#chgModal').hidden || minuteurBrouillon !== null;
     window.chgQuitter = () => enregistrerBrouillon();
+})();
+
+// [EXPORTS] Lecture du fichier EXPORT LE HAVRE + RUNGIS (fichier annuel complet du transport)
+// rows = cellules du 1er onglet (SheetJS, header: 1, raw: true). auj = 'AAAA-MM-JJ'.
+// → { voyages: [{ voyage, date, heure, lignes: [...] }], alertes: [{ voyage, client, texte }], nbLignes }
+function expAnalyserFichier(rows, auj) {
+    const norm = v => String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const p2 = n => String(n).padStart(2, '0');
+    const iso = d => d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate());
+    const serial = n => iso(new Date(Math.round((n - 25569) * 86400000)));     // date Excel → AAAA-MM-JJ
+    const fr = j => j ? j.slice(8, 10) + '/' + j.slice(5, 7) + '/' + j.slice(0, 4) : '';
+    const ecart = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
+    const anneeAuj = Number(String(auj).slice(0, 4));
+    const txt = (v, n) => String(v == null ? '' : v).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n || 80);
+    const nombre = v => { const x = typeof v === 'number' ? v : Number(String(v == null ? '' : v).replace(',', '.').replace(/[^\d.]/g, '')); return isFinite(x) ? x : 0; };
+    const entier = v => typeof v === 'number' ? String(Math.round(v)) : txt(v, 60);
+    const codes = v => entier(v).replace(/\s*[-\/]\s*$/, '').replace(/\s*([-\/])\s*/g, ' - ').trim();
+    const transitaire = v => {
+        let t = txt(v, 60).toUpperCase().replace(/\s*\/\s*/g, '/').replace(/\s*-\s*/g, ' ').replace(/\s+/g, ' ').trim();
+        t = t.replace(/^CEVA[ \/]BOLLORE/, 'CEVA/BOLLORE');
+        return t;
+    };
+    // « 02/01/2026 à 05h30 », « 2/1/26 A 7H », « 02/01/2026 05h30 »… → { j: AAAA-MM-JJ | '', h: HH:MM | '' }
+    const dateHeure = (v, anneeRef) => {
+        if (typeof v === 'number') return { j: serial(v), h: (v % 1) ? p2(Math.floor((v % 1) * 24 + 1e-6)) + ':' + p2(Math.round(((v % 1) * 1440) % 60)) : '' };
+        const s = String(v == null ? '' : v);
+        let j = '', h = '';
+        const md = s.match(/(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*(\d{2,4}))?/);
+        if (md) {
+            let a = md[3] ? Number(md[3]) : anneeRef;
+            if (a < 100) a += 2000;
+            const jj = Number(md[1]), mm = Number(md[2]);
+            if (jj >= 1 && jj <= 31 && mm >= 1 && mm <= 12) j = a + '-' + p2(mm) + '-' + p2(jj);
+        }
+        const mh = s.replace(md ? md[0] : '', ' ').match(/(\d{1,2})\s*[hH:]\s*(\d{2})?/);
+        if (mh && Number(mh[1]) < 24 && Number(mh[2] || 0) < 60) h = p2(mh[1]) + ':' + p2(mh[2] || 0);
+        return { j: j, h: h };
+    };
+    const texteDate = v => typeof v === 'number' ? fr(serial(v)) : txt(v, 40);
+
+    const voyages = {}, ordreV = [], alertes = [], vusCle = {};
+    let col = null, bloc = 0, nbLignes = 0, sansVoy = {};
+    for (let i = 0; i < Math.min(rows.length, 20000); i++) {
+        const r = rows[i] || [];
+        const c0 = norm(r[0]);
+        if (c0 === 'nom du client') {               // en-tête répété à chaque bloc (camion)
+            const ent = r.map(norm);
+            const k = (...noms) => { for (const n of noms) { const x = ent.findIndex(e => e === n || e.startsWith(n)); if (x >= 0) return x; } return -1; };
+            col = { client: 0, code: k('code client'), commande: k('n° de commande', 'n de commande', 'no de commande'),
+                    palettes: k('nbre de palettes', 'nbr de palettes', 'nombre de palettes'), livInit: k('date livraison initiale', 'date de livraison initiale'),
+                    dch: k('date de chargement'), plan: k('date de plan'), jourLiv: k('jour de livraison'),
+                    transitaire: k('transitaire'), traction: k('traction'), voyage: k('voyage') };
+            bloc++;
+            continue;
+        }
+        if (!col || !c0 || /total/.test(c0) || /total/.test(norm(r[2]))) continue;
+        const client = txt(r[col.client], 80);
+        if (!client) continue;
+        nbLignes++;
+        const vp = col.plan >= 0 ? dateHeure(r[col.plan], anneeAuj) : { j: '' };
+        const vc = col.dch >= 0 ? dateHeure(r[col.dch], vp.j ? Number(vp.j.slice(0, 4)) : anneeAuj) : { j: '', h: '' };
+        let jour = vp.j || vc.j;
+        if (vp.j && vc.j) {
+            let jc = vc.j;
+            if (Math.abs(ecart(jc, vp.j)) > 300) jc = vp.j.slice(0, 4) + jc.slice(4);  // année tapée de travers (2025 au lieu de 2026)
+            if (Math.abs(ecart(jc, vp.j)) <= 1) jour = jc;
+            else jour = vp.j;
+            if (jc !== vc.j || Math.abs(ecart(jc, vp.j)) > 1) {
+                if (jour >= auj) alertes.push({ voyage: '', client: client, texte: 'Date de chargement « ' + txt(r[col.dch], 40) + ' » lue ' + fr(jour) + ' (date de plan ' + fr(vp.j) + ')' });
+            }
+        }
+        if (!jour) { alertes.push({ voyage: '', client: client, texte: 'Ligne ignorée : aucune date de chargement ni de plan' }); continue; }
+        let voyage = col.voyage >= 0 ? entier(r[col.voyage]).replace(/\D/g, '') : '';
+        if (!/^\d{4,12}$/.test(voyage)) {
+            const k = jour + '|' + bloc;
+            if (!sansVoy[k]) sansVoy[k] = 'SV' + jour.replace(/-/g, '') + '-' + (Object.keys(sansVoy).filter(x => x.startsWith(jour)).length + 1);
+            voyage = sansVoy[k];
+            if (jour >= auj) alertes.push({ voyage: voyage, client: client, texte: 'Pas de n° de voyage dans le fichier : voyage provisoire ' + voyage });
+        }
+        if (!voyages[voyage]) { voyages[voyage] = { voyage: voyage, date: jour, heure: vc.h || '', lignes: [] }; ordreV.push(voyage); }
+        const v = voyages[voyage];
+        if (!v.heure && vc.h) v.heure = vc.h;
+        const code = codes(col.code >= 0 ? r[col.code] : '');
+        let cle = voyage + '|' + norm(code).replace(/[^a-z0-9]/g, '') + '|' + norm(client).replace(/[^a-z0-9]/g, '').slice(0, 40);
+        if (vusCle[cle]) { vusCle[cle]++; cle += '#' + vusCle[cle]; } else vusCle[cle] = 1;
+        v.lignes.push({ cle: cle, rang: i, client: client, code: code,
+            commande: codes(col.commande >= 0 ? r[col.commande] : ''),
+            palettes: Math.round(nombre(col.palettes >= 0 ? r[col.palettes] : 0) * 100) / 100,
+            livInit: col.livInit >= 0 ? texteDate(r[col.livInit]) : '',
+            jourLiv: col.jourLiv >= 0 ? texteDate(r[col.jourLiv]) : '',
+            transitaire: col.transitaire >= 0 ? transitaire(r[col.transitaire]) : '',
+            traction: col.traction >= 0 ? txt(r[col.traction], 60).toUpperCase() : '' });
+    }
+    alertes.forEach(a => { if (!a.voyage) a.voyage = ''; });
+    return { voyages: ordreV.map(k => voyages[k]), alertes: alertes, nbLignes: nbLignes };
+}
+
+// ===== [EXPORTS] Expédition › Exports Le Havre + Rungis =====
+// Voyages du fichier Excel du transport (import complet, seules les nouveautés sont gardées), complétés et validés
+// par le transport (mot de passe « Transport », revérifié à chaque envoi), tournées saisies par le pilotage.
+// Lecture : Supabase en direct (exp_lire) ; écritures : Apps Script (Exports.gs : mail + notification).
+(function () {
+    const $ = s => document.querySelector(s);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const p2 = n => String(n).padStart(2, '0');
+    const isoDe = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+    const isoPlus = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoDe(d); };
+    const fr = iso => iso ? String(iso).slice(8, 10) + '/' + String(iso).slice(5, 7) + '/' + String(iso).slice(0, 4) : '';
+    const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+    const jourFr = iso => JOURS[new Date(iso + 'T12:00:00').getDay()] + ' ' + fr(iso);
+    const heureFr = iso => { try { return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+    const ok = m => showToast(m, 'success', 3000);
+    const err = m => showError(m);
+    const LIB = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+
+    let D = null;           // réponse exp_lire
+    let jour = null;        // journée affichée
+    let mdp = '';           // mot de passe Transport de la session (revérifié par le serveur à chaque envoi)
+    let edition = null;     // { voyage | null (création) } : voyage ouvert en saisie
+    let envois = 0, chargement = false;
+    let analyse = null;     // fichier lu, en attente de validation
+
+    // ---------- onglets ----------
+    function onglet(id) {
+        document.querySelectorAll('#expOnglets button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === id)));
+        ['voy', 'imp', 'hist'].forEach(p => $('#expP-' + p).classList.toggle('on', p === id));
+        if (id === 'imp') majVerrou();
+    }
+    document.querySelectorAll('#expOnglets button').forEach(b => b.onclick = () => onglet(b.dataset.p));
+
+    // ---------- mot de passe Transport ----------
+    function majVerrou() { $('#expVerrou').hidden = !!mdp; $('#expImport').hidden = !mdp; }
+    function demanderMdp(suite) {
+        if (mdp) { suite(); return; }
+        onglet('imp');
+        $('#expMdp').focus();
+        apresMdp = suite;
+    }
+    let apresMdp = null;
+    function deverrouiller() {
+        const v = $('#expMdp').value;
+        if (!v) { err('Saisissez le mot de passe Transport.'); return; }
+        showLoading();
+        google.script.run
+            .withSuccessHandler(r => {
+                hideLoading();
+                if (!r || !r.success) { err((r && r.error) || 'Mot de passe incorrect'); return; }
+                mdp = v; $('#expMdp').value = '';
+                majVerrou();
+                const s = apresMdp; apresMdp = null;
+                if (s) { onglet('voy'); s(); }
+            })
+            .withFailureHandler(e => { hideLoading(); err('Vérification impossible : ' + e.message); })
+            .expVerifierMotDePasse(v);
+    }
+    $('#expDeverrouiller').onclick = deverrouiller;
+    $('#expMdp').onkeydown = e => { if (e.key === 'Enter') deverrouiller(); };
+    // Réponse serveur « mot de passe » refusée : on oublie celui de la session
+    const refusMdp = r => { if (r && /mot de passe|essais/i.test(r.error || '')) { mdp = ''; majVerrou(); } };
+
+    // ---------- lecture ----------
+    function charger(silencieux) {
+        if (chargement) return;
+        chargement = true;
+        if (!silencieux) showLoading();
+        google.script.run
+            .withSuccessHandler(r => {
+                chargement = false; if (!silencieux) hideLoading();
+                if (!r || !r.success) { if (!silencieux) err((r && r.error) || 'Lecture impossible.'); return; }
+                D = r; jour = String(r.date);
+                rendre();
+                syMemoriser('formExports');
+            })
+            .withFailureHandler(e => { chargement = false; if (!silencieux) { hideLoading(); err('Lecture impossible : ' + e.message); } })
+            .expLire(jour);
+    }
+
+    // ---------- rendu : voyages du jour ----------
+    const STATUTS = { a_completer: ['st-arr', 'À compléter par le transport'], valide: ['st-parti', 'Validé'], archive: ['st-plan', 'Archivé'] };
+    function garesTxt(t) { return t && D.gares && D.gares[t] ? D.gares[t].map(x => x.g).join(', ') : ''; }
+    function rendre() {
+        if (!D) return;
+        $('#expJour').value = jour;
+        const vs = D.voyages || [];
+        const pal = vs.reduce((s, v) => s + v.lignes.filter(l => !l.retiree).reduce((a, l) => a + Number(l.palettes || 0), 0), 0);
+        $('#expResume').textContent = jourFr(jour) + ' · ' + vs.length + ' voyage(s) · ' + pal + ' pal.'
+            + (D.dernierImport ? ' · dernier import le ' + fr(String(D.dernierImport).slice(0, 10)) + ' à ' + heureFr(D.dernierImport) : '');
+        $('#expAVenir').innerHTML = (D.aVenir || []).filter(a => a.aCompleter || a.sansTournee).map(a =>
+            '<button type="button" class="btn s" data-j="' + esc(a.date) + '" style="min-height:36px">' + esc(jourFr(String(a.date)))
+            + (a.aCompleter ? ' <span class="st st-arr">' + a.aCompleter + ' à compléter</span>' : '')
+            + (a.sansTournee ? ' <span class="st st-ret">' + a.sansTournee + ' tournée(s) à saisir</span>' : '') + '</button>').join('');
+        $('#expAVenir').querySelectorAll('[data-j]').forEach(b => b.onclick = () => { jour = b.dataset.j; edition = null; charger(false); });
+        if (edition && (edition.voyage === null || vs.some(v => v.voyage === edition.voyage))) { rendreEdition(); return; }
+        edition = null;
+        $('#expListe').innerHTML = vs.length ? vs.map(carteVoyage).join('')
+            : '<div class="carte"><p class="note" style="margin:0">Aucun voyage export chargé ce jour-là.</p></div>';
+        vs.forEach(brancherCarte);
+    }
+    function carteVoyage(v) {
+        const st = STATUTS[v.statut] || STATUTS.a_completer;
+        const ls = v.lignes;
+        const tot = ls.filter(l => !l.retiree).reduce((a, l) => a + Number(l.palettes || 0), 0);
+        const saisie = v.statut !== 'archive';
+        return '<div class="carte" data-v="' + esc(v.voyage) + '" style="border-left:6px solid ' + (v.statut === 'a_completer' ? 'var(--amber)' : 'var(--primary)') + '">'
+            + '<div class="barre" style="margin-bottom:8px">'
+            + '<b style="font-size:16px">' + esc(v.camion) + '-Camion · voyage ' + esc(/^SV/.test(v.voyage) ? '(sans n°)' : v.voyage) + '</b>'
+            + '<span>🕐 Chargement ' + esc(v.heure || '?') + '</span>'
+            + (v.semi || v.tracteur ? '<span>🚛 Semi ' + esc(v.semi || '—') + (v.tracteur ? ' · tracteur ' + esc(v.tracteur) : '') + '</span>' : '')
+            + '<span style="flex:1"></span>'
+            + (v.modifieLe ? '<span class="st st-arr">Modifié le ' + esc(fr(String(v.modifieLe).slice(0, 10)).slice(0, 5)) + ' à ' + esc(heureFr(v.modifieLe)) + '</span>' : '')
+            + '<span class="st ' + st[0] + '">' + st[1] + '</span>'
+            + '<button type="button" class="btn ' + (v.statut === 'a_completer' ? 'p' : 's') + '" data-edit>🔒 ' + (v.statut === 'valide' ? 'Modifier' : 'Compléter') + '</button>'
+            + '</div>'
+            + '<div class="tab"><table class="mini"><tr><th>Client</th><th>Code</th><th>Commande</th><th>Pal.</th><th>Transitaire</th><th>Traction</th><th>Départ</th><th>Ordre</th><th>Tournée</th><th>Gares</th></tr>'
+            + ls.map(l => '<tr' + (l.retiree ? ' style="text-decoration:line-through;opacity:.6"' : '') + '><td>' + esc(l.client)
+                + (l.retiree ? ' <span class="flag">retiré du fichier</span>' : '') + (l.modifieeLe && !l.retiree ? ' <span class="flag">modifié</span>' : '') + '</td>'
+                + '<td>' + esc(l.code) + '</td><td>' + esc(l.commande) + '</td><td>' + esc(l.palettes) + '</td><td>' + esc(l.transitaire) + '</td><td>' + esc(l.traction) + '</td>'
+                + '<td>' + esc(l.heureDep || '—') + '</td><td>' + esc(l.ordre ?? '—') + '</td>'
+                + '<td>' + (saisie && !l.retiree ? '<input data-t="' + esc(l.cle) + '" inputmode="numeric" maxlength="6" placeholder="76.." value="' + esc(l.tournee) + '" style="width:70px">'
+                    : esc(l.tournee || '—')) + '</td>'
+                + '<td>' + esc(garesTxt(l.tournee)) + '</td></tr>').join('')
+            + '<tr><td><b>Total palettes</b></td><td></td><td></td><td><b>' + tot + '</b></td><td colspan="6"></td></tr></table></div>'
+            + (saisie ? '<div class="barre" style="margin:10px 0 0"><span class="note">Tournée saisie = mail + notification à l\'exploitation, et remontée dans la synthèse de chargement.</span><span style="flex:1"></span>'
+                + '<button type="button" class="btn s" data-tsave hidden>💾 Enregistrer les tournées</button></div>' : '')
+            + '</div>';
+    }
+    function brancherCarte(v) {
+        const c = document.querySelector('#expListe [data-v="' + CSS.escape(v.voyage) + '"]');
+        if (!c) return;
+        c.querySelector('[data-edit]').onclick = () => demanderMdp(() => { edition = { voyage: v.voyage }; rendreEdition(); });
+        const btn = c.querySelector('[data-tsave]');
+        const ins = Array.from(c.querySelectorAll('input[data-t]'));
+        ins.forEach(i => i.oninput = () => { i.value = i.value.replace(/\D/g, ''); if (btn) btn.hidden = !ins.some(x => x.value !== x.defaultValue); });
+        if (btn) btn.onclick = () => {
+            const t = {};
+            ins.filter(x => x.value !== x.defaultValue).forEach(x => t[x.dataset.t] = x.value);
+            envois++; showLoading();
+            google.script.run
+                .withSuccessHandler(r => {
+                    envois--; hideLoading();
+                    if (!r || !r.success) { err((r && r.error) || 'Enregistrement impossible.'); return; }
+                    ok('Tournée(s) enregistrée(s), exploitation prévenue' + (r.synthese && /synth/.test(r.synthese) ? ' · ' + r.synthese : ''));
+                    charger(true);
+                })
+                .withFailureHandler(e => { envois--; hideLoading(); err('Enregistrement impossible : ' + e.message); })
+                .expSaisirTournees({ voyage: v.voyage, tournees: t });
+        };
+    }
+
+    // ---------- saisie du transport : compléter / modifier / créer ----------
+    function listes() {
+        const tr = new Set(), tc = new Set();
+        (D && D.voyages || []).forEach(v => v.lignes.forEach(l => { if (l.transitaire) tr.add(l.transitaire); if (l.traction) tc.add(l.traction); }));
+        ['CONDIGEL EFBS', 'CEVA/BOLLORE LE HAVRE', 'CEVA/BOLLORE RUNGIS', 'GEXPA LE HAVRE', 'SEAFRIGO LE HAVRE'].forEach(x => tr.add(x));
+        ['CRUCHET', 'MUTUAL', 'DELANCHY', 'LANDREAU', 'STDB', 'LOGIFREEZE'].forEach(x => tc.add(x));
+        $('#expListeTransitaires').innerHTML = [...tr].sort().map(x => '<option value="' + esc(x) + '">').join('');
+        $('#expListeTractions').innerHTML = [...tc].sort().map(x => '<option value="' + esc(x) + '">').join('');
+    }
+    const ligneEd = (l, seul) => '<tr data-cle="' + esc(l.cle || '') + '">'
+        + '<td><input data-f="client" value="' + esc(l.client || '') + '" style="width:150px"></td>'
+        + '<td><input data-f="code" value="' + esc(l.code || '') + '" style="width:80px"></td>'
+        + '<td><input data-f="commande" value="' + esc(l.commande || '') + '" style="width:110px"></td>'
+        + '<td><input data-f="palettes" inputmode="decimal" value="' + esc(l.palettes ?? '') + '" style="width:54px"></td>'
+        + '<td><input data-f="transitaire" list="expListeTransitaires" value="' + esc(l.transitaire || '') + '" style="width:150px"></td>'
+        + '<td><input data-f="traction" list="expListeTractions" value="' + esc(l.traction || '') + '" style="width:100px"></td>'
+        + '<td><input data-f="heureDep" type="time" value="' + esc(l.heureDep || '') + '" style="width:96px"></td>'
+        + '<td><input data-f="ordre" type="number" min="0" max="990" step="10" inputmode="numeric" value="' + esc(l.ordre ?? (seul ? 10 : '')) + '" style="width:64px"></td>'
+        + '<td><input data-f="tournee" inputmode="numeric" maxlength="6" placeholder="76.." value="' + esc(l.tournee || '') + '" style="width:70px"></td>'
+        + '<td><input data-f="livInit" value="' + esc(l.livInit || '') + '" placeholder="facultatif" style="width:100px"></td>'
+        + '<td><button type="button" class="btn s" data-suppr style="min-height:32px;padding:0 10px" aria-label="Retirer le client">✕</button></td></tr>';
+    function rendreEdition() {
+        listes();
+        const v = edition.voyage ? (D.voyages || []).find(x => x.voyage === edition.voyage) : null;
+        const cree = !v;
+        const ls = v ? v.lignes.filter(l => !l.retiree) : [{}];
+        const ret = v ? v.lignes.filter(l => l.retiree) : [];
+        $('#expAVenir').innerHTML = '';
+        $('#expListe').innerHTML = '<div class="carte" style="border:2px solid var(--primary)">'
+            + '<h2>' + (cree ? 'Nouveau voyage export' : (v.statut === 'valide' ? 'Modifier' : 'Compléter') + ' le voyage ' + esc(/^SV/.test(v.voyage) ? '(sans n°)' : v.voyage)) + '</h2>'
+            + '<p class="note">Champs obligatoires : semi (immatriculation ou nom du transporteur), heure de départ et ordre de chargement de chaque client. L\'ordre va de 10 en 10, le client chargé en premier a l\'ordre le plus haut.</p>'
+            + '<div class="champs" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">'
+            + (cree ? '<div class="champ"><label>N° de voyage *</label><input id="expEdVoy" inputmode="numeric"></div>' : '')
+            + '<div class="champ"><label>Date de chargement *</label><input id="expEdDate" type="date" value="' + esc(v ? v.date : jour) + '"></div>'
+            + '<div class="champ"><label>Heure de chargement *</label><input id="expEdHeure" type="time" value="' + esc(v ? v.heure : '') + '"></div>'
+            + '<div class="champ"><label>Semi (immat ou transporteur) *</label><input id="expEdSemi" maxlength="40" value="' + esc(v ? v.semi : '') + '"></div>'
+            + '<div class="champ"><label>Tracteur (facultatif)</label><input id="expEdTract" maxlength="40" value="' + esc(v ? v.tracteur : '') + '"></div>'
+            + '</div>'
+            + '<div class="tab" style="margin-top:12px"><table class="mini" id="expEdLignes"><tr><th>Client *</th><th>Code</th><th>Commande</th><th>Pal. *</th><th>Transitaire</th><th>Traction</th><th>Départ *</th><th>Ordre *</th><th>Tournée</th><th>Livraison</th><th></th></tr>'
+            + ls.map(l => ligneEd(l, ls.length === 1)).join('') + '</table></div>'
+            + (ret.length ? '<p class="note" style="margin-top:8px">Retiré(s) du fichier, non repris : ' + ret.map(l => esc(l.client)).join(', ') + '</p>' : '')
+            + '<div class="barre" style="margin:12px 0 0"><button type="button" class="btn s" id="expEdAjout">＋ Client</button><span style="flex:1"></span>'
+            + '<span class="note" id="expEdTotal"></span>'
+            + '<button type="button" class="btn s" id="expEdAnnuler">Annuler</button>'
+            + '<button type="button" class="btn p" id="expEdOk">📨 Valider et prévenir l\'exploitation</button></div></div>';
+        const tab = $('#expEdLignes');
+        const total = () => { $('#expEdTotal').textContent = 'Total : ' + Array.from(tab.querySelectorAll('[data-f="palettes"]')).reduce((s, i) => s + (Number(i.value.replace(',', '.')) || 0), 0) + ' palettes'; };
+        const brancher = () => {
+            tab.querySelectorAll('[data-suppr]').forEach(b => b.onclick = () => { b.closest('tr').remove(); total(); });
+            tab.querySelectorAll('[data-f="palettes"]').forEach(i => i.oninput = total);
+            tab.querySelectorAll('[data-f="tournee"]').forEach(i => i.oninput = () => { i.value = i.value.replace(/\D/g, ''); });
+        };
+        brancher(); total();
+        $('#expEdAjout').onclick = () => { tab.insertAdjacentHTML('beforeend', ligneEd({}, false)); brancher(); };
+        $('#expEdAnnuler').onclick = () => { edition = null; rendre(); };
+        $('#expEdOk').onclick = () => enregistrer(v, cree);
+    }
+    function enregistrer(v, cree) {
+        const tab = $('#expEdLignes');
+        const lignes = Array.from(tab.querySelectorAll('tr[data-cle]')).map(tr => {
+            const o = { cle: tr.dataset.cle };
+            tr.querySelectorAll('[data-f]').forEach(i => o[i.dataset.f] = i.value.trim());
+            return o;
+        }).filter(l => l.client || l.code || l.palettes);
+        if (!lignes.length) { err('Au moins un client.'); return; }
+        const voy = cree ? $('#expEdVoy').value.replace(/\D/g, '') : v.voyage;
+        if (cree && !/^\d{4,12}$/.test(voy)) { err('N° de voyage : 4 à 12 chiffres.'); return; }
+        if (!$('#expEdSemi').value.trim()) { err('Semi à renseigner (immatriculation ou transporteur).'); return; }
+        if (!/^\d{2}:\d{2}$/.test($('#expEdHeure').value)) { err('Heure de chargement manquante.'); return; }
+        const manque = lignes.find(l => !l.client || !/^\d{2}:\d{2}$/.test(l.heureDep) || !/^\d{1,3}$/.test(l.ordre) || !/^\d{1,3}([.,]\d+)?$/.test(l.palettes));
+        if (manque) { err('Client ' + (manque.client || '(sans nom)') + ' : nom, palettes, heure de départ et ordre obligatoires.'); return; }
+        envois++; showLoading();
+        google.script.run
+            .withSuccessHandler(r => {
+                envois--; hideLoading();
+                if (!r || !r.success) { refusMdp(r); err((r && r.error) || 'Enregistrement impossible.'); return; }
+                ok(r.premiere ? 'Voyage validé : exploitation prévenue' : ((r.changements || []).length ? 'Modifications envoyées à l\'exploitation' : 'Aucun changement'));
+                edition = null; jour = String(r.voyage.date); charger(true);
+            })
+            .withFailureHandler(e => { envois--; hideLoading(); err('Enregistrement impossible : ' + e.message); })
+            .expEnregistrer(mdp, { voyage: voy, creer: cree, date: $('#expEdDate').value, heure: $('#expEdHeure').value,
+                semi: $('#expEdSemi').value.trim(), tracteur: $('#expEdTract').value.trim(), lignes: lignes });
+    }
+    $('#expNouveau').onclick = () => demanderMdp(() => { edition = { voyage: null }; rendreEdition(); });
+
+    // ---------- navigation ----------
+    $('#expPrec').onclick = () => { jour = isoPlus(jour || isoDe(new Date()), -1); edition = null; charger(false); };
+    $('#expSuiv').onclick = () => { jour = isoPlus(jour || isoDe(new Date()), 1); edition = null; charger(false); };
+    $('#expJour').onchange = () => { if ($('#expJour').value) { jour = $('#expJour').value; edition = null; charger(false); } };
+
+    // ---------- import du fichier ----------
+    $('#expFichier').onchange = async () => {
+        const f = $('#expFichier').files[0];
+        $('#expFichier').value = '';
+        if (!f) return;
+        showLoading('Lecture du fichier…');
+        try {
+            await beChargerLib(LIB);
+            const wb = XLSX.read(new Uint8Array(await f.arrayBuffer()), { type: 'array', cellDates: false });
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null });
+            analyse = expAnalyserFichier(rows, isoDe(new Date()));
+            analyse.nom = f.name;
+            if (!analyse.voyages.length) { hideLoading(); err('Aucun voyage trouvé : en-tête « NOM DU CLIENT » absent ?'); return; }
+        } catch (e) { hideLoading(); err('Fichier illisible : ' + (e.message || e)); return; }
+        envoyerImport(true);
+    };
+    function envoyerImport(simuler) {
+        envois++; showLoading(simuler ? 'Comparaison avec l\'appli…' : 'Enregistrement…');
+        google.script.run
+            .withSuccessHandler(r => {
+                envois--; hideLoading();
+                if (!r || !r.success) { refusMdp(r); err((r && r.error) || 'Import impossible.'); return; }
+                if (simuler) { rendreRapport(r); return; }
+                analyse = null; $('#expRapport').innerHTML = '';
+                ok('Import enregistré : ' + r.nouvelles + ' nouvelle(s), ' + r.modifiees + ' modifiée(s)');
+                onglet('voy'); charger(true);
+            })
+            .withFailureHandler(e => { envois--; hideLoading(); err('Import impossible : ' + e.message); })
+            .expImporter(mdp, { voyages: analyse.voyages }, simuler);
+    }
+    function rendreRapport(r) {
+        const kpi = (n, t, c) => '<div class="kpi"' + (c ? ' style="border-color:' + c + '"' : '') + '><b>' + n + '</b><span>' + t + '</span></div>';
+        const det = r.details || [], al = analyse.alertes || [];
+        $('#expRapport').innerHTML = '<div class="carte"><h2>Résultat de la lecture · ' + esc(analyse.nom) + '</h2>'
+            + '<p class="note">' + analyse.nbLignes + ' lignes lues, ' + analyse.voyages.length + ' voyages.</p>'
+            + '<div class="kpis">' + kpi(r.connues, 'Déjà connues') + kpi(r.nouvelles, 'Nouvelles (à venir)', 'var(--green)')
+            + kpi(r.modifiees, 'Modifiées', 'var(--amber)') + kpi(r.retirees, 'Retirées du fichier', 'var(--red)') + kpi(r.historique || 0, 'Historique repris') + '</div>'
+            + (det.length || al.length ? '<div class="tab"><table class="mini"><tr><th>Voyage</th><th>Client</th><th>Constat</th></tr>'
+                + al.map(a => '<tr><td>' + esc(a.voyage) + '</td><td>' + esc(a.client) + '</td><td><span class="st st-arr">À confirmer</span> ' + esc(a.texte) + '</td></tr>').join('')
+                + det.map(d => '<tr><td>' + esc(d.voyage) + '</td><td>' + esc(d.client) + '</td><td><span class="st ' + (d.type === 'retiree' ? 'st-ret' : 'st-arr') + '">'
+                    + (d.type === 'retiree' ? 'Retirée' : 'Modification') + '</span> ' + esc(d.texte) + '</td></tr>').join('') + '</table></div>'
+                : '<p class="note">Aucune modification sur les voyages à venir.</p>')
+            + '<p class="note" style="margin-top:10px">Les voyages déjà validés qui changent préviennent l\'exploitation (mail + notification). Les lignes retirées du fichier restent visibles, barrées.</p>'
+            + '<div class="barre" style="margin:10px 0 0;justify-content:flex-end"><button type="button" class="btn s" id="expImpAnnuler">Annuler</button>'
+            + '<button type="button" class="btn p" id="expImpOk">✅ Valider l\'import</button></div></div>';
+        $('#expImpAnnuler').onclick = () => { analyse = null; $('#expRapport').innerHTML = ''; };
+        $('#expImpOk').onclick = () => envoyerImport(false);
+    }
+
+    // ---------- historique : export Excel ----------
+    $('#expExporter').onclick = () => {
+        const du = $('#expDu').value, au = $('#expAu').value;
+        if (!du || !au || au < du) { err('Choisissez les dates (du… au…).'); return; }
+        showLoading();
+        google.script.run
+            .withSuccessHandler(async r => {
+                if (!r || !r.success) { hideLoading(); err((r && r.error) || 'Lecture impossible.'); return; }
+                try {
+                    await beChargerLib(LIB);
+                    const ent = ['NOM DU CLIENT', 'CODE CLIENT', 'N° DE COMMANDE', 'NBRE DE PALETTES', 'DATE LIVRAISON INITIALE', 'DATE DE CHARGEMENT',
+                        'JOUR DE LIVRAISON', 'TRANSITAIRE', 'TRACTION', 'VOYAGE', 'SEMI', 'TRACTEUR', 'HEURE DE DEPART', 'ORDRE DE CHARGEMENT', 'TOURNEE', 'STATUT'];
+                    const aoa = [['EXPORTS ' + du.slice(0, 4) + (au.slice(0, 4) !== du.slice(0, 4) ? '-' + au.slice(0, 4) : '')], [], ent];
+                    (r.voyages || []).forEach(v => {
+                        const ls = v.lignes.filter(l => !l.retiree);
+                        if (!ls.length) return;
+                        ls.forEach(l => aoa.push([l.client, l.code, l.commande, Number(l.palettes), l.livInit, fr(v.date) + (v.heure ? ' à ' + v.heure.replace(':', 'h') : ''),
+                            l.jourLiv, l.transitaire, l.traction, /^SV/.test(v.voyage) ? '' : v.voyage, v.semi, v.tracteur, l.heureDep, l.ordre ?? '', l.tournee,
+                            (STATUTS[v.statut] || [, ''])[1]]));
+                        aoa.push(['', '', 'TOTAL PALETTES', ls.reduce((s, l) => s + Number(l.palettes || 0), 0)]);
+                        aoa.push([]);
+                    });
+                    const ws = XLSX.utils.aoa_to_sheet(aoa);
+                    ws['!cols'] = ent.map((e, i) => ({ wch: i === 0 ? 26 : i === 2 ? 28 : 16 }));
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, 'EXPORTS');
+                    XLSX.writeFile(wb, 'Exports_' + du + '_au_' + au + '.xlsx');
+                    hideLoading();
+                } catch (e) { hideLoading(); err('Export impossible : ' + (e.message || e)); }
+            })
+            .withFailureHandler(e => { hideLoading(); err('Lecture impossible : ' + e.message); })
+            .expHistorique(du, au);
+    };
+
+    // ---------- API pour showForm / synchro ----------
+    window.expOuvrir = () => {
+        edition = null; jour = null; onglet('voy');
+        const a = new Date().getFullYear();
+        if (!$('#expDu').value) { $('#expDu').value = a + '-01-01'; $('#expAu').value = isoDe(new Date()); }
+        charger(false);
+    };
+    window.expRelire = () => charger(true);
+    window.expOccupe = () => envois > 0 || chargement || !!edition || !!analyse
+        || Array.from(document.querySelectorAll('#expListe input[data-t]')).some(i => i.value !== i.defaultValue);
 })();
 
 </script>
