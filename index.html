@@ -4337,16 +4337,8 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                 <div class="menu-card" onclick="showForm('form6')">
                     <div class="menu-card-icon">🖨️</div>
                     <div class="menu-card-text">
-                        <div class="menu-card-title">Imprimantes chambre</div>
-                        <div class="menu-card-description">Imprimantes des allées 4, 8, 14 et 18</div>
-                    </div>
-                </div>
-                <!-- [XEROX] tuile visible sur PC seulement -->
-                <div class="menu-card" id="carteImprimantesBureaux" style="display:none;" onclick="showForm('form6b')">
-                    <div class="menu-card-icon">🖨️</div>
-                    <div class="menu-card-text">
-                        <div class="menu-card-title">Imprimantes bureaux</div>
-                        <div class="menu-card-description">Copieurs et imprimantes Xerox (bureaux exploitation et expédition)</div>
+                        <div class="menu-card-title">Imprimantes</div>
+                        <div class="menu-card-description">Signaler une panne d'imprimante (chambre ou bureaux)</div>
                     </div>
                 </div>
                 <div class="menu-card" onclick="showForm('form4')">
@@ -5233,20 +5225,25 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
             <div id="success5" class="success-message"><div class="success-icon">✅</div><div>Picking enregistré avec succès !</div></div>
         </div>
 
-        <!-- ===== FORM 6 : IMPRIMANTE HS ===== -->
+        <!-- ===== FORM 6 : IMPRIMANTES (onglets Chambre / Bureaux) ===== -->
         <div id="form6" class="form-section">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
-            <div class="form-header"><div class="form-icon">🖨️</div><div class="form-title">Imprimantes chambre</div></div>
+            <div class="form-header"><div class="form-icon">🖨️</div><div class="form-title">Imprimantes</div></div>
+            <!-- [XEROX] onglet Bureaux visible sur PC seulement -->
+            <div class="ent-onglets" id="imprOnglets" style="display:none;">
+                <button type="button" class="ent-onglet on" id="imprOngletChambre" onclick="imprChoisirVue('chambre')">Chambre</button>
+                <button type="button" class="ent-onglet" id="imprOngletBureaux" onclick="imprChoisirVue('bureaux')">Bureaux</button>
+            </div>
             <div class="info-box">
                 <div class="info-box-title">ℹ️ Information</div>
-                <div class="info-box-text">Touchez « En marche » sur l'élément concerné pour le passer « En panne », puis décrivez la panne. Chaque nouvelle panne déclenche un mail. Les pannes en cours restent en rouge jusqu'à leur traitement dans les remontées.</div>
+                <div class="info-box-text" id="imprInfo">Touchez « En marche » sur l'élément concerné pour le passer « En panne », puis décrivez la panne. Chaque nouvelle panne déclenche un mail. Les pannes en cours restent en rouge jusqu'à leur traitement dans les remontées.</div>
             </div>
             <div class="form-group">
                 <label class="field-label">Votre nom <span class="required">*</span></label>
                 <div class="btn-select-group" id="nomGroup6"></div>
             </div>
-            <div class="form-group">
-                <label class="field-label">État des imprimantes</label>
+            <div class="form-group" id="imprVueChambre">
+                <label class="field-label">Imprimantes en chambre</label>
                 <div class="panne-resume" id="resumeImprimante"></div>
                 <div class="table-container panne-table">
                     <table class="tournees-table">
@@ -5255,25 +5252,8 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                     </table>
                 </div>
             </div>
-            <button class="btn-save" onclick="submitForm6()">✅ Valider</button>
-            <button class="btn-reset" onclick="resetForm6()">🔄 Réinitialiser</button>
-            <div id="success6" class="success-message"><div class="success-icon">✅</div><div>Panne(s) d'imprimante signalée(s) avec succès !</div></div>
-        </div>
-
-        <!-- ===== [XEROX] FORM 6b : IMPRIMANTES DES BUREAUX (PC seulement) ===== -->
-        <div id="form6b" class="form-section">
-            <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
-            <div class="form-header"><div class="form-icon">🖨️</div><div class="form-title">Imprimantes bureaux</div></div>
-            <div class="info-box">
-                <div class="info-box-title">ℹ️ Information</div>
-                <div class="info-box-text">Copieurs et imprimantes Xerox des bureaux exploitation et expédition. Touchez « En marche » sur l'appareil concerné pour le passer « En panne », puis décrivez la panne. Après l'envoi, l'appli affiche le numéro à appeler pour le dépannage.</div>
-            </div>
-            <div class="form-group">
-                <label class="field-label">Votre nom <span class="required">*</span></label>
-                <div class="btn-select-group" id="nomGroup6b"></div>
-            </div>
-            <div class="form-group">
-                <label class="field-label">État des appareils</label>
+            <div class="form-group" id="imprVueBureaux" style="display:none;">
+                <label class="field-label">Copieurs et imprimantes Xerox des bureaux</label>
                 <div class="panne-resume" id="resumeXerox"></div>
                 <div class="table-container panne-table">
                     <table class="tournees-table">
@@ -5282,9 +5262,9 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                     </table>
                 </div>
             </div>
-            <button class="btn-save" onclick="submitForm6b()">✅ Valider</button>
-            <button class="btn-reset" onclick="resetForm6b()">🔄 Réinitialiser</button>
-            <div id="success6b" class="success-message"><div class="success-icon">✅</div><div>Panne(s) signalée(s) avec succès !</div></div>
+            <button class="btn-save" onclick="submitForm6()">✅ Valider</button>
+            <button class="btn-reset" onclick="resetForm6()">🔄 Réinitialiser</button>
+            <div id="success6" class="success-message"><div class="success-icon">✅</div><div>Panne(s) d'imprimante signalée(s) avec succès !</div></div>
         </div>
 
         <!-- ===== FORM ENGINS EN PANNE ===== -->
@@ -6760,7 +6740,6 @@ function initForms() {
     buildNumpad('numpad_colis5', 'display_colis5', 'colis5', 'Saisissez le nombre');
 
     buildNomSelector('nomGroup6', '6');
-    buildNomSelector('nomGroup6b', '6b'); // [XEROX]
     renderImprimanteTable();
     buildNomSelector('nomGroup7', '7');
 
@@ -7317,8 +7296,7 @@ function resetForm5() {
     document.getElementById('numpad_colis5')._reset();
     document.getElementById('notes5').value = '';
 }
-function resetForm6() { clearGroup('nom_6'); renderImprimanteTable(); }
-function resetForm6b() { clearGroup('nom_6b'); renderXeroxTable(); } // [XEROX]
+function resetForm6() { clearGroup('nom_6'); renderImprimanteTable(); if (imprVue === 'bureaux') renderXeroxTable(); }
 // [NOUVEAU]
 function resetForm8() { clearGroup('nom_8'); renderPorteTable(); }
 function resetFormEngins() { clearGroup('nom_7'); renderEnginsForm(); }
@@ -9415,7 +9393,7 @@ setInterval(() => {
 const FORM_TO_BLOC = {
     form1: 'menuExploit', form3: 'menuExploit', formNettoyage: 'menuExploit', formGares: 'menuExploit', formBennes: 'menuExploit',
     formAnomalie: 'menuGV', form5: 'menuGV', formRollHorsZone: 'menuGV', formBacCasse: 'menuGV', formTransfertPicking: 'menuGV', formColisFragiles: 'menuGV',
-    form2: 'menuTechnique', form6: 'menuTechnique', form6b: 'menuTechnique', form4: 'menuTechnique', formEngins: 'menuTechnique',
+    form2: 'menuTechnique', form6: 'menuTechnique', form4: 'menuTechnique', formEngins: 'menuTechnique',
     form8: 'menuTechnique', form9: 'menuTechnique',
     formRollsIso: 'menuExpedition', formRollsIsoHisto: 'menuExpedition', formBonEmballage: 'menuExpedition', formBonsHisto: 'menuExpedition',
     formChgBureau: 'menuExpedition', formChgAgent: 'menuExpedition', formChgSemaine: 'menuExpedition', // [CHARGEMENT]
@@ -9480,8 +9458,7 @@ function showForm(formId) {
     if (formId === 'formNettoyage') { nettoyageDate = new Date(); nettoyageEquipe = 'matin'; renderNettoyage(true); }
     if (formId === 'formEngins') { invalidateCache(7); renderEnginsForm(); }
     if (formId === 'form4') { invalidateCache(4); renderFilmeuseTable(); }
-    if (formId === 'form6') { invalidateCache(6); renderImprimanteTable(); }
-    if (formId === 'form6b') { invalidateCache(6); renderXeroxTable(); } // [XEROX]
+    if (formId === 'form6') { invalidateCache(6); imprChoisirVue('chambre'); renderImprimanteTable(); }
     if (formId === 'form8') { invalidateCache(8); renderPorteTable(); }
     if (formId === 'formConfig') cfgOuvrir();
     if (formId === 'formVetements') vetOuvrir();
@@ -12086,7 +12063,7 @@ function submitForm3() {
 // ===== FILMEUSE HS =====
 const FILMEUSES_IDS = ['F1','F2','F3','F4','F5','F6','F7','F8'];
 const IMPRIMANTES_IDS = ['Allée 4','Allée 8','Allée 14','Allée 18'];
-// [XEROX] Imprimantes des bureaux (form 6b), tuile visible sur PC seulement (souris + écran ≥ 1024 px).
+// [XEROX] Onglet « Bureaux » du formulaire Imprimantes, visible sur PC seulement (souris + écran ≥ 1024 px).
 // Mêmes remontées que les imprimantes de chambre (form 6, champ « Imprimante ») ; numéros dans Configuration > Contacts dépannage.
 const XEROX_ITEMS = [
     { groupe: 'Bureau exploitation' },
@@ -12100,13 +12077,24 @@ const XEROX_IDS = XEROX_ITEMS.filter(x => x.id).map(x => x.id);
 const MC_PC = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1024px)');
 const MC_CLE_CONTACTS = 'mc_contacts_depannage';
 let mcContacts = (() => { try { return JSON.parse(localStorage.getItem(MC_CLE_CONTACTS) || '{}') || {}; } catch (e) { return {}; } })();
-function xeroxAfficherCarte() {
-    const carte = document.getElementById('carteImprimantesBureaux');
-    if (carte) carte.style.display = MC_PC.matches ? '' : 'none';
+let imprVue = 'chambre';
+const IMPR_INFO = {
+    chambre: "Touchez « En marche » sur l'élément concerné pour le passer « En panne », puis décrivez la panne. Chaque nouvelle panne déclenche un mail. Les pannes en cours restent en rouge jusqu'à leur traitement dans les remontées.",
+    bureaux: "Copieurs et imprimantes Xerox des bureaux exploitation et expédition. Passez l'appareil « En panne » et décrivez la panne. Après l'envoi, l'appli affiche le numéro à appeler pour le dépannage."
+};
+function imprChoisirVue(vue) {
+    imprVue = vue === 'bureaux' && MC_PC.matches ? 'bureaux' : 'chambre';
+    const ong = document.getElementById('imprOnglets');
+    if (!ong) return;
+    ong.style.display = MC_PC.matches ? '' : 'none';
+    document.getElementById('imprOngletChambre').classList.toggle('on', imprVue === 'chambre');
+    document.getElementById('imprOngletBureaux').classList.toggle('on', imprVue === 'bureaux');
+    document.getElementById('imprVueChambre').style.display = imprVue === 'chambre' ? '' : 'none';
+    document.getElementById('imprVueBureaux').style.display = imprVue === 'bureaux' ? '' : 'none';
+    document.getElementById('imprInfo').textContent = IMPR_INFO[imprVue];
+    if (imprVue === 'bureaux') renderXeroxTable();
 }
-try { MC_PC.addEventListener('change', xeroxAfficherCarte); } catch (e) {}
-document.addEventListener('DOMContentLoaded', xeroxAfficherCarte);
-xeroxAfficherCarte();
+try { MC_PC.addEventListener('change', () => imprChoisirVue(imprVue)); } catch (e) {}
 function xeroxAfficherNumeros(appareils) {
     const corps = document.getElementById('xeroxModalCorps');
     if (!corps || !appareils.length) return;
@@ -12185,7 +12173,10 @@ const PORTES_ITEMS = [{ groupe: 'Sas et accès quais' }]
     .concat(Array.from({ length: NB_PORTES_QUAI }, (_, k) => ({ id: 'Porte de quai ' + (k + 1), label: 'Quai ' + (k + 1) })));
 
 function renderFilmeuseTable()   { return renderMachineTable('filmeuseTableBody',   FILMEUSES_IDS,   4, 'Filmeuse(s)', 'resumeFilmeuse'); }
-function renderImprimanteTable() { return renderMachineTable('imprimanteTableBody', IMPRIMANTES_IDS, 6, 'Imprimante',  'resumeImprimante'); }
+function renderImprimanteTable() {
+    if (imprVue === 'bureaux') renderXeroxTable(); // [XEROX] rafraîchissement auto : l'onglet ouvert suit
+    return renderMachineTable('imprimanteTableBody', IMPRIMANTES_IDS, 6, 'Imprimante',  'resumeImprimante');
+}
 function renderXeroxTable()      { return renderMachineTable('xeroxTableBody',      XEROX_ITEMS,     6, 'Imprimante',  'resumeXerox'); } // [XEROX]
 function renderPorteTable()      { return renderMachineTable('porteTableBody',      PORTES_ITEMS,    8, 'Porte',       'resumePortes'); }
 
@@ -12246,18 +12237,11 @@ function submitForm6() {
     if (submitForm6._isSubmitting) return;
     submitForm6._isSubmitting = true;
     setTimeout(() => { submitForm6._isSubmitting = false; }, 4000);
-    if (!submitMachines({ formNumber: 6, groupeNom: 'nom_6', tbodyId: 'imprimanteTableBody', champ: 'Imprimante',
-        extra: { 'Défaut': 'Panne' }, mail: 'sendImprimanteEmail', libelle: 'imprimante', reset: resetForm6 })) submitForm6._isSubmitting = false;
-}
-
-// [XEROX] Imprimantes des bureaux : même enregistrement que form 6, puis numéro de dépannage affiché
-function submitForm6b() {
-    if (submitForm6b._isSubmitting) return;
-    submitForm6b._isSubmitting = true;
-    setTimeout(() => { submitForm6b._isSubmitting = false; }, 4000);
-    if (!submitMachines({ formNumber: 6, successId: '6b', groupeNom: 'nom_6b', tbodyId: 'xeroxTableBody', champ: 'Imprimante',
-        extra: { 'Défaut': 'Panne' }, mail: 'sendImprimanteEmail', libelle: 'copieur / imprimante', reset: resetForm6b,
-        apres: ids => xeroxAfficherNumeros(ids) })) submitForm6b._isSubmitting = false;
+    // [XEROX] onglet Bureaux : copieurs / imprimantes Xerox, puis numéro de dépannage affiché
+    const bureaux = imprVue === 'bureaux';
+    if (!submitMachines({ formNumber: 6, groupeNom: 'nom_6', tbodyId: bureaux ? 'xeroxTableBody' : 'imprimanteTableBody', champ: 'Imprimante',
+        extra: { 'Défaut': 'Panne' }, mail: 'sendImprimanteEmail', libelle: bureaux ? 'copieur / imprimante' : 'imprimante', reset: resetForm6,
+        apres: bureaux ? (ids => xeroxAfficherNumeros(ids)) : null })) submitForm6._isSubmitting = false;
 }
 
 // ===== [NOUVEAU] SOUMISSION PORTES =====
@@ -12883,7 +12867,7 @@ const MC_ICONE_ECRAN = {
     menuExploit: 'exploit', menuGV: 'gv', menuTechnique: 'tech', menuExpedition: 'expe',
     form1: 'couches', form3: 'balai', formNettoyage: 'liste',
     formAnomalie: 'alerte', form5: 'recond', formRollHorsZone: 'roll', formBacCasse: 'bac', formTransfertPicking: 'transf', formColisFragiles: 'fragile',
-    form2: 'warn', form6: 'print', form6b: 'print', form4: 'film', formEngins: 'engin', form8: 'porte', form9: 'crayon',
+    form2: 'warn', form6: 'print', form4: 'film', formEngins: 'engin', form8: 'porte', form9: 'crayon',
     formRollsIso: 'neige', formRollsIsoHisto: 'agenda', formBonEmballage: 'bon', formBonsHisto: 'liste',
     formChgBureau: 'synthese', formChgAgent: 'tablette', formChgSemaine: 'chart', // [CHARGEMENT]
     formIndicateurs: 'chart', // [INDICATEURS]
@@ -13409,8 +13393,7 @@ function rafraichirRemontees() {
             updateAllBadges();
             if (activeId === 'formRemontees') displayAllIssues();
             if (activeId === 'form4' && !saisieEnCours('#filmeuseTableBody tr')) renderFilmeuseTable();
-            if (activeId === 'form6' && !saisieEnCours('#imprimanteTableBody tr')) renderImprimanteTable();
-            if (activeId === 'form6b' && !saisieEnCours('#xeroxTableBody tr')) renderXeroxTable(); // [XEROX]
+            if (activeId === 'form6' && !saisieEnCours('#imprimanteTableBody tr, #xeroxTableBody tr')) renderImprimanteTable();
             if (activeId === 'formEngins' && !saisieEnCours('#enginsAccordion tbody tr')) renderEnginsForm();
             if (activeId === 'form8' && !saisieEnCours('#porteTableBody tr')) renderPorteTable();
             if (activeId === 'formEntretien' && !entEnvoi) entRecharger_(); // [ENTRETIEN] urgences chambre / mouchoirs
