@@ -2290,6 +2290,9 @@ body { background: var(--page); padding: 0; }
 /* Fenêtres (mot de passe, confirmation, export) */
 .modal-overlay { background: rgba(40,32,20,.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); padding: 16px; }
 .modal-content { position: relative; overflow: hidden; max-width: 460px; padding: 30px 24px 22px; border-radius: 16px; border: 2px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+/* Petits écrans : la fenêtre plus haute que l'écran défile au lieu d'être coupée (margin:auto garde le centrage quand elle tient) */
+.modal-overlay { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.modal-content { margin: auto; flex: none; }
 .modal-content::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px; background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 100%); }
 .modal-header { text-align: left; font-size: 21px; font-weight: 800; margin-bottom: 14px; }
 .modal-body label { font-size: 15px; font-weight: 700; color: var(--dark); }
@@ -3933,7 +3936,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.8.3</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.8.4</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
