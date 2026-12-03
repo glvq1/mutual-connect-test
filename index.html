@@ -3933,7 +3933,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.8.2</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.8.3</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -17014,7 +17014,8 @@ function expAnalyserFichier(rows, auj) {
         return '<div class="carte" data-v="' + esc(v.voyage) + '" style="border-left:6px solid ' + (v.statut === 'a_completer' ? 'var(--amber)' : 'var(--primary)') + '">'
             + '<div class="barre" style="margin-bottom:8px">'
             + '<b style="font-size:16px">' + esc(v.camion) + '-Camion · voyage ' + esc(/^SV/.test(v.voyage) ? '(sans n°)' : v.voyage) + '</b>'
-            + '<span>🕐 Chargement ' + esc(v.heure || '?') + '</span>'
+            + '<span>🕐 Chargement ' + (String(v.date) !== jour ? '🌙 nuit du ' + esc(fr(String(v.date)).slice(0, 5)) + ' à ' : '') + esc(v.heure || '?') + '</span>'
+            + (v.syntheseJournee && String(v.syntheseJournee) !== jour ? '<span class="st st-dispo">Synthèse dans la journée du ' + esc(fr(String(v.syntheseJournee)).slice(0, 5)) + '</span>' : '')
             + (v.semi || v.tracteur ? '<span>🚛 Semi ' + esc(v.semi || '—') + (v.tracteur ? ' · tracteur ' + esc(v.tracteur) : '') + '</span>' : '')
             + '<span style="flex:1"></span>'
             + (v.modifieLe ? '<span class="st st-arr">Modifié le ' + esc(fr(String(v.modifieLe).slice(0, 10)).slice(0, 5)) + ' à ' + esc(heureFr(v.modifieLe)) + '</span>' : '')
