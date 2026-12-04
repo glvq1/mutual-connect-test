@@ -4039,7 +4039,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.12.1</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.12.2</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -5650,7 +5650,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                     <div class="cfg-blocs">
                         <button type="button" class="cfg-bloc" id="cfgBlocSites" style="display:none;" onclick="cfgOuvrirVue('sites')"><span class="cfg-bloc-ico c-site">🏭</span><span><b>Sites</b><small>Créer et gérer les sites (super-admin)</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('modules')"><span class="cfg-bloc-ico c-mod">🧩</span><span><b>Modules du site</b><small>Activer, renommer, ordonner blocs et modules</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('regles')"><span class="cfg-bloc-ico c-regle">📐</span><span><b>Règles et identité</b><small>Délais, relances, adresse du site</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('regles')"><span class="cfg-bloc-ico c-regle">📐</span><span><b>Règles</b><small>Relances, pastilles, délais du site</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('forms')"><span class="cfg-bloc-ico c-fp">🛠️</span><span><b>Créer un formulaire</b><small>Nouveau module sans code</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('envoi')"><span class="cfg-bloc-ico c-envoi">📨</span><span><b>Envoi des mails</b><small>Compte d'envoi et quota du site</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mails')"><span class="cfg-bloc-ico c-mail">✉️</span><span><b>Destinataires des mails</b><small>Qui reçoit quel mail</small></span></button>
@@ -5720,19 +5720,6 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                         </div>
                     </div>
 
-                    <div class="form-group cfg-carte">
-                        <label class="field-label">Identité du site</label>
-                        <div class="cfg-aide">En-têtes du bon d'emballages et de la commande de bennes. Le nom affiché sur l'accueil se change dans Sites (super-admin).</div>
-                        <div class="cfg-grille2" id="cfgIdentite">
-                            <input type="text" class="op-input" data-k="societe" maxlength="80" placeholder="Société (ex. MUTUAL LOGISTICS EFR)">
-                            <input type="text" class="op-input" data-k="tel" maxlength="80" placeholder="Téléphone / fax">
-                            <input type="text" class="op-input" data-k="adresse1" maxlength="80" placeholder="Adresse, ligne 1">
-                            <input type="text" class="op-input" data-k="adresse2" maxlength="80" placeholder="Adresse, ligne 2">
-                            <input type="text" class="op-input" data-k="cpVille" maxlength="80" placeholder="Code postal et ville">
-                            <input type="text" class="op-input" data-k="legal" maxlength="160" placeholder="SIRET, TVA, RCS">
-                        </div>
-                        <div class="cfg-actions"><button type="button" class="btn-submit" onclick="cfgEnregistrerIdentite()">💾 Enregistrer l'identité</button></div>
-                    </div>
                 </div>
 
                 <!-- [MULTI-SITE] Constructeur de formulaires -->
@@ -10041,7 +10028,7 @@ const CFG_VUES = {
     journal: { titre: 'Journal des modifications', icone: '📋', div: 'cfgVueJournal' },
     sites:   { titre: 'Sites', icone: '🏭', div: 'cfgVueSites' }, // [MULTI-SITE]
     modules: { titre: 'Modules du site', icone: '🧩', div: 'cfgVueModules' },
-    regles:  { titre: 'Règles et identité', icone: '📐', div: 'cfgVueRegles' },
+    regles:  { titre: 'Règles', icone: '📐', div: 'cfgVueRegles' },
     forms:   { titre: 'Créer un formulaire', icone: '🛠️', div: 'cfgVueForms' },
     envoi:   { titre: 'Envoi des mails', icone: '📨', div: 'cfgVueEnvoi' }
 };
@@ -11065,17 +11052,9 @@ function cfgEnregistrerModules() {
 
 // ----- Règles -----
 function cfgAfficherRegles() {
-    const idt = cfgSiteDonnees.identite || {};
-    document.querySelectorAll('#cfgIdentite [data-k]').forEach(i => { i.value = idt[i.dataset.k] || ''; });
     const def = cfgSiteDonnees.reglesDef || {}, val = cfgSiteDonnees.regles || {};
     document.getElementById('cfgRegles').innerHTML = Object.keys(def).map(k => '<div class="cfg-regle"><div><b>' + dbEsc(def[k].nom) + '</b><small>' + dbEsc(def[k].aide)
         + ' · défaut ' + def[k].defaut + '</small></div><input type="number" class="op-input" data-cle="' + k + '" min="' + def[k].min + '" max="' + def[k].max + '" value="' + dbEsc(val[k]) + '" inputmode="numeric"></div>').join('');
-}
-function cfgEnregistrerIdentite() {
-    const r = {};
-    document.querySelectorAll('#cfgIdentite [data-k]').forEach(i => { r[i.dataset.k] = i.value.trim(); });
-    showLoading();
-    google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'regles')).withFailureHandler(cfgEchec_).cfgEnregistrerIdentite(cfgMdpSession, r);
 }
 function cfgEnregistrerRegles() {
     const r = {};
