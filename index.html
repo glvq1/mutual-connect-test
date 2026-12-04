@@ -1126,6 +1126,14 @@ html.mc-sombre .mat-consigne-mail { color: var(--primary); }
 .cfg-liste:first-child { border-top: 0; } .cfg-liste .op-input { margin: 0; } .cfg-liste b { overflow-wrap: anywhere; }
 .cfg-liste-act { display: flex; gap: 6px; } .cfg-liste-act .btn-reset { min-width: 52px; }
 @media (max-width: 640px) { .cfg-liste { grid-template-columns: minmax(0, 1fr) auto; } .cfg-liste b { grid-column: 1 / -1; } }
+.cfg-gd-apercu { overflow-x: auto; padding: 6px 0; }
+.cfg-gd-rang { display: flex; gap: 2px; margin-bottom: 10px; align-items: stretch; width: max-content; }
+.cfg-gd-g { min-width: 28px; height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; border: 1px solid #c9c2b2; color: #3a3a3a; }
+.cfg-gd-sep { min-width: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: var(--text-muted); writing-mode: vertical-rl; transform: rotate(180deg); padding: 2px; }
+.cfg-gd-sep.porte { background: #c0392b; color: #fff; font-weight: 700; }
+.cfg-gd-sep.mur { min-width: 5px; background: #3a3a3a; padding: 0; }
+.cfg-gd-ch { display: grid !important; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; margin-bottom: 8px; }
+.cfg-gd-ch .op-input { margin: 0; } .cfg-gd-ch .btn-reset { width: auto; min-width: 56px; margin: 0; }
 .cfg-liste-a { border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fdfbf7; display: grid; gap: 8px; }
 .cfg-liste-a.off > :not(.cfg-liste-a-tete):not(.cfg-liste-act) { opacity: .45; }
 .cfg-liste-a .op-input { margin: 0; }
@@ -4091,7 +4099,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.14.1</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.15.0</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -4268,8 +4276,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                     <span class="ga-sat-lib" id="gaSatLib">Taux de saturation</span>
                     <div class="ga-sat-legende" id="gaSatLegende"></div>
                 </div>
-                <div class="ga-kpi"><b id="gaKC1">–</b><span>Libres chambre 1</span></div>
-                <div class="ga-kpi"><b id="gaKC2">–</b><span>Libres chambre 2</span></div>
+                <div id="gaKCh" style="display:contents"><div class="ga-kpi"><b>–</b><span>Libres chambre 1</span></div><div class="ga-kpi"><b>–</b><span>Libres chambre 2</span></div></div>
                 <div class="ga-kpi"><b id="gaKAttr">–</b><span>Gares attribuées</span></div>
                 <div class="ga-kpi"><b id="gaKSup">–</b><span>Supports placés</span></div>
             </div>
@@ -5703,6 +5710,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                     <div class="cfg-blocs">
                         <button type="button" class="cfg-bloc" id="cfgBlocSites" style="display:none;" onclick="cfgOuvrirVue('sites')"><span class="cfg-bloc-ico c-site">🏭</span><span><b>Sites</b><small>Créer et gérer les sites (super-admin)</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('modules')"><span class="cfg-bloc-ico c-mod">🧩</span><span><b>Modules du site</b><small>Activer, renommer, ordonner blocs et modules</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('garesDispo')"><span class="cfg-bloc-ico c-mod">🅿️</span><span><b>Plan des gares</b><small>Rangées, portes rouges, chambres, cases, saturation</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('regles')"><span class="cfg-bloc-ico c-regle">📐</span><span><b>Règles</b><small>Relances, pastilles, délais du site</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('forms')"><span class="cfg-bloc-ico c-fp">🛠️</span><span><b>Formulaires</b><small>Modifier ceux de l'appli, créer formulaires, tableaux et calques</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('envoi')"><span class="cfg-bloc-ico c-envoi">📨</span><span><b>Envoi des mails</b><small>Compte d'envoi et quota du site</small></span></button>
@@ -5757,6 +5765,46 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                         <div class="cfg-actions">
                             <button type="button" class="btn-reset" onclick="cfgAfficherModules()">↩️ Annuler les changements</button>
                             <button type="button" class="btn-submit" onclick="cfgEnregistrerModules()">💾 Enregistrer</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- [MULTI-SITE] Plan des gares : disposition du site -->
+                <div id="cfgVueGaresDispo" class="cfg-vue" style="display:none;">
+                    <div class="form-group cfg-carte">
+                        <label class="field-label" for="cfgGdRangees">Rangées du plan (une par ligne)</label>
+                        <div class="cfg-aide">Éléments séparés par « | » : gares « 1-10 » ou « 12 », « piéton » (passage), « porte 2 » (porte rouge n° 2), « mur » (trait épais). Exemple : <code>1-10 | piéton | 11-24 | porte 2 | 25-30</code>. Places, caissons, sondes et gares indisponibles : tableau « Capacités des gares ».</div>
+                        <textarea id="cfgGdRangees" class="op-input fp-long" rows="5" spellcheck="false" oninput="cfgGdApercu()"></textarea>
+                        <div class="cfg-grille2">
+                            <div><label class="field-label" for="cfgGdCases">Cases (supports) par gare</label><input type="number" id="cfgGdCases" class="op-input" min="1" max="12" inputmode="numeric" oninput="cfgGdApercu()"></div>
+                            <div><label class="field-label" for="cfgGdFin">Gares à fin bloquée (gare:places)</label><input type="text" id="cfgGdFin" class="op-input" placeholder="ex. 87:6, 88:6"></div>
+                        </div>
+                    </div>
+                    <div class="form-group cfg-carte">
+                        <label class="field-label">Chambres</label>
+                        <div class="cfg-aide">Chaque gare appartient à une chambre (compteurs, import du plan de chargement : une tournée éclatée reste dans une chambre).</div>
+                        <div id="cfgGdChambres"></div>
+                        <button type="button" class="btn-reset" style="width:100%" onclick="cfgGdAjouterChambre()">＋ Ajouter une chambre</button>
+                    </div>
+                    <div class="form-group cfg-carte">
+                        <label class="field-label">Saturation et import du plan de chargement</label>
+                        <div class="cfg-grille2">
+                            <div><label class="field-label" for="cfgGdTendu">Tendu à partir de (%)</label><input type="number" id="cfgGdTendu" class="op-input" min="1" max="99" inputmode="numeric"></div>
+                            <div><label class="field-label" for="cfgGdSature">Saturé à partir de (%)</label><input type="number" id="cfgGdSature" class="op-input" min="2" max="100" inputmode="numeric"></div>
+                            <div><label class="field-label" for="cfgGdTransp">Transporteur en chambre imposée (vide = aucun)</label><input type="text" id="cfgGdTransp" class="op-input" maxlength="60" placeholder="ex. Mutual Logistics ENF"></div>
+                            <div class="cfg-grille2">
+                                <div><label class="field-label" for="cfgGdApres">À partir de</label><input type="text" id="cfgGdApres" class="op-input" placeholder="21:00" inputmode="numeric"></div>
+                                <div><label class="field-label" for="cfgGdChImp">Chambre</label><select id="cfgGdChImp" class="op-input"></select></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group cfg-carte">
+                        <label class="field-label">Aperçu</label>
+                        <div class="cfg-aide" id="cfgGdResume"></div>
+                        <div id="cfgGdApercu" class="cfg-gd-apercu"></div>
+                        <div class="cfg-actions">
+                            <button type="button" class="btn-reset" onclick="cfgOuvrirVue('gares')">📋 Capacités et motifs</button>
+                            <button type="button" class="btn-submit" onclick="cfgGdEnregistrer()">💾 Enregistrer le plan</button>
                         </div>
                     </div>
                 </div>
@@ -10165,6 +10213,7 @@ const CFG_VUES = {
     sites:   { titre: 'Sites', icone: '🏭', div: 'cfgVueSites' }, // [MULTI-SITE]
     modules: { titre: 'Modules du site', icone: '🧩', div: 'cfgVueModules' },
     regles:  { titre: 'Règles', icone: '📐', div: 'cfgVueRegles' },
+    garesDispo: { titre: 'Plan des gares', icone: '🅿️', div: 'cfgVueGaresDispo' },
     forms:   { titre: 'Formulaires', icone: '🛠️', div: 'cfgVueForms' },
     envoi:   { titre: 'Envoi des mails', icone: '📨', div: 'cfgVueEnvoi' }
 };
@@ -10251,6 +10300,7 @@ function cfgOuvrirVue(vue) {
     }
     if (cfgVue === 'journal') { cfgJFiltre = ''; cfgJTout = false; cfgAfficherJournal(); }
     if (cfgVue === 'sites') cfgChargerSites();
+    if (cfgVue === 'garesDispo') cfgGdCharger();
     if (['modules', 'regles', 'forms', 'envoi'].indexOf(cfgVue) !== -1) cfgChargerConfigSite(cfgVue);
     window.scrollTo(0, 0);
 }
@@ -12093,6 +12143,115 @@ function cfgEnregistrerMails() {
     showLoading();
     google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'envoi')).withFailureHandler(cfgEchec_).cfgEnregistrerMails(cfgMdpSession, conf);
 }
+// ----- Plan des gares : disposition du site (serveur : GaresDispo.gs) -----
+let cfgGd = null;
+function cfgGdCharger() {
+    showLoading();
+    google.script.run.withSuccessHandler(res => {
+        hideLoading();
+        if (!res || !res.success) { cfgRefus_(res); return; }
+        cfgGd = res.dispo;
+        cfgGdRemplir();
+    }).withFailureHandler(cfgEchec_).cfgLireGaresDispo(cfgMdpSession);
+}
+function cfgGdRemplir() {
+    const d = cfgGd;
+    document.getElementById('cfgGdRangees').value = (d.rangees || []).join('\n');
+    document.getElementById('cfgGdCases').value = d.nbCases || 9;
+    document.getElementById('cfgGdFin').value = d.finBloquee || '';
+    document.getElementById('cfgGdTendu').value = d.satTendu || 70;
+    document.getElementById('cfgGdSature').value = d.satSature || 90;
+    const imp = d.imposee || {};
+    document.getElementById('cfgGdTransp').value = imp.transporteur || '';
+    document.getElementById('cfgGdApres').value = imp.apres || '21:00';
+    cfgGdDessinerChambres();
+    document.getElementById('cfgGdChImp').value = String(imp.chambre || 1);
+    cfgGdApercu();
+}
+function cfgGdDessinerChambres() {
+    const box = document.getElementById('cfgGdChambres'), l = cfgGd.chambres = cfgGd.chambres || [];
+    box.innerHTML = l.map((c, i) => '<div class="cfg-barre cfg-gd-ch" data-i="' + i + '"><input type="text" class="op-input" data-k="nom" maxlength="30" value="' + dbEsc(c.nom) + '" aria-label="Nom">'
+        + '<input type="number" class="op-input" data-k="de" value="' + dbEsc(c.de) + '" placeholder="De la gare" inputmode="numeric" aria-label="Première gare">'
+        + '<input type="number" class="op-input" data-k="a" value="' + dbEsc(c.a) + '" placeholder="À la gare" inputmode="numeric" aria-label="Dernière gare">'
+        + '<button type="button" class="btn-reset" data-x="1" aria-label="Supprimer">🗑️</button></div>').join('');
+    box.querySelectorAll('.cfg-gd-ch').forEach(div => {
+        const c = l[Number(div.dataset.i)];
+        div.querySelectorAll('[data-k]').forEach(el => { el.oninput = () => { c[el.dataset.k] = el.dataset.k === 'nom' ? el.value : Number(el.value); cfgGdApercu(); cfgGdOptionsChambres_(); }; });
+        div.querySelector('[data-x]').onclick = () => { l.splice(Number(div.dataset.i), 1); cfgGdDessinerChambres(); cfgGdApercu(); };
+    });
+    cfgGdOptionsChambres_();
+}
+function cfgGdOptionsChambres_() {
+    const sel = document.getElementById('cfgGdChImp'), v = sel.value;
+    sel.innerHTML = cfgGd.chambres.map((c, i) => '<option value="' + (i + 1) + '">' + dbEsc(c.nom || 'Chambre ' + (i + 1)) + '</option>').join('');
+    if (v) sel.value = v;
+}
+function cfgGdAjouterChambre() {
+    const l = cfgGd.chambres, der = l.length ? l[l.length - 1].a : 0;
+    l.push({ nom: 'Chambre ' + (l.length + 1), de: der + 1, a: der + 40 });
+    cfgGdDessinerChambres(); cfgGdApercu();
+}
+// Lecture locale des rangées (même règles que GaresDispo.gs) pour l'aperçu
+function cfgGdAnalyser_(lignes) {
+    const blocs = [], portes = [], gares = [], erreurs = [];
+    let auto = 1;
+    lignes.forEach((ligne, i) => {
+        const bloc = [];
+        ligne.split('|').map(s => s.trim()).filter(Boolean).forEach(el => {
+            const b = el.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            let m;
+            if ((m = /^(\d{1,3})\s*(?:-|a|à)\s*(\d{1,3})$/.exec(b))) { const a = +m[1], z = +m[2]; if (z < a) erreurs.push('Rangée ' + (i + 1) + ' : ' + el); else { bloc.push({ g: [a, z] }); for (let g = a; g <= z; g++) gares.push(g); } }
+            else if (/^\d{1,3}$/.test(b)) { bloc.push({ g: [+b, +b] }); gares.push(+b); }
+            else if (/^(pieton|passage)/.test(b)) bloc.push({ s: 'piéton' });
+            else if (/^mur/.test(b)) bloc.push({ s: 'mur' });
+            else if ((m = /^porte(?:\s*rouge)?\s*(\d{1,2})?$/.exec(b))) { const n = m[1] ? +m[1] : auto; auto = n + 1; portes.push(n); bloc.push({ s: 'porte ' + n }); }
+            else erreurs.push('Rangée ' + (i + 1) + ' : « ' + el + ' » non reconnu');
+        });
+        if (bloc.length) blocs.push(bloc);
+    });
+    const vus = {};
+    gares.forEach(g => { if (vus[g]) erreurs.push('Gare ' + g + ' en double'); vus[g] = true; });
+    return { blocs: blocs, portes: portes, gares: gares, erreurs: erreurs };
+}
+function cfgGdApercu() {
+    if (!cfgGd) return;
+    const lignes = document.getElementById('cfgGdRangees').value.split('\n').map(s => s.trim()).filter(Boolean);
+    const a = cfgGdAnalyser_(lignes);
+    const ch = g => { const i = cfgGd.chambres.findIndex(c => g >= c.de && g <= c.a); return i; };
+    const sans = a.gares.filter(g => ch(g) === -1);
+    document.getElementById('cfgGdResume').innerHTML = a.gares.length + ' gare(s) · ' + a.portes.length + ' porte(s) rouge(s) · ' + document.getElementById('cfgGdCases').value + ' cases par gare'
+        + (a.erreurs.length ? '<br><b style="color:#a1402c">⚠️ ' + dbEsc(a.erreurs.slice(0, 4).join(' · ')) + '</b>' : '')
+        + (sans.length ? '<br><b style="color:#a1402c">⚠️ Sans chambre : ' + dbEsc(sans.slice(0, 12).join(', ')) + (sans.length > 12 ? '…' : '') + '</b>' : '');
+    const coul = ['#e6eef7', '#eef0e2', '#f3e8ef', '#f6ece0', '#e8f1f7'];
+    document.getElementById('cfgGdApercu').innerHTML = a.blocs.map(bloc => '<div class="cfg-gd-rang">' + bloc.map(x => {
+        if (x.s) return '<span class="cfg-gd-sep' + (x.s === 'mur' ? ' mur' : x.s.indexOf('porte') === 0 ? ' porte' : '') + '">' + dbEsc(x.s === 'mur' ? '' : x.s) + '</span>';
+        let h = '';
+        for (let g = x.g[0]; g <= x.g[1]; g++) { const i = ch(g); h += '<span class="cfg-gd-g" style="background:' + (i === -1 ? '#fbeaea' : coul[i % coul.length]) + '">' + g + '</span>'; }
+        return h;
+    }).join('') + '</div>').join('') || '<div class="cfg-vide">Aucune rangée.</div>';
+}
+async function cfgGdEnregistrer() {
+    const lignes = document.getElementById('cfgGdRangees').value.split('\n').map(s => s.trim()).filter(Boolean);
+    const a = cfgGdAnalyser_(lignes);
+    if (a.erreurs.length) { showError(a.erreurs[0]); return; }
+    if (!(await askConfirm('Enregistrer ce plan pour le site ? Les gares et portes retirées doivent être libres.', { title: 'Plan des gares' }))) return;
+    const d = {
+        rangees: lignes, nbCases: Number(document.getElementById('cfgGdCases').value), chambres: cfgGd.chambres,
+        finBloquee: document.getElementById('cfgGdFin').value.trim(),
+        satTendu: Number(document.getElementById('cfgGdTendu').value), satSature: Number(document.getElementById('cfgGdSature').value),
+        imposee: { transporteur: document.getElementById('cfgGdTransp').value.trim(), apres: document.getElementById('cfgGdApres').value.trim() || '21:00', chambre: Number(document.getElementById('cfgGdChImp').value) || 1 }
+    };
+    showLoading();
+    google.script.run.withSuccessHandler(res => {
+        hideLoading();
+        if (!res || !res.success) { cfgRefus_(res); return; }
+        cfgGd = res.dispo;
+        cfgGdRemplir();
+        showToast(res.message || 'Plan enregistré', 'success');
+        mcChargerConfigSite();
+    }).withFailureHandler(cfgEchec_).cfgEnregistrerGaresDispo(cfgMdpSession, d);
+}
+
 // ----- Listes d'envoi créées depuis l'appli -----
 function cfgCodeListe_(v) {
     return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_]+/g, '_').replace(/^_+/, '').slice(0, 30);
@@ -15884,6 +16043,18 @@ const GA_NB_CASES = 9;
 const GA_FIN_BLOQUEE = { 87: 6, 88: 6, 89: 6 };
 // [SATURATION] seuils du taux de saturation (en %)
 const GA_SAT_TENDU = 70, GA_SAT_SATURE = 90;
+// [MULTI-SITE] disposition du plan du site (Configuration > Plan des gares, GaresDispo.gs). Valeurs d'Allonnes ci-dessus par défaut.
+function gaDispo() { const d = typeof mcConfigSite !== 'undefined' && mcConfigSite && mcConfigSite.garesDispo; return d && d.blocs && d.blocs.length ? d : null; }
+function gaBlocs() { const d = gaDispo(); return d ? d.blocs : GA_BLOCS; }
+function gaPortesOrdre() { const d = gaDispo(); return d ? d.portes : GA_PORTES_ORDRE; }
+function gaNbCases() { const d = gaDispo(); return d && d.nbCases ? d.nbCases : GA_NB_CASES; }
+function gaFinBloquee() { const d = gaDispo(); return d ? (d.finBloquee || {}) : GA_FIN_BLOQUEE; }
+function gaSatTendu() { const d = gaDispo(); return d && d.satTendu ? d.satTendu : GA_SAT_TENDU; }
+function gaSatSature() { const d = gaDispo(); return d && d.satSature ? d.satSature : GA_SAT_SATURE; }
+function gaMaxGare() { const d = gaDispo(); return d && d.max ? d.max : 90; }
+function gaChambres() { const d = gaDispo(); return d && d.chambres && d.chambres.length ? d.chambres : [{ nom: 'Chambre 1', de: 1, a: 46 }, { nom: 'Chambre 2', de: 47, a: 90 }]; }
+function gaNumChambre(g) { const i = gaChambres().findIndex(c => g >= c.de && g <= c.a); return i === -1 ? 1 : i + 1; }
+function gaImposee() { const d = gaDispo(); return d && d.imposee ? d.imposee : { transporteur: 'Mutual Logistics ENF', apres: 21 * 60, chambre: 1 }; }
 const GA_FILMEUSE_DESSIN = { 18: [20, 4], 64: [66, 3] }; // 1re gare de la filmeuse : [gare du dessin, largeur]
 // [COULEURS] 8 teintes bien séparées (vert, jaune, bleu, rose, violet, turquoise, orange, anis), toutes lisibles avec un texte noir
 // (équivalents foncés pour le mode sombre dans le CSS « Couleurs des tournées »)
@@ -15912,9 +16083,16 @@ let gaHisto = [];
 let gaLib = { mode: 'gares', gares: {}, tournee: '' };
 
 const gaEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const gaRef = g => (gaPlan && gaPlan.ref[g - 1]) || { g: g, places: 9, caisson: '', equip: '', indispo: '', occasionnelle: false };
+// [MULTI-SITE] référentiel indexé par n° de gare (numéros libres selon la disposition du site) ; gare absente = hors plan
+const gaRef = g => {
+    if (gaPlan && gaPlan.ref) {
+        if (!gaPlan._refG) { gaPlan._refG = {}; gaPlan.ref.forEach(d => { gaPlan._refG[d.g] = d; }); }
+        return gaPlan._refG[g] || { g: g, places: gaNbCases(), caisson: '', equip: '', indispo: 'Hors plan', occasionnelle: false, absente: true };
+    }
+    return { g: g, places: gaNbCases(), caisson: '', equip: '', indispo: '', occasionnelle: false };
+};
 const gaCapa = g => gaRef(g).places;
-const gaChambre = g => g <= 46 ? 'Chambre 1' : 'Chambre 2';
+const gaChambre = g => (gaChambres()[gaNumChambre(g) - 1] || {}).nom || 'Chambre'; // [MULTI-SITE]
 const gaHashCouleur = t => { let x = 0; for (const c of String(t)) x = (x * 31 + c.charCodeAt(0)) % 9973; return x % GA_COULEURS.length; };
 let gaCouleurs = {};    // [COULEURS] tournée → n° de couleur, recalculé à chaque rendu
 const gaCouleur = t => GA_COULEURS[gaCouleurs[t] != null ? gaCouleurs[t] : gaHashCouleur(t)];
@@ -15950,11 +16128,11 @@ function gaTotalTournee(t) { return gaGaresDeTournee(t).reduce((x, g) => x + gaS
 // [PORTES] portes rouges : portes[n] = [{ t, s }] (s facultatif)
 const GA_PORTES_ORDRE = [2, 3, 4, 5, 6]; // ordre des « PORTE ROUGE » dans GA_BLOCS (porte 2 = gare 25 … porte 6 = gare 83)
 function gaPortes() { return (gaPlan && gaPlan.portes) || {}; }
-function gaPortesDeTournee(t) { return GA_PORTES_ORDRE.filter(p => (gaPortes()[p] || []).some(x => x.t === t)); }
+function gaPortesDeTournee(t) { return gaPortesOrdre().filter(p => (gaPortes()[p] || []).some(x => x.t === t)); }
 function gaToutesTournees() {
     const v = {};
     Object.keys(gaPlan.attr).forEach(g => gaTourneesGare(+g).forEach(o => { v[o.t] = true; }));
-    GA_PORTES_ORDRE.forEach(p => (gaPortes()[p] || []).forEach(x => { v[x.t] = true; }));
+    gaPortesOrdre().forEach(p => (gaPortes()[p] || []).forEach(x => { v[x.t] = true; }));
     return Object.keys(v).sort();
 }
 // Retire localement une tournée d'une gare (la suivante devient principale)
@@ -16015,7 +16193,7 @@ function gaRecevoir(r) {
     if (r.date !== document.getElementById('gaDate').dataset.iso) return false; // réponse d'une autre date (passage de minuit)
     if (gaHisto.length && gaHisto[0].date !== r.date) gaHisto = []; // [RETOUR] passage de minuit : on ne revient pas sur la veille
     // [FIN BLOQUÉE] capacité et position des cases noires forcées côté appli (prioritaires sur le référentiel serveur)
-    (r.ref || []).forEach(d => { if (GA_FIN_BLOQUEE[d.g]) { d.places = GA_FIN_BLOQUEE[d.g]; d.finBloquee = true; } });
+    (r.ref || []).forEach(d => { const fb = gaFinBloquee(); if (fb[d.g]) { d.places = fb[d.g]; d.finBloquee = true; } });
     if (!r.portes) r.portes = {}; // [PORTES]
     gaPlan = r;
     gaMajRetour();
@@ -16069,21 +16247,21 @@ function gaRendu() {
     let iPorte = 0; // [PORTES] n° des portes rouges dans l'ordre du plan
     const sug = gaImpSurPlan(); // [IMPORT] suggestions de la vague 1 (non enregistrées)
     let html = '';
-    GA_BLOCS.forEach(bloc => {
+    gaBlocs().forEach(bloc => {
         let cols = '<col class="lab"><col class="sepP">';
         const items = [];
         bloc.forEach(p => {
             if (p.length === 2) for (let g = p[0]; g <= p[1]; g++) { items.push({ g: g }); cols += '<col class="g">'; }
             else { items.push({ sep: p[0] }); if (p[0] !== 'mur') cols += '<col class="sep">'; }
         });
-        const rows = { nb: [], cai: [], son: [], num: [], tou: [], sup: [...Array(GA_NB_CASES)].map(() => []) };
-        const hauteur = 5 + GA_NB_CASES;
+        const rows = { nb: [], cai: [], son: [], num: [], tou: [], sup: [...Array(gaNbCases())].map(() => []) };
+        const hauteur = 5 + gaNbCases();
         items.forEach((it, idx) => {
             if (it.sep) {
                 if (it.sep === 'pieton') rows.nb.push(gaTd('pieton', 'passage piéton', ' rowspan="' + hauteur + '"'));
                 else if (it.sep === 'porte') {
                     // [PORTES] colonne cliquable : tournées notées devant la porte, puis « PORTE ROUGE »
-                    const pn = GA_PORTES_ORDRE[iPorte++], lp = gaPortes()[pn] || [];
+                    const pn = gaPortesOrdre()[iPorte++], lp = gaPortes()[pn] || [];
                     rows.nb.push(gaTd('porte pr click' + (lp.length ? ' pr-occ' : ''),
                         '<div class="pr-l">' + lp.map(x => '<span class="ga-tt" style="background:' + gaCouleur(x.t) + '">' + gaEsc(x.t)
                             + (x.s != null ? '<small>' + x.s + ' sup.</small>' : '') + '</span>').join('') + gaGrpPastilles('P' + pn, lp.map(x => x.t)) + '</div><div class="pr-lab">PORTE ROUGE</div>',
@@ -16112,14 +16290,14 @@ function gaRendu() {
             // ligne N° de tournée (+ fusion verticale pour une gare bloquée ou une filmeuse)
             const debutFilm = indispo === 'Filmeuse' && gaRef(g - 1).indispo !== 'Filmeuse';
             let longFilm = 0;
-            if (debutFilm) { while (gaRef(g + longFilm).indispo === 'Filmeuse' && g + longFilm <= 90) longFilm++; }
+            if (debutFilm) { while (gaRef(g + longFilm).indispo === 'Filmeuse' && g + longFilm <= gaMaxGare()) longFilm++; }
             if (debutFilm) rows.tou.push(gaTd('film' + bord, 'FILMEUSE', ' colspan="' + longFilm + '"'));
             else if (indispo === 'Filmeuse') { /* fusionnée */ }
             else if (b) {
                 const mot = b.usage ? b.motif.toUpperCase() : '⛔ ' + b.motif;
                 rows.tou.push(gaTd(gaClasseBloc(b) + '-bloc click' + bord + etatCls,
                     '<span class="ga-txt-bloc">' + gaEsc(mot) + '</span>' + (b.precision ? '<span class="ga-txt-prec">' + gaEsc(b.precision) + '</span>' : ''),
-                    on + ' rowspan="' + (1 + GA_NB_CASES) + '"'));
+                    on + ' rowspan="' + (1 + gaNbCases()) + '"'));
             }
             else if (indispo) rows.tou.push(gaTd(bord, ''));
             else if (sg) rows.tou.push(gaTd('ga-sug' + bord + clic + etatCls, gaEsc(sg.t), on + ' title="Suggestion (non enregistrée)"'));
@@ -16131,23 +16309,23 @@ function gaRendu() {
             // 9 cases supports
             const debutRun = (() => { let d = g; while (gaRef(d - 1).indispo === 'Filmeuse' && d > 1) d--; return d; })();
             const dessin = indispo === 'Filmeuse' ? (GA_FILMEUSE_DESSIN[debutRun] || [debutRun + 2, 3]) : null;
-            const casesNoires = GA_NB_CASES - ref.places; // case(s) noircie(s) : en haut (gare à 8 places) ou en bas (fin bloquée)
+            const casesNoires = gaNbCases() - ref.places; // case(s) noircie(s) : en haut (gare à 8 places) ou en bas (fin bloquée)
             const finBloquee = !!ref.finBloquee;
-            const derniereCase = finBloquee ? ref.places - 1 : GA_NB_CASES - 1; // case qui porte le « +N » de dépassement
+            const derniereCase = finBloquee ? ref.places - 1 : gaNbCases() - 1; // case qui porte le « +N » de dépassement
             // [MULTI] segments : chaque tournée occupe ses cases à la suite (trait coupé entre deux tournées)
             const segs = [];
             liste.forEach(o => { for (let i = 0; i < o.s; i++) segs.push({ t: o.t, debut: i === 0, fin: i === o.s - 1 }); });
             const multi = liste.length > 1;
-            for (let k = 0; k < GA_NB_CASES; k++) {
+            for (let k = 0; k < gaNbCases(); k++) {
                 const r = rows.sup[k];
                 if (indispo === 'Filmeuse') {
                     const dansDessin = g >= dessin[0] && g < dessin[0] + dessin[1];
                     if (k === 0 || !dansDessin) r.push(gaTd('gris' + bord));
-                    else if (g === dessin[0] && k === 1) r.push(gaTd('', GA_SVG_FILMEUSE(dessin[1] * 48 - 4, (GA_NB_CASES - 1) * 29 - 6),
-                        ' colspan="' + dessin[1] + '" rowspan="' + (GA_NB_CASES - 1) + '" style="padding:0;border:none"'));
+                    else if (g === dessin[0] && k === 1) r.push(gaTd('', GA_SVG_FILMEUSE(dessin[1] * 48 - 4, (gaNbCases() - 1) * 29 - 6),
+                        ' colspan="' + dessin[1] + '" rowspan="' + (gaNbCases() - 1) + '" style="padding:0;border:none"'));
                 } else if (indispo) {
                     if (k === 0) r.push(gaTd((/inutilisable/i.test(indispo) ? 'fonce' : 'peu') + bord,
-                        /inutilisable/i.test(indispo) ? '' : gaEsc(indispo), ' rowspan="' + GA_NB_CASES + '"'));
+                        /inutilisable/i.test(indispo) ? '' : gaEsc(indispo), ' rowspan="' + gaNbCases() + '"'));
                 } else if (b) { /* fusionnée avec la case du n° de tournée */ }
                 else if (finBloquee ? k >= ref.places : k < casesNoires) r.push(gaTd('noir' + bord));
                 else {
@@ -16174,7 +16352,7 @@ function gaRendu() {
             + '<tr class="r-son">' + gaTd('vide') + rows.son.join('') + '</tr>'
             + '<tr class="r-num">' + gaTd('lab lab2', 'N° de gares') + gaTd('vide') + rows.num.join('') + '</tr>'
             + '<tr class="r-tou">' + gaTd('lab lab2', 'N° de Tournée') + gaTd('vide') + rows.tou.join('') + '</tr>'
-            + rows.sup.map((r, k) => '<tr class="r-sup">' + (k === 0 ? gaTd('vert', 'Nb de supports', ' rowspan="' + GA_NB_CASES + '"') : '') + gaTd('vide') + r.join('') + '</tr>').join('')
+            + rows.sup.map((r, k) => '<tr class="r-sup">' + (k === 0 ? gaTd('vert', 'Nb de supports', ' rowspan="' + gaNbCases() + '"') : '') + gaTd('vide') + r.join('') + '</tr>').join('')
             + '</table>';
     });
     document.getElementById('gaBlocs').innerHTML = html;
@@ -16191,15 +16369,14 @@ function gaRendu() {
 
     // compteurs
     const libres = (de, a) => { let n = 0; for (let g = de; g <= a; g++) if (!gaRef(g).indispo && !gaPlan.bloc[g] && !gaPlan.attr[g]) n++; return n; };
-    document.getElementById('gaKC1').textContent = libres(1, 46);
-    document.getElementById('gaKC2').textContent = libres(47, 90);
+    document.getElementById('gaKCh').innerHTML = gaChambres().map(c => '<div class="ga-kpi"><b>' + libres(c.de, Math.min(c.a, gaMaxGare())) + '</b><span>Libres ' + gaEsc(c.nom.toLowerCase()) + '</span></div>').join(''); // [MULTI-SITE]
     document.getElementById('gaKAttr').textContent = Object.keys(gaPlan.attr).length;
     document.getElementById('gaKSup').textContent = Object.keys(gaPlan.attr).reduce((x, g) => x + gaTotalGare(+g), 0);
     // [SATURATION] gares utilisables (hors indisponibles et occasionnelles 87–90) ; occupée = attribuée ou bloquée
     // [SATURATION] répartition : export (tournée 76…), autres tournées, FLUX, blocages (autres motifs), libres
     let satTotal = 0, satLibres = 0;
     const rep = { exp: 0, tou: 0, flux: 0, bloc: 0 }, toursExp = new Set(), toursAutres = new Set(), motifsBloc = {};
-    for (let g = 1; g <= 90; g++) {
+    for (let g = 1; g <= gaMaxGare(); g++) {
         const r = gaRef(g);
         if (r.indispo || r.occasionnelle) continue;
         satTotal++;
@@ -16215,7 +16392,7 @@ function gaRendu() {
         } else satLibres++;
     }
     const satPct = satTotal ? Math.round((satTotal - satLibres) / satTotal * 100) : 0;
-    const satNiv = satPct >= GA_SAT_SATURE ? ['#c0392b', 'Saturé'] : satPct >= GA_SAT_TENDU ? ['#e08a1e', 'Tendu'] : ['#3f8f4a', 'Fluide'];
+    const satNiv = satPct >= gaSatSature() ? ['#c0392b', 'Saturé'] : satPct >= gaSatTendu() ? ['#e08a1e', 'Tendu'] : ['#3f8f4a', 'Fluide'];
     document.getElementById('gaSat').style.setProperty('--satC', satNiv[0]);
     document.getElementById('gaSatPct').textContent = satPct + ' %';
     document.getElementById('gaSatEtat').textContent = satNiv[1];
@@ -16487,7 +16664,7 @@ function gaGrpRepartir() {
 // Prochaine gare libre pour la tournée après les gares de la fenêtre (même sens que les raccourcis « Autres gares »)
 function gaGrpGareSuivante(t) {
     const deja = [gaSel].concat(gaExtras.map(e => e.g), gaGaresDeTournee(t));
-    for (let g = Math.max.apply(null, deja) + 1; g <= 90; g++) if (deja.indexOf(g) === -1 && gaEtatGroupe_(g, t).ok) return g;
+    for (let g = Math.max.apply(null, deja) + 1; g <= gaMaxGare(); g++) if (deja.indexOf(g) === -1 && gaEtatGroupe_(g, t).ok) return g;
     return null;
 }
 function gaGrpAutoSupports() {
@@ -16665,7 +16842,7 @@ function gaRendreGroupe() {
     if (!gaPlan || !gaSel) return;
     const t = gaLireTournee();
     const voisines = [];
-    for (let g = gaSel + 1; g <= 90 && voisines.length < GA_NB_VOISINES; g++) voisines.push(g);
+    for (let g = gaSel + 1; g <= gaMaxGare() && voisines.length < GA_NB_VOISINES; g++) voisines.push(g);
     const zone = document.getElementById('gaVoisines');
     zone.innerHTML = voisines.map(g => {
         const e = gaEtatGroupe_(g, t), on = gaExtras.some(x => x.g === g);
@@ -16711,7 +16888,7 @@ function gaBasculerExtra(g) {
 function gaAjouterAutreGare() {
     const champ = document.getElementById('gaAutreGare');
     const g = Number(champ.value);
-    if (!Number.isInteger(g) || g < 1 || g > 90) { showError('N° de gare entre 1 et 90.'); return; }
+    if (!Number.isInteger(g) || g < 1 || g > gaMaxGare() || !gaPlan.ref.some(d => d.g === g)) { showError('N° de gare inconnu sur le plan (1 à ' + gaMaxGare() + ').'); return; }
     if (g === gaSel) { showError('Gare ' + g + ' : c\'est la gare ouverte.'); return; }
     if (gaExtras.some(x => x.g === g)) { champ.value = ''; return; }
     const e = gaEtatGroupe_(g, gaLireTournee());
@@ -17213,7 +17390,9 @@ async function gaImpLire(champ) {
 }
 
 function gaImpChambreImposee(t) {
-    return t.cleJour >= GA_IMP_CH1_APRES && /MUTUALLOGISTICSENF/.test(t.tr.toUpperCase().replace(/[^A-Z]/g, '')) ? 1 : 0;
+    // [MULTI-SITE] transporteur, heure et chambre réglés dans Configuration > Plan des gares
+    const r = gaImposee(), norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return r.transporteur && t.cleJour >= r.apres && norm(t.tr).indexOf(norm(r.transporteur)) !== -1 ? r.chambre : 0;
 }
 
 // Calcul des suggestions sur le plan actuel → { deja: [...], sugg: [...] }
@@ -17222,19 +17401,19 @@ function gaImpCalculer() {
     const surPlan = {};
     // [MULTI] toutes les tournées des gares ; [PORTES] tournée à une porte rouge = déjà garée (sans gare)
     Object.keys(gaPlan.attr).forEach(g => gaTourneesGare(+g).forEach(o => { (surPlan[o.t] = surPlan[o.t] || []).push(+g); }));
-    GA_PORTES_ORDRE.forEach(p => (gaPortes()[p] || []).forEach(x => { surPlan[x.t] = surPlan[x.t] || []; }));
+    gaPortesOrdre().forEach(p => (gaPortes()[p] || []).forEach(x => { surPlan[x.t] = surPlan[x.t] || []; }));
     const deja = [], aPlacer = [];
     gaImpTournees().forEach(t => {
         if (surPlan[t.t]) deja.push(Object.assign(t, { garesPlan: surPlan[t.t].sort((a, b) => a - b) }));
         else if (!gaImp.parties[t.t]) aPlacer.push(t);
     });
-    const chambre = g => g <= 46 ? 1 : 2;
+    const chambre = g => gaNumChambre(g); // [MULTI-SITE]
     // gares prises par une tournée du plan déjà garée : réutilisables après son départ (vague suivante)
     const garesDeja = {};
     // [MULTI] une gare à plusieurs tournées n'est jamais réutilisée par la vague suivante
     deja.forEach(t => t.garesPlan.forEach(g => { if (gaTourneesGare(g).length < 2) garesDeja[g] = true; }));
     const utilisables = [];
-    for (let g = 1; g <= 90; g++) {
+    for (let g = 1; g <= gaMaxGare(); g++) {
         const r = gaRef(g);
         if (!r.indispo && !r.occasionnelle && !gaPlan.bloc[g] && (!gaPlan.attr[g] || garesDeja[g])) utilisables.push(g);
     }
@@ -17263,7 +17442,7 @@ function gaImpCalculer() {
     // éclatée : une seule chambre, plus petit écart entre 1re et dernière gare
     function eclatee(sup, ch) {
         let best = null;
-        [1, 2].filter(c => !ch || c === ch).forEach(c => {
+        gaChambres().map((x, i) => i + 1).filter(c => !ch || c === ch).forEach(c => {
             const dispo = utilisables.filter(g => libre[g] && chambre(g) === c);
             for (let i = 0; i < dispo.length; i++) {
                 let somme = 0;
@@ -17283,7 +17462,7 @@ function gaImpCalculer() {
 
     aPlacer.forEach(t => {
         const ch = gaImpChambreImposee(t);
-        t.ch1 = ch === 1;
+        t.ch1 = ch > 0; t.chImp = ch; // [MULTI-SITE] chambre imposée par la règle du site
         let bloc = chercher(t.sup, ch);
         while (!bloc && enPlace.length) {               // quai plein : la tournée qui part le plus tôt libère ses gares
             const partie = enPlace.shift();
@@ -17447,7 +17626,7 @@ function gaImpRendreListe() {
         } else if (e && e.s) {
             const t = e.s;
             const tags = (t.eclatee ? '<span class="ga-imp-tag ecl">éclatée</span>' : '')
-                + (t.ch1 ? '<span class="ga-imp-tag ch1">chambre 1 imposée</span>' : '')
+                + (t.ch1 ? '<span class="ga-imp-tag ch1">' + gaEsc((gaChambres()[t.chImp - 1] || {}).nom || 'Chambre') + ' imposée</span>' : '')
                 + (t.vague > 1 ? '<span class="ga-imp-tag w">vague ' + t.vague + '</span>' : '<span class="ga-imp-tag s">suggestion</span>');
             const gares = t.gares.length ? 'G ' + gaImpPlage(t.gares.map(x => x.g)) : '<span class="ga-imp-err">pas de place : libérer des gares</span>';
             lignes.push('<div class="ga-imp-l' + (t.vague > 1 ? ' v2' : '') + '">' + heure(t) + tour(t) + sup(t)
