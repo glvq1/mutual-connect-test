@@ -1126,6 +1126,8 @@ html.mc-sombre .mat-consigne-mail { color: var(--primary); }
 .cfg-liste:first-child { border-top: 0; } .cfg-liste .op-input { margin: 0; } .cfg-liste b { overflow-wrap: anywhere; }
 .cfg-liste-act { display: flex; gap: 6px; } .cfg-liste-act .btn-reset { min-width: 52px; }
 @media (max-width: 640px) { .cfg-liste { grid-template-columns: minmax(0, 1fr) auto; } .cfg-liste b { grid-column: 1 / -1; } }
+.cfg-lc-ligne { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) auto; gap: 8px; margin-bottom: 8px; align-items: center; }
+.cfg-lc-ligne .op-input { margin: 0; } .cfg-lc-ligne .btn-reset { width: auto; min-width: 56px; margin: 0; }
 .cfg-gd-apercu { overflow-x: auto; padding: 6px 0; }
 .cfg-gd-rang { display: flex; gap: 2px; margin-bottom: 10px; align-items: stretch; width: max-content; }
 .cfg-gd-g { min-width: 28px; height: 34px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; border: 1px solid #c9c2b2; color: #3a3a3a; }
@@ -4099,7 +4101,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.15.0</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.16.0</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -5710,6 +5712,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                     <div class="cfg-blocs">
                         <button type="button" class="cfg-bloc" id="cfgBlocSites" style="display:none;" onclick="cfgOuvrirVue('sites')"><span class="cfg-bloc-ico c-site">🏭</span><span><b>Sites</b><small>Créer et gérer les sites (super-admin)</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('modules')"><span class="cfg-bloc-ico c-mod">🧩</span><span><b>Modules du site</b><small>Activer, renommer, ordonner blocs et modules</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('listesChoix')"><span class="cfg-bloc-ico c-regle">🗂️</span><span><b>Listes de choix</b><small>Engins, filmeuses, imprimantes, niveaux, raisons…</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('garesDispo')"><span class="cfg-bloc-ico c-mod">🅿️</span><span><b>Plan des gares</b><small>Rangées, portes rouges, chambres, cases, saturation</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('regles')"><span class="cfg-bloc-ico c-regle">📐</span><span><b>Règles</b><small>Relances, pastilles, délais du site</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('forms')"><span class="cfg-bloc-ico c-fp">🛠️</span><span><b>Formulaires</b><small>Modifier ceux de l'appli, créer formulaires, tableaux et calques</small></span></button>
@@ -5766,6 +5769,15 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                             <button type="button" class="btn-reset" onclick="cfgAfficherModules()">↩️ Annuler les changements</button>
                             <button type="button" class="btn-submit" onclick="cfgEnregistrerModules()">💾 Enregistrer</button>
                         </div>
+                    </div>
+                </div>
+
+                <!-- [MULTI-SITE] Listes de choix des écrans -->
+                <div id="cfgVueListesChoix" class="cfg-vue" style="display:none;">
+                    <div class="form-group cfg-carte">
+                        <label class="field-label">Listes de choix</label>
+                        <div class="cfg-aide">Listes utilisées par les écrans de l'appli, propres à ce site. « Rétablir » remet la liste d'origine. Les listes des formulaires (Quoi ?, problèmes des locaux…) se modifient dans Formulaires.</div>
+                        <div id="cfgLcListe"></div>
                     </div>
                 </div>
 
@@ -7478,7 +7490,7 @@ function qhseMaintenantLocal() {
 function initQhse() {
     const prev = document.getElementById('qhsePrevenus');
     prev.innerHTML = '';
-    QHSE_PREVENUS.forEach(p => {
+    mcListe('qhse_prevenus').forEach(p => {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'radio-btn'; b.textContent = p; b.dataset.value = p; b.dataset.group = 'qhsePrevenus';
         b.onclick = () => {
@@ -7990,13 +8002,13 @@ function loadTourneesData(silencieux) {
                 if (data && Array.isArray(data)) {
                     cache.tournees = { rows: data, rows_quai: [], lastUpdate: null };
                 } else {
-                    cache.tournees = data || { rows: initialTourneesData, rows_quai: [], lastUpdate: null };
-                    if (!cache.tournees.rows) cache.tournees.rows = initialTourneesData;
+                    cache.tournees = data || { rows: [], rows_quai: [], lastUpdate: null };
+                    if (!cache.tournees.rows) cache.tournees.rows = [];
                     if (!cache.tournees.rows_quai) cache.tournees.rows_quai = [];
                 }
                 resolve(cache.tournees);
             })
-            .withFailureHandler(() => { if (!silencieux) hideLoading(); cache.tournees = { rows: initialTourneesData, rows_quai: [], lastUpdate: null }; resolve(cache.tournees); })
+            .withFailureHandler(() => { if (!silencieux) hideLoading(); cache.tournees = { rows: [], rows_quai: [], lastUpdate: null }; resolve(cache.tournees); })
             .loadData('tourneesData');
     });
 }
@@ -8079,8 +8091,8 @@ function createTourneeRow(data, isNewRow) {
     const row = document.createElement('tr');
     const shouldDisable = !isNewRow && (data.allee !== '' && data.niveau !== '' && data.cote !== '');
     const d = shouldDisable ? 'disabled' : '';
-    const niveauOpts = ['Sol', '10'];
-    const coteOpts = ['Pair', 'Impair'];
+    const niveauOpts = mcListe('tg_niveaux'); // [MULTI-SITE] listes de choix du site
+    const coteOpts = mcListe('tg_cotes');
     let nv = `<select ${d}><option value="">--</option>`;
     niveauOpts.forEach(o => { nv += `<option value="${o}" ${data.niveau===o?'selected':''}>${o}</option>`; });
     nv += '</select>';
@@ -8279,10 +8291,10 @@ function updateAnomalieRowVisibility(row) {
 function createAnomalieRow(data) {
     const row = document.createElement('tr');
     let niveauOpts = '<select><option value="">--</option>';
-    NIVEAUX_ANOMALIE.forEach(o => { niveauOpts += `<option value="${o}" ${(data.niveau||'')=== o?'selected':''}>${o}</option>`; });
+    mcListe('anomalie_niveaux').forEach(o => { niveauOpts += `<option value="${o}" ${(data.niveau||'')=== o?'selected':''}>${o}</option>`; });
     niveauOpts += '</select>';
     let raisonOpts = '<select class="anomalie-raison" onchange="updateAnomalieRowVisibility(this.closest(\'tr\'))"><option value="">--</option>';
-    RAISONS_ANOMALIE.forEach(o => { raisonOpts += `<option value="${o}" ${(data.raison||'')=== o?'selected':''}>${o}</option>`; });
+    mcListe('anomalie_raisons').forEach(o => { raisonOpts += `<option value="${o}" ${(data.raison||'')=== o?'selected':''}>${o}</option>`; });
     raisonOpts += '</select>';
     const raison = data.raison || '';
     const needsIFLS = RAISONS_IFLS.includes(raison);
@@ -8767,7 +8779,7 @@ function renderDbEngins(pannes) {
     const grid = document.getElementById('dbEngGrid');
     if (!grid || typeof ENGINS_STRUCTURE === 'undefined') return;
     let dispoTot = 0, tot = 0, html = '';
-    ENGINS_STRUCTURE.forEach(cat => {
+    mcListe('engins').forEach(cat => {
         const enPanneCat = cat.numeros.map(n => cat.code + n).filter(id => pannes[id]);
         const total = cat.numeros.length;
         const dispo = total - enPanneCat.length;
@@ -10214,6 +10226,7 @@ const CFG_VUES = {
     modules: { titre: 'Modules du site', icone: '🧩', div: 'cfgVueModules' },
     regles:  { titre: 'Règles', icone: '📐', div: 'cfgVueRegles' },
     garesDispo: { titre: 'Plan des gares', icone: '🅿️', div: 'cfgVueGaresDispo' },
+    listesChoix: { titre: 'Listes de choix', icone: '🗂️', div: 'cfgVueListesChoix' },
     forms:   { titre: 'Formulaires', icone: '🛠️', div: 'cfgVueForms' },
     envoi:   { titre: 'Envoi des mails', icone: '📨', div: 'cfgVueEnvoi' }
 };
@@ -10301,7 +10314,7 @@ function cfgOuvrirVue(vue) {
     if (cfgVue === 'journal') { cfgJFiltre = ''; cfgJTout = false; cfgAfficherJournal(); }
     if (cfgVue === 'sites') cfgChargerSites();
     if (cfgVue === 'garesDispo') cfgGdCharger();
-    if (['modules', 'regles', 'forms', 'envoi'].indexOf(cfgVue) !== -1) cfgChargerConfigSite(cfgVue);
+    if (['modules', 'regles', 'forms', 'envoi', 'listesChoix'].indexOf(cfgVue) !== -1) cfgChargerConfigSite(cfgVue);
     window.scrollTo(0, 0);
 }
 
@@ -10817,6 +10830,26 @@ function cfgCreerSite() {
 // Au démarrage : config gardée sur l'appareil appliquée tout de suite, puis relue (getConfigSite).
 // Catalogue lu dans la page : tuiles de l'accueil (blocs) et cartes des sous-menus (modules).
 let mcConfigSite = null;
+// [MULTI-SITE] Listes de choix des écrans (Configuration > Listes de choix) : liste du site, sinon celle de l'appli
+const MC_LISTES_DEF = {
+    tg_niveaux:       { groupe: 'Tournées gerbées', nom: 'Niveaux', defaut: () => ['Sol', '10'] },
+    tg_cotes:         { groupe: 'Tournées gerbées', nom: 'Côtés', defaut: () => ['Pair', 'Impair'] },
+    anomalie_raisons: { groupe: 'Zone anomalie', nom: 'Raisons', defaut: () => RAISONS_ANOMALIE,
+                        aide: 'Retour fournisseur et Anomalie réception demandent l\'IFLS, RAL/RAQ et Retour magasin la tournée, Palette en squat l\'adresse. Une nouvelle raison n\'ouvre pas de champ en plus.' },
+    anomalie_niveaux: { groupe: 'Zone anomalie', nom: 'Niveaux', defaut: () => NIVEAUX_ANOMALIE },
+    qhse_prevenus:    { groupe: 'QHSE', nom: 'Personnes prévenues', defaut: () => QHSE_PREVENUS, aide: '« Personne » exclut les autres choix, « Autre » rend la description obligatoire.' },
+    filmeuses:        { groupe: 'Technique', nom: 'Filmeuses', defaut: () => FILMEUSES_IDS },
+    imprimantes:      { groupe: 'Technique', nom: 'Imprimantes en chambre', defaut: () => IMPRIMANTES_IDS },
+    engins:           { groupe: 'Technique', nom: 'Engins', type: 'table', defaut: () => ENGINS_STRUCTURE,
+                        champs: [{ k: 'code', nom: 'Code (préfixe)' }, { k: 'label', nom: 'Famille' }, { k: 'numeros', nom: 'Numéros, séparés par des virgules', liste: true }],
+                        aide: 'Identifiant d\'un engin = code + numéro (ex. P12). Changer un code coupe le lien avec les anciennes remontées.' },
+    portes_sas:       { groupe: 'Technique', nom: 'Portes et sas', type: 'table', defaut: () => PORTES_SAS,
+                        champs: [{ k: 'label', nom: 'Nom court' }, { k: 'detail', nom: 'Détail' }, { k: 'value', nom: 'Libellé complet' }] }
+};
+function mcListe(cle) {
+    const o = mcConfigSite && mcConfigSite.listesChoix && mcConfigSite.listesChoix[cle];
+    return Array.isArray(o) && o.length ? o : MC_LISTES_DEF[cle].defaut();
+}
 // Nom et identité du site (en-tête de l'accueil, bon d'emballages). Allonnes tant que la config n'est pas lue.
 function mcNomSite() {
     const i = mcConfigSite && mcConfigSite.identite;
@@ -10888,6 +10921,7 @@ function mcAppliquerConfigSite(cfg) {
     if (Number(r.seuil_pastilles_h) > 0) MC_SEUIL_ANCIEN_H = Number(r.seuil_pastilles_h);
     if (Number(r.config_inactivite_min) > 0) CFG_INACTIVITE = Number(r.config_inactivite_min) * 60000;
     fpInjecterTuiles(cfg.formulaires || []);
+    try { if (document.getElementById('qhsePrevenus') && typeof initQhse === 'function') initQhse(); } catch (e) {} // listes de choix du site
     mcAppliquerFormsAppli(cfg.formsAppli || {});
     mcMajBoutonSite(cfg.sites || []);
     const dd = document.getElementById('dbDate');
@@ -11577,6 +11611,7 @@ function cfgAfficherVueSite(vue) {
     if (vue === 'regles') cfgAfficherRegles();
     if (vue === 'forms') cfgAfficherForms();
     if (vue === 'envoi') { cfgAfficherMails(); cfgAfficherListes(); }
+    if (vue === 'listesChoix') cfgLcAfficher();
 }
 function cfgRetourSite_(res, vue) {
     hideLoading();
@@ -12143,6 +12178,53 @@ function cfgEnregistrerMails() {
     showLoading();
     google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'envoi')).withFailureHandler(cfgEchec_).cfgEnregistrerMails(cfgMdpSession, conf);
 }
+// ----- Listes de choix des écrans -----
+let cfgLcEdit = {};
+function cfgLcAfficher() {
+    const conf = cfgSiteDonnees.listesChoix || {};
+    const groupes = {};
+    Object.keys(MC_LISTES_DEF).forEach(k => { const g = MC_LISTES_DEF[k].groupe; (groupes[g] = groupes[g] || []).push(k); });
+    cfgLcEdit = {};
+    document.getElementById('cfgLcListe').innerHTML = Object.keys(groupes).map(g => '<div class="cfg-fa-bloc">' + dbEsc(g) + '</div>' + groupes[g].map(k => {
+        const d = MC_LISTES_DEF[k], perso = Array.isArray(conf[k]) && conf[k].length;
+        const valeurs = JSON.parse(JSON.stringify(perso ? conf[k] : d.defaut()));
+        cfgLcEdit[k] = valeurs;
+        return '<div class="cfg-liste-a" data-k="' + k + '"><div class="cfg-liste-a-tete"><b>' + dbEsc(d.nom) + '</b>' + (perso ? '<span class="cfg-fa-tag">Modifiée sur ce site</span>' : '') + '</div>'
+            + (d.aide ? '<div class="cfg-aide">' + dbEsc(d.aide) + '</div>' : '')
+            + (d.type === 'table' ? '<div class="cfg-lc-table"></div><button type="button" class="btn-reset" data-a="ligne">＋ Ajouter une ligne</button>'
+                : '<textarea class="op-input fp-long" rows="4" aria-label="' + dbEsc(d.nom) + ', un choix par ligne">' + dbEsc(valeurs.join('\n')) + '</textarea><div class="cfg-aide">Un choix par ligne, dans l\'ordre d\'affichage.</div>')
+            + '<div class="cfg-liste-act"><button type="button" class="btn-reset" data-a="retab">↩️ Rétablir</button><button type="button" class="btn-submit" data-a="enr">💾 Enregistrer</button></div></div>';
+    }).join('')).join('');
+    document.querySelectorAll('#cfgLcListe .cfg-liste-a').forEach(div => {
+        const k = div.dataset.k, d = MC_LISTES_DEF[k];
+        if (d.type === 'table') cfgLcTable_(div, k);
+        const add = div.querySelector('[data-a=ligne]');
+        if (add) add.onclick = () => { const o = {}; d.champs.forEach(c => { o[c.k] = c.liste ? [] : ''; }); cfgLcEdit[k].push(o); cfgLcTable_(div, k); };
+        const envoyer = v => { showLoading(); google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'listesChoix')).withFailureHandler(cfgEchec_).cfgEnregistrerListeChoix(cfgMdpSession, k, v); };
+        div.querySelector('[data-a=retab]').onclick = async () => { if (await askConfirm('Remettre la liste « ' + d.nom + ' » d\'origine pour ce site ?', { title: 'Rétablir' })) envoyer(null); };
+        div.querySelector('[data-a=enr]').onclick = () => {
+            let v;
+            if (d.type === 'table') v = cfgLcEdit[k].filter(o => d.champs.some(c => c.liste ? o[c.k].length : String(o[c.k] || '').trim()));
+            else v = div.querySelector('textarea').value.split('\n').map(s => s.trim()).filter(Boolean);
+            if (!v.length) { showError('La liste ne peut pas être vide. Utiliser « Rétablir » pour revenir à l\'origine.'); return; }
+            envoyer(v);
+        };
+    });
+}
+function cfgLcTable_(div, k) {
+    const d = MC_LISTES_DEF[k], l = cfgLcEdit[k], box = div.querySelector('.cfg-lc-table');
+    box.innerHTML = l.map((o, i) => '<div class="cfg-lc-ligne" data-i="' + i + '" style="grid-template-columns:repeat(' + d.champs.length + ',minmax(0,1fr)) auto">' + d.champs.map(c => '<input type="text" class="op-input" data-c="' + c.k + '" placeholder="' + dbEsc(c.nom) + '" aria-label="' + dbEsc(c.nom) + '" value="'
+        + dbEsc(c.liste ? (o[c.k] || []).join(', ') : (o[c.k] || '')) + '">').join('') + '<button type="button" class="btn-reset" data-x="1" aria-label="Supprimer">🗑️</button></div>').join('');
+    box.querySelectorAll('.cfg-lc-ligne').forEach(ligne => {
+        const o = l[Number(ligne.dataset.i)];
+        ligne.querySelectorAll('[data-c]').forEach(inp => {
+            const c = d.champs.find(x => x.k === inp.dataset.c);
+            inp.oninput = () => { o[c.k] = c.liste ? inp.value.split(',').map(s => s.trim()).filter(Boolean) : inp.value; };
+        });
+        ligne.querySelector('[data-x]').onclick = () => { l.splice(Number(ligne.dataset.i), 1); cfgLcTable_(div, k); };
+    });
+}
+
 // ----- Plan des gares : disposition du site (serveur : GaresDispo.gs) -----
 let cfgGd = null;
 function cfgGdCharger() {
@@ -14514,14 +14596,14 @@ function majResumePanne(resumeId, rowsSelector) {
 }
 
 const PORTES_ITEMS = [{ groupe: 'Sas et accès quais' }]
-    .concat(PORTES_SAS.map(p => ({ id: p.value, label: p.label, detail: p.detail })))
+    .concat(mcListe('portes_sas').map(p => ({ id: p.value, label: p.label, detail: p.detail })))
     .concat([{ groupe: 'Portes de quai' }])
     .concat(Array.from({ length: NB_PORTES_QUAI }, (_, k) => ({ id: 'Porte de quai ' + (k + 1), label: 'Quai ' + (k + 1) })));
 
-function renderFilmeuseTable()   { return renderMachineTable('filmeuseTableBody',   FILMEUSES_IDS,   4, 'Filmeuse(s)', 'resumeFilmeuse'); }
+function renderFilmeuseTable()   { return renderMachineTable('filmeuseTableBody',   mcListe('filmeuses'),   4, 'Filmeuse(s)', 'resumeFilmeuse'); }
 function renderImprimanteTable() {
     if (imprVue === 'bureaux') renderXeroxTable(); // [XEROX] rafraîchissement auto : l'onglet ouvert suit
-    return renderMachineTable('imprimanteTableBody', IMPRIMANTES_IDS, 6, 'Imprimante',  'resumeImprimante');
+    return renderMachineTable('imprimanteTableBody', mcListe('imprimantes'), 6, 'Imprimante',  'resumeImprimante');
 }
 function renderXeroxTable()      { return renderMachineTable('xeroxTableBody',      XEROX_ITEMS,     6, 'Imprimante',  'resumeXerox'); } // [XEROX]
 function renderPorteTable()      { return renderMachineTable('porteTableBody',      PORTES_ITEMS,    8, 'Porte',       'resumePortes'); }
@@ -14773,7 +14855,7 @@ async function renderEnginsForm() {
     const enPanne = await getEnginsEnPanneActuels();
     accordion.innerHTML = '';
 
-    ENGINS_STRUCTURE.forEach((cat, idx) => {
+    mcListe('engins').forEach((cat, idx) => {
         const section = document.createElement('div');
         section.className = 'engins-cat';
         section.dataset.code = cat.code;
