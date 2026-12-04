@@ -4039,7 +4039,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.12.0</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.12.1</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -4068,7 +4068,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div id="menuPrincipal">
             <div class="db-top">
                 <div class="db-head">
-                    <p class="db-date" id="dbDate">Mutual Logistics Allonnes</p>
+                    <p class="db-date" id="dbDate"></p>
                     <h1 class="db-title">Tableau de bord du jour</h1>
                 </div>
                 <div id="enginsStatusBanner" class="engins-status-banner" role="button" tabindex="0" onclick="showForm('formEngins')" style="display:none;"></div>
@@ -5650,7 +5650,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                     <div class="cfg-blocs">
                         <button type="button" class="cfg-bloc" id="cfgBlocSites" style="display:none;" onclick="cfgOuvrirVue('sites')"><span class="cfg-bloc-ico c-site">🏭</span><span><b>Sites</b><small>Créer et gérer les sites (super-admin)</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('modules')"><span class="cfg-bloc-ico c-mod">🧩</span><span><b>Modules du site</b><small>Activer, renommer, ordonner blocs et modules</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('regles')"><span class="cfg-bloc-ico c-regle">📐</span><span><b>Règles</b><small>Relances, pastilles, délais du site</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('regles')"><span class="cfg-bloc-ico c-regle">📐</span><span><b>Règles et identité</b><small>Délais, relances, adresse du site</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('forms')"><span class="cfg-bloc-ico c-fp">🛠️</span><span><b>Créer un formulaire</b><small>Nouveau module sans code</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('envoi')"><span class="cfg-bloc-ico c-envoi">📨</span><span><b>Envoi des mails</b><small>Compte d'envoi et quota du site</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mails')"><span class="cfg-bloc-ico c-mail">✉️</span><span><b>Destinataires des mails</b><small>Qui reçoit quel mail</small></span></button>
@@ -5718,6 +5718,20 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                             <button type="button" class="btn-reset" onclick="cfgAfficherRegles()">↩️ Annuler les changements</button>
                             <button type="button" class="btn-submit" onclick="cfgEnregistrerRegles()">💾 Enregistrer</button>
                         </div>
+                    </div>
+
+                    <div class="form-group cfg-carte">
+                        <label class="field-label">Identité du site</label>
+                        <div class="cfg-aide">En-têtes du bon d'emballages et de la commande de bennes. Le nom affiché sur l'accueil se change dans Sites (super-admin).</div>
+                        <div class="cfg-grille2" id="cfgIdentite">
+                            <input type="text" class="op-input" data-k="societe" maxlength="80" placeholder="Société (ex. MUTUAL LOGISTICS EFR)">
+                            <input type="text" class="op-input" data-k="tel" maxlength="80" placeholder="Téléphone / fax">
+                            <input type="text" class="op-input" data-k="adresse1" maxlength="80" placeholder="Adresse, ligne 1">
+                            <input type="text" class="op-input" data-k="adresse2" maxlength="80" placeholder="Adresse, ligne 2">
+                            <input type="text" class="op-input" data-k="cpVille" maxlength="80" placeholder="Code postal et ville">
+                            <input type="text" class="op-input" data-k="legal" maxlength="160" placeholder="SIRET, TVA, RCS">
+                        </div>
+                        <div class="cfg-actions"><button type="button" class="btn-submit" onclick="cfgEnregistrerIdentite()">💾 Enregistrer l'identité</button></div>
                     </div>
                 </div>
 
@@ -8538,7 +8552,7 @@ async function updateAllBadges() {
     mcPastillesBlocs(pending); // [PASTILLES]
 
     const d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-    dbTxt('dbDate', d.charAt(0).toUpperCase() + d.slice(1) + ' · Mutual Logistics Allonnes');
+    dbTxt('dbDate', d.charAt(0).toUpperCase() + d.slice(1) + ' · ' + mcNomSite()); // [MULTI-SITE]
 
     renderEnginsStatusBanner(all);
     renderDbLive(all);
@@ -10027,7 +10041,7 @@ const CFG_VUES = {
     journal: { titre: 'Journal des modifications', icone: '📋', div: 'cfgVueJournal' },
     sites:   { titre: 'Sites', icone: '🏭', div: 'cfgVueSites' }, // [MULTI-SITE]
     modules: { titre: 'Modules du site', icone: '🧩', div: 'cfgVueModules' },
-    regles:  { titre: 'Règles', icone: '📐', div: 'cfgVueRegles' },
+    regles:  { titre: 'Règles et identité', icone: '📐', div: 'cfgVueRegles' },
     forms:   { titre: 'Créer un formulaire', icone: '🛠️', div: 'cfgVueForms' },
     envoi:   { titre: 'Envoi des mails', icone: '📨', div: 'cfgVueEnvoi' }
 };
@@ -10630,6 +10644,17 @@ function cfgCreerSite() {
 // Au démarrage : config gardée sur l'appareil appliquée tout de suite, puis relue (getConfigSite).
 // Catalogue lu dans la page : tuiles de l'accueil (blocs) et cartes des sous-menus (modules).
 let mcConfigSite = null;
+// Nom et identité du site (en-tête de l'accueil, bon d'emballages). Allonnes tant que la config n'est pas lue.
+function mcNomSite() {
+    const i = mcConfigSite && mcConfigSite.identite;
+    if (i && i.nomSite) return i.nomSite;
+    const s = (typeof mcSitesConnus !== 'undefined' ? mcSitesConnus : []).find(x => x.id === mcSiteAppareil());
+    return s ? s.nom : (mcSiteAppareil() === 'allonnes' ? 'Mutual Logistics Allonnes' : mcSiteAppareil());
+}
+function mcIdentite() {
+    return (mcConfigSite && mcConfigSite.identite) || (mcSiteAppareil() === 'allonnes'
+        ? { adresse1: 'ZAC du Monné', adresse2: 'Rue du Châtelet', cpVille: '72700 ALLONNES' } : {});
+}
 function mcCleConfigSite_() { return 'mc_cfg_site_' + mcSiteAppareil(); }
 
 function mcIdDepuisOnclick_(el) {
@@ -10691,6 +10716,8 @@ function mcAppliquerConfigSite(cfg) {
     if (Number(r.config_inactivite_min) > 0) CFG_INACTIVITE = Number(r.config_inactivite_min) * 60000;
     fpInjecterTuiles(cfg.formulaires || []);
     mcMajBoutonSite(cfg.sites || []);
+    const dd = document.getElementById('dbDate');
+    if (dd) { const d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); dd.textContent = d.charAt(0).toUpperCase() + d.slice(1) + ' · ' + mcNomSite(); }
     try { if (typeof updateAllBadges === 'function') updateAllBadges(); } catch (e) {}
 }
 
@@ -11038,9 +11065,17 @@ function cfgEnregistrerModules() {
 
 // ----- Règles -----
 function cfgAfficherRegles() {
+    const idt = cfgSiteDonnees.identite || {};
+    document.querySelectorAll('#cfgIdentite [data-k]').forEach(i => { i.value = idt[i.dataset.k] || ''; });
     const def = cfgSiteDonnees.reglesDef || {}, val = cfgSiteDonnees.regles || {};
     document.getElementById('cfgRegles').innerHTML = Object.keys(def).map(k => '<div class="cfg-regle"><div><b>' + dbEsc(def[k].nom) + '</b><small>' + dbEsc(def[k].aide)
         + ' · défaut ' + def[k].defaut + '</small></div><input type="number" class="op-input" data-cle="' + k + '" min="' + def[k].min + '" max="' + def[k].max + '" value="' + dbEsc(val[k]) + '" inputmode="numeric"></div>').join('');
+}
+function cfgEnregistrerIdentite() {
+    const r = {};
+    document.querySelectorAll('#cfgIdentite [data-k]').forEach(i => { r[i.dataset.k] = i.value.trim(); });
+    showLoading();
+    google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'regles')).withFailureHandler(cfgEchec_).cfgEnregistrerIdentite(cfgMdpSession, r);
 }
 function cfgEnregistrerRegles() {
     const r = {};
@@ -11828,8 +11863,10 @@ function bnnApercu() {
     if (!c) { el.innerHTML = '<div class="op-vide">Chargement…</div>'; return; }
     const ligne = t => '<div class="bt-l">' + dbEsc(t.benne.replace(/ m3$/, '')) + ' m<sup>3</sup> <b class="bt-mot">' + dbEsc(t.contenu) + '</b>'
         + (bnnSel.indexOf(t.id) !== -1 ? ' <span class="bt-x">X</span>' : '') + '</div>';
-    el.innerHTML = '<table class="bt-hd"><tr><td class="bt-soc"><b class="bt-n">MUTUAL LOGISTICS EFR</b><br><b>ZAC du Monné – 72 700 Allonnes</b><br><b>Tél : 02.43.21.41.90 - Fax : 02.43.21.42.57</b>'
-        + '<br><small>SIRET 500 509 518 000 22 - TVA : FR 91 500 509 518  RCS CAEN B 500 509 518</small></td><td class="bt-logo" rowspan="2"><b>Mutual</b>logistics</td></tr><tr><td class="bt-vide"></td></tr>'
+    const em = c.emetteur || { nom: '', lignes: [] }; // [MULTI-SITE] identité du site
+    const emL = em.lignes || [];
+    el.innerHTML = '<table class="bt-hd"><tr><td class="bt-soc"><b class="bt-n">' + dbEsc(em.nom) + '</b>' + emL.slice(0, 2).map(l => '<br><b>' + dbEsc(l) + '</b>').join('')
+        + (emL[2] ? '<br><small>' + dbEsc(emL[2]) + '</small>' : '') + '</td><td class="bt-logo" rowspan="2"><b>Mutual</b>logistics</td></tr><tr><td class="bt-vide"></td></tr>'
         + '<tr><td class="bt-c" colspan="2"><table class="bt-ref"><tr><th>Référence :</th><th>Date :</th><th>Page</th></tr><tr><td>(à l\'envoi)</td><td>' + bnnFr(bnnAujourdhui()) + '</td><td>1/ 1</td></tr></table></td></tr></table>'
         + '<div class="bt-co"><b>De :</b><span><b>Mutual Logistics EFR</b></span><b>A :</b><span><b>' + dbEsc(c.prestataire.nom) + '</b></span>'
         + '<b>Numéro :</b><span>' + dbEsc(c.prestataire.tel) + '</span><b>Email :</b><span class="bt-mail">' + dbEsc(c.prestataire.email) + '</span></div>'
@@ -12590,9 +12627,8 @@ function beDrawForm(ctx, s, numero) {
         ctx.drawImage(BE_LOGO, 44, 92, lw, lh);
     }
     const serif = 'Tinos, "Times New Roman", serif';
-    text('ZAC du Monné', 48, 179, { size: 21, weight: '700', family: serif });
-    text('Rue du Châtelet', 48, 206, { size: 21, weight: '700', family: serif });
-    text('72700 ALLONNES', 48, 233, { size: 21, weight: '700', family: serif });
+    const idt = mcIdentite(); // [MULTI-SITE] adresse du site
+    [idt.adresse1, idt.adresse2, idt.cpVille].filter(Boolean).forEach((l, i) => text(l, 48, 179 + i * 27, { size: 21, weight: '700', family: serif }));
 
     text("BON D'EMBALLAGES", 724, 96, { size: 22, weight: '700', align: 'center' });
     text('Livré par :', 421, 132);
