@@ -3936,7 +3936,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.9.1</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.9.2</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -16908,13 +16908,15 @@ function expAnalyserFichier(rows, auj) {
         nbLignes++;
         const vp = col.plan >= 0 ? dateHeure(r[col.plan], anneeAuj) : { j: '' };
         const vc = col.dch >= 0 ? dateHeure(r[col.dch], vp.j ? Number(vp.j.slice(0, 4)) : anneeAuj) : { j: '', h: '' };
-        let jour = vp.j || vc.j;
+        let jour = vc.j || vp.j;
         if (vp.j && vc.j) {
             let jc = vc.j;
             if (Math.abs(ecart(jc, vp.j)) > 300) jc = vp.j.slice(0, 4) + jc.slice(4);  // année tapée de travers (2025 au lieu de 2026)
-            if (Math.abs(ecart(jc, vp.j)) <= 1) jour = jc;
-            else jour = vp.j;
-            if (jc !== vc.j || Math.abs(ecart(jc, vp.j)) > 1) {
+            // [FIX] la date de chargement fait foi : la date de plan peut tomber 1 à 7 jours après
+            // (ex. chargé le 05/12 à 3h pour un plan du 07/12). On ne prend le plan que si le chargement est incohérent.
+            const avance = ecart(vp.j, jc);              // jours entre chargement et plan
+            jour = (avance >= -1 && avance <= 7) ? jc : vp.j;
+            if (jc !== vc.j || jour !== jc) {
                 if (jour >= auj) alertes.push({ voyage: '', client: client, texte: 'Date de chargement « ' + txt(r[col.dch], 40) + ' » lue ' + fr(jour) + ' (date de plan ' + fr(vp.j) + ')' });
             }
         }
