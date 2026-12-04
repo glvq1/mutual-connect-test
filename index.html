@@ -15,6 +15,28 @@
 window.MC_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxbm1vLfINpV-_amVyCflk6pdR5A7LhXDJjoWTR2U13H6ywkLq718pEZ7n_N31EZWRp/exec';
 // Modules passés sur Supabase (les autres restent sur Apps Script). Clé publique : lecture et fonctions contrôlées seulement.
 window.MC_SUPABASE = {"url": "https://qrxdmibqzycumbzdxgyd.supabase.co", "cle": "sb_publishable_VFoLXNLumDvr6U3UF-DqRQ_Ww5EAlnj", "site": "allonnes", "modules": {"gares": true, "remontees": true, "stockage": true, "colis": true, "entretien": true, "chargement": true, "indicateurs": true, "exports": true}};
+// [MULTI-SITE] Site de l'appareil : lien d'installation « ?site=code » (gardé ensuite dans le navigateur),
+// sinon le site par défaut. Changé depuis Configuration (mcChangerSite), puis la page est rechargée.
+(function () {
+  var cle = 'mc_test_site', s = null;
+  try {
+    var u = new URLSearchParams(location.search).get('site');
+    if (u && /^[a-z0-9-]{2,30}$/.test(u)) {
+      localStorage.setItem(cle, u);
+      var url = new URL(location.href); url.searchParams.delete('site');
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    }
+    s = localStorage.getItem(cle);
+  } catch (e) {}
+  if (s && /^[a-z0-9-]{2,30}$/.test(s)) window.MC_SUPABASE.site = s;
+  window.MC_SITE = window.MC_SUPABASE.site;
+  window.mcChangerSite = function (id) {
+    if (!/^[a-z0-9-]{2,30}$/.test(String(id || ''))) return false;
+    try { localStorage.setItem(cle, id); } catch (e) { return false; }
+    location.reload();
+    return true;
+  };
+})();
 // Messages de l'appli envoyés avant que la coquille soit prête (traités au démarrage de la coquille)
 window.mcsFile = [];
 addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.push(e); });
@@ -80,7 +102,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     return fetch(EXEC, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // pas de pré-vol CORS
-      body: JSON.stringify({ rpc: nom, args: args }),
+      body: JSON.stringify({ rpc: nom, args: args, site: (SB && SB.site) || 'allonnes' }), // [MULTI-SITE]
       redirect: 'follow',
       credentials: 'omit'
     }).then(function (r) {
@@ -1043,6 +1065,22 @@ html.mc-sombre .mat-consigne-mail { color: var(--primary); }
 .cfg-badge { position: absolute; top: 12px; right: 12px; padding: 3px 9px; border-radius: 12px; font-size: 12px; font-weight: 800; }
 .cfg-badge:empty { display: none; }
 .cfg-quitter { width: 100%; }
+/* [MULTI-SITE] site de l'appareil, écran Sites (super-admin) */
+.mc-site-pill { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 10px; background: var(--secondary); color: #fff; font-size: 11px; font-weight: 700; vertical-align: middle; }
+.cfg-bloc-ico.c-site { background: #e6eef7; }
+.cfg-site-actuel { margin: 0 0 12px; font-size: 14px; color: var(--text-muted); }
+.cfg-site-actuel b { color: var(--dark); }
+.cfg-sites { display: grid; gap: 12px; }
+.cfg-site { border: 2px solid var(--border-color); border-radius: 14px; padding: 14px; background: #fff; }
+.cfg-site.off { opacity: .6; }
+.cfg-site.ici { border-color: var(--secondary); }
+.cfg-site-tete { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+.cfg-site-tete b { font-size: 17px; }
+.cfg-site-meta { font-size: 13px; color: var(--text-muted); margin: 4px 0 10px; }
+.cfg-coche { display: flex; align-items: center; gap: 10px; min-height: 52px; font-size: 15px; cursor: pointer; }
+.cfg-coche input { width: 24px; height: 24px; }
+.cfg-ratt { margin-top: 14px; }
+.cfg-ratt-lien { background: none; border: 0; color: var(--secondary); font: inherit; font-weight: 700; font-size: 14px; padding: 14px 0; cursor: pointer; }
 .cfg-tuiles { margin-bottom: 14px; }
 /* [NAVIGATION] catégories dans l'éditeur */
 .cfg-groupes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); grid-auto-rows: 1fr; gap: 10px; margin: 12px 0; }
@@ -3936,7 +3974,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.10.0</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.11.0</span><span class="mc-site-pill" id="mcSitePill" hidden></span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -5502,12 +5540,22 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                 <label class="field-label" for="cfgMdp">Mot de passe Admin <span class="required">*</span></label>
                 <input type="password" id="cfgMdp" class="op-input" placeholder="Mot de passe" autocomplete="off" onkeydown="if(event.key==='Enter')cfgDeverrouiller()">
                 <button class="btn-submit" onclick="cfgDeverrouiller()">🔓 Déverrouiller</button>
+                <!-- [MULTI-SITE] rattacher cet appareil à un autre site (mot de passe Admin de ce site) -->
+                <button type="button" class="cfg-ratt-lien" onclick="cfgBasculerRattachement()">📍 Rattacher cet appareil à un autre site</button>
+                <div id="cfgRatt" class="cfg-carte cfg-ratt" style="display:none;">
+                    <div class="cfg-aide">Code du site (donné par l'administrateur) et mot de passe Admin de ce site. L'appli redémarre ensuite sur ce site.</div>
+                    <input type="text" id="cfgRattCode" class="op-input" placeholder="Code du site (ex. site2)" autocomplete="off" autocapitalize="none" spellcheck="false">
+                    <input type="password" id="cfgRattMdp" class="op-input" placeholder="Mot de passe Admin du site" autocomplete="off" onkeydown="if(event.key==='Enter')cfgRattacher()">
+                    <button class="btn-submit" onclick="cfgRattacher()">📍 Rattacher cet appareil</button>
+                </div>
             </div>
 
             <div id="cfgContenu" style="display:none;">
                 <!-- Accueil de la configuration : les 7 blocs -->
                 <div id="cfgVueAccueil" class="cfg-vue">
+                    <div class="cfg-site-actuel" id="cfgSiteActuel"></div>
                     <div class="cfg-blocs">
+                        <button type="button" class="cfg-bloc" id="cfgBlocSites" style="display:none;" onclick="cfgOuvrirVue('sites')"><span class="cfg-bloc-ico c-site">🏭</span><span><b>Sites</b><small>Créer et gérer les sites (super-admin)</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mails')"><span class="cfg-bloc-ico c-mail">✉️</span><span><b>Destinataires des mails</b><small>Qui reçoit quel mail</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('util')"><span class="cfg-bloc-ico c-util">👥</span><span><b>Utilisateurs</b><small>Encadrement, agents d'expédition, opérateurs borne</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('gares')"><span class="cfg-bloc-ico c-gare">🅿️</span><span><b>Paramétrage du plan de gares</b><small>Capacités des gares, motifs de blocage</small></span></button>
@@ -5542,6 +5590,24 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                             <button type="button" class="btn-reset" onclick="cfgRecharger()">↩️ Annuler les changements</button>
                             <button type="button" class="btn-submit" onclick="cfgEnregistrer()">💾 Enregistrer dans Sheets</button>
                         </div>
+                    </div>
+                </div>
+
+                <!-- [MULTI-SITE] Sites (super-admin) -->
+                <div id="cfgVueSites" class="cfg-vue" style="display:none;">
+                    <div class="form-group cfg-carte">
+                        <label class="field-label">Sites</label>
+                        <div class="cfg-aide">Chaque site a ses propres données, listes, mots de passe et admin. Pour installer l'appli sur un appareil du site, utiliser son lien d'installation.</div>
+                        <div class="cfg-sites" id="cfgSitesListe"><div class="cfg-vide">Chargement…</div></div>
+                    </div>
+                    <div class="form-group cfg-carte">
+                        <label class="field-label">Nouveau site</label>
+                        <div class="cfg-aide">Les données du nouveau site partent vides. Les listes de personnes et les destinataires des mails ne sont jamais copiés : ils se remplissent dans la Configuration du site.</div>
+                        <input type="text" id="cfgSiteCode" class="op-input" placeholder="Code : minuscules, chiffres, tirets (ex. site2)" autocomplete="off" autocapitalize="none" spellcheck="false">
+                        <input type="text" id="cfgSiteNom" class="op-input" placeholder="Nom affiché (ex. Mutual Logistics Site 2)">
+                        <input type="password" id="cfgSiteMdp" class="op-input" placeholder="Mot de passe Admin du site (6 caractères min.)" autocomplete="new-password">
+                        <label class="cfg-coche"><input type="checkbox" id="cfgSiteCopier" checked> Copier le catalogue EPI et les motifs de blocage des gares</label>
+                        <button class="btn-submit" onclick="cfgCreerSite()">＋ Créer le site</button>
                     </div>
                 </div>
 
@@ -6243,14 +6309,16 @@ function mcChargerPersonnes(apres) {
                 try { localStorage.setItem(MC_CLE_CONTACTS, JSON.stringify(mcContacts)); } catch (e) {}
             }
             // [AGENTS] agents d'expédition (Configuration) reconnus aussi dans « Qui signale ? » (remontées depuis le PC)
+            // [MULTI-SITE] autre site : ses listes, même vides (jamais les noms d'Allonnes écrits dans l'appli)
+            const autreSite = !!(res && res.site && res.site !== 'allonnes');
             if (res && res.success) {
-                const agents = Array.isArray(res.agentsExpedition) && res.agentsExpedition.length ? res.agentsExpedition
+                const agents = Array.isArray(res.agentsExpedition) && (res.agentsExpedition.length || autreSite) ? res.agentsExpedition
                     : (typeof EQUIPE_EXPEDITION !== 'undefined' ? EQUIPE_EXPEDITION : []);
                 const connus = new Set(mcPersonnes.map(p => mcNormaliser(p.nom)));
                 agents.forEach(n => { if (n && !connus.has(mcNormaliser(n))) { connus.add(mcNormaliser(n)); mcPersonnes.push({ nom: String(n), poste: 'Agent d\'expédition' }); } });
             }
             // [AGENTS] liste « Agents d'expédition » de Configuration : palettes iso, synthèses et « Synthèse individuelle » suivent
-            if (res && res.success && Array.isArray(res.agentsExpedition) && res.agentsExpedition.length
+            if (res && res.success && Array.isArray(res.agentsExpedition) && (res.agentsExpedition.length || autreSite)
                 && res.agentsExpedition.join('|') !== EQUIPE_EXPEDITION.join('|')) {
                 EQUIPE_EXPEDITION.splice(0, EQUIPE_EXPEDITION.length, ...res.agentsExpedition);
                 try { localStorage.setItem(MC_CLE_AGENTS_EXP, JSON.stringify(res.agentsExpedition)); } catch (e) {}
@@ -9734,6 +9802,7 @@ let cfgTuilesToutes = [];   // [{ id, bloc, titre, icone, desc }]
 let cfgJournalDonnees = [];
 let cfgJFiltre = '';
 let cfgJTout = false;
+let cfgSuperAdmin = false;  // [MULTI-SITE] session ouverte avec le mot de passe super-admin
 let cfgVue = 'accueil';
 const CFG_VUES = {
     accueil: { titre: 'Configuration', icone: '⚙️', div: 'cfgVueAccueil' },
@@ -9744,10 +9813,12 @@ const CFG_VUES = {
     contacts: { titre: 'Contacts dépannage', icone: '📞', div: 'cfgVueListe' }, // [XEROX]
     mdp:     { titre: 'Gestion des mots de passe', icone: '🔑', div: 'cfgVueMdp' },
     sante:   { titre: "Santé de l'appli", icone: '🩺', div: 'cfgVueSante' },
-    journal: { titre: 'Journal des modifications', icone: '📋', div: 'cfgVueJournal' }
+    journal: { titre: 'Journal des modifications', icone: '📋', div: 'cfgVueJournal' },
+    sites:   { titre: 'Sites', icone: '🏭', div: 'cfgVueSites' } // [MULTI-SITE]
 };
 // Blocs du journal : nom + couleur (pastille, barre de gauche, compteur)
 const CFG_J_BLOCS = {
+    sites: { nom: 'Sites',         coul: '#1f4f7a' }, // [MULTI-SITE]
     util:  { nom: 'Utilisateurs',  coul: '#2e8b57' },
     gares: { nom: 'Plan de gares', coul: '#b8860b' },
     fichiers: { nom: 'Fichiers briefs', coul: '#5b6f8a' },
@@ -9775,6 +9846,7 @@ function cfgDeverrouiller() {
 
 function cfgVerrouiller() {
     cfgMdpSession = '';
+    cfgSuperAdmin = false;
     cfgTable = null;
     clearTimeout(cfgMinuteur);
     document.getElementById('cfgEditeur').style.display = 'none';
@@ -9825,6 +9897,7 @@ function cfgOuvrirVue(vue) {
         if (tuiles.length) cfgChargerTable(tuiles[0].id, true);
     }
     if (cfgVue === 'journal') { cfgJFiltre = ''; cfgJTout = false; cfgAfficherJournal(); }
+    if (cfgVue === 'sites') cfgChargerSites();
     window.scrollTo(0, 0);
 }
 
@@ -9852,6 +9925,13 @@ function cfgChargerAccueil(silencieux) {
         cfgAfficherMdp(res.motsDePasse || []);
         cfgAfficherSante(res.sante);
         cfgAfficherJournal(res.journal);
+        // [MULTI-SITE] site de l'appareil + écran Sites pour le super-admin
+        cfgSuperAdmin = !!res.superAdmin;
+        document.getElementById('cfgBlocSites').style.display = cfgSuperAdmin ? '' : 'none';
+        if (!cfgSuperAdmin && cfgVue === 'sites') cfgVue = 'accueil';
+        const st = res.site || {};
+        document.getElementById('cfgSiteActuel').innerHTML = '📍 Site de cet appareil : <b>' + dbEsc(st.nom || st.id || '') + '</b>'
+            + (cfgSuperAdmin ? ' · session super-admin' : '');
         if (!silencieux || cfgVue === 'accueil') cfgOuvrirVue(cfgVue);
         cfgActivite_();
     }).withFailureHandler(cfgEchec_).cfgOuvrir(cfgMdpSession);
@@ -10206,6 +10286,136 @@ function cfgAction(action) {
         showToast(res.message || 'Fait', 'success');
     }).withFailureHandler(cfgEchec_).cfgAction(cfgMdpSession, action);
 }
+
+// ===== [MULTI-SITE] SITES (serveur : Sites.gs) =====
+// Site de l'appareil : gardé par la coquille (window.MC_SITE, window.mcChangerSite). Absent : appli ouverte hors coquille.
+function mcSiteAppareil() { return window.MC_SITE || 'allonnes'; }
+
+function mcChangerSiteAppareil(id, nom) {
+    if (typeof window.mcChangerSite !== 'function') { showError("Changement de site possible seulement dans l'appli installée."); return; }
+    showToast('Redémarrage sur le site « ' + (nom || id) + ' »…', 'success');
+    setTimeout(() => window.mcChangerSite(id), 600);
+}
+
+function cfgBasculerRattachement() {
+    const box = document.getElementById('cfgRatt');
+    box.style.display = box.style.display === 'none' ? '' : 'none';
+    if (box.style.display === '') document.getElementById('cfgRattCode').focus();
+}
+
+function cfgRattacher() {
+    const code = document.getElementById('cfgRattCode').value.trim().toLowerCase();
+    const mdp = document.getElementById('cfgRattMdp').value;
+    if (!requireFields([[code, 'Saisir le code du site.'], [mdp, 'Saisir le mot de passe Admin du site.']])) return;
+    if (code === mcSiteAppareil()) { showInfo('Cet appareil est déjà sur ce site.'); return; }
+    showLoading();
+    google.script.run.withSuccessHandler(async res => {
+        hideLoading();
+        if (!res || !res.success) { showError((res && res.error) || 'Rattachement impossible.'); return; }
+        if (!(await askConfirm('Rattacher cet appareil au site « ' + res.nom + ' » ? L\'appli va redémarrer.', { title: 'Changer de site' }))) return;
+        mcChangerSiteAppareil(res.id, res.nom);
+    }).withFailureHandler(cfgEchec_).verifierAccesSite(code, mdp);
+}
+
+function cfgChargerSites() {
+    google.script.run.withSuccessHandler(res => {
+        if (!res || !res.success) { cfgRefus_(res); return; }
+        cfgAfficherSites(res);
+    }).withFailureHandler(cfgEchec_).cfgSites(cfgMdpSession);
+}
+
+function cfgLienSite_(code) {
+    const base = location.origin + location.pathname;
+    return base + '?site=' + encodeURIComponent(code);
+}
+
+function cfgAfficherSites(res) {
+    const ici = mcSiteAppareil();
+    const box = document.getElementById('cfgSitesListe');
+    const sites = res.sites || [];
+    box.innerHTML = sites.length ? sites.map(s => {
+        const c = dbEsc(s.id);
+        return '<div class="cfg-site' + (s.actif ? '' : ' off') + (s.id === ici ? ' ici' : '') + '" data-code="' + c + '">'
+            + '<div class="cfg-site-tete"><b>' + dbEsc(s.nom) + '</b>'
+            + (s.id === ici ? '<span class="cfg-pas cfg-pas-nouv">Cet appareil</span>' : '') + '</div>'
+            + '<div class="cfg-site-meta">Code « ' + c + ' » · créé le ' + dbEsc(s.cree_le || '') + (s.defaut ? ' · site principal' : '')
+            + ' · Admin ' + (s.adminDefini ? 'défini ✓' : '<b style="color:#a1402c">non défini</b>') + (s.actif ? '' : ' · désactivé') + '</div>'
+            + '<input type="text" class="op-input cfg-site-nom" value="' + dbEsc(s.nom) + '" aria-label="Nom du site">'
+            + '<label class="cfg-coche"><input type="checkbox" class="cfg-site-actif"' + (s.actif ? ' checked' : '') + (s.defaut ? ' disabled' : '') + '> Site actif</label>'
+            + '<input type="password" class="op-input cfg-site-mdp" placeholder="Nouveau mot de passe Admin du site" autocomplete="new-password">'
+            + '<div class="cfg-actions">'
+            + '<button type="button" class="btn-reset" data-act="lien">🔗 Copier le lien d\'installation</button>'
+            + (s.id !== ici && s.actif ? '<button type="button" class="btn-reset" data-act="ici">📍 Utiliser sur cet appareil</button>' : '')
+            + '<button type="button" class="btn-reset" data-act="mdp">🔑 Changer le mot de passe Admin</button>'
+            + '<button type="button" class="btn-submit" data-act="enreg">💾 Enregistrer</button>'
+            + '</div></div>';
+    }).join('') : '<div class="cfg-vide">Aucun site.</div>';
+    box.querySelectorAll('.cfg-site').forEach(div => {
+        const s = sites.find(x => x.id === div.dataset.code);
+        div.querySelectorAll('[data-act]').forEach(b => { b.onclick = () => cfgActionSite_(s, div, b.dataset.act); });
+    });
+}
+
+async function cfgActionSite_(s, div, act) {
+    if (act === 'lien') {
+        const lien = cfgLienSite_(s.id);
+        try { await navigator.clipboard.writeText(lien); showToast('Lien copié : ' + lien, 'success'); }
+        catch (e) { showInfo('Lien d\'installation : ' + lien); }
+        return;
+    }
+    if (act === 'ici') {
+        if (!(await askConfirm('Passer cet appareil sur le site « ' + s.nom + ' » ? L\'appli va redémarrer.', { title: 'Changer de site' }))) return;
+        mcChangerSiteAppareil(s.id, s.nom);
+        return;
+    }
+    const fin = res => {
+        hideLoading();
+        if (!res || !res.success) { cfgRefus_(res); return; }
+        cfgAfficherSites(res);
+        showToast(res.message || 'Fait', 'success');
+    };
+    if (act === 'mdp') {
+        const n = div.querySelector('.cfg-site-mdp').value;
+        if (!requireFields([[n, 'Saisir le nouveau mot de passe Admin du site.']])) return;
+        if (!(await askConfirm('Remplacer le mot de passe Admin du site « ' + s.nom + ' » ?', { title: 'Mot de passe Admin' }))) return;
+        showLoading();
+        google.script.run.withSuccessHandler(fin).withFailureHandler(cfgEchec_).cfgMdpAdminSite(cfgMdpSession, s.id, n);
+        return;
+    }
+    const nom = div.querySelector('.cfg-site-nom').value.trim();
+    const actif = div.querySelector('.cfg-site-actif').checked;
+    if (!requireFields([[nom, 'Saisir le nom du site.']])) return;
+    if (!actif && s.actif && !(await askConfirm('Désactiver le site « ' + s.nom + ' » ? Ses appareils ne pourront plus rien faire. Les données sont gardées.', { title: 'Désactiver un site' }))) return;
+    showLoading();
+    google.script.run.withSuccessHandler(fin).withFailureHandler(cfgEchec_).cfgModifierSite(cfgMdpSession, { code: s.id, nom: nom, actif: actif });
+}
+
+function cfgCreerSite() {
+    const code = document.getElementById('cfgSiteCode').value.trim().toLowerCase();
+    const nom = document.getElementById('cfgSiteNom').value.trim();
+    const mdp = document.getElementById('cfgSiteMdp').value;
+    if (!requireFields([[code, 'Saisir le code du site.'], [nom, 'Saisir le nom du site.'], [mdp, 'Saisir le mot de passe Admin du site.']])) return;
+    if (!/^[a-z0-9-]{2,30}$/.test(code)) { showError('Code du site : 2 à 30 caractères, minuscules, chiffres ou tirets.'); return; }
+    showLoading();
+    google.script.run.withSuccessHandler(res => {
+        hideLoading();
+        if (!res || !res.success) { cfgRefus_(res); return; }
+        ['cfgSiteCode', 'cfgSiteNom', 'cfgSiteMdp'].forEach(i => { document.getElementById(i).value = ''; });
+        cfgAfficherSites(res);
+        showToast(res.message || 'Site créé', 'success');
+    }).withFailureHandler(cfgEchec_).cfgCreerSite(cfgMdpSession, { code: code, nom: nom, mdpAdmin: mdp, copier: document.getElementById('cfgSiteCopier').checked });
+}
+
+// En-tête : nom du site quand l'appareil n'est pas sur le site principal
+(function mcAfficherSite() {
+    const id = mcSiteAppareil();
+    if (id === 'allonnes') return;
+    const pill = document.getElementById('mcSitePill');
+    if (pill) { pill.textContent = '📍 ' + id; pill.hidden = false; }
+    google.script.run.withSuccessHandler(res => {
+        if (res && res.success && pill) pill.textContent = '📍 ' + res.nom;
+    }).withFailureHandler(err => { if (pill) { pill.textContent = '⚠️ ' + id; pill.title = String(err && err.message || err); } }).getSiteInfo();
+})();
 
 // ===== [VÊTEMENTS] DEMANDES DE VÊTEMENTS (borne) =====
 // Serveur : Vetements.gs (onglet « Demandes vêtements » du classeur Paramètres).
