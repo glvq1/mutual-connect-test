@@ -1122,6 +1122,46 @@ html.mc-sombre .mat-consigne-mail { color: var(--primary); }
 .fp-outils { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
 .fp-outils .op-input { flex: 1 1 160px; margin: 0; }
 #siteModal .modal-content { max-width: 520px; }
+.fp-outil-el { flex: 1 1 200px; display: flex; } .fp-outil-el .op-input { flex: 1; margin: 0; }
+.fp-ligne-act { display: flex; gap: 6px; flex-wrap: wrap; }
+.fp-case { width: 100%; justify-content: flex-start; padding: 0 16px; }
+.fp-sig { border: 2px dashed var(--border-color); border-radius: 12px; background: #fff; padding: 6px; }
+.fp-sig canvas { width: 100%; height: 170px; touch-action: none; display: block; }
+.fp-sig-eff { margin-top: 6px; }
+.fp-periode { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; font-size: 16px; }
+.fp-grille { width: 100%; border-collapse: collapse; font-size: 14px; }
+.fp-grille th { background: #f3ead7; color: #5a4c30; padding: 8px; text-align: left; font-size: 13px; }
+.fp-grille td { border-top: 1px solid var(--border-color); padding: 6px; vertical-align: top; }
+.fp-grille td.c { text-align: center; }
+.fp-grille td small { display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.fp-grille .op-input { margin: 0; min-width: 90px; }
+.fp-cel { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 2px solid var(--border-color); border-radius: 12px; background: #fff; font-size: 22px; font-weight: 700; cursor: pointer; color: #2e7d32; }
+.fp-cel.x { background: #eaf3de; border-color: #6fae5a; }
+.fp-apercu-in { display: block; min-height: 40px; border: 2px solid var(--border-color); border-radius: 8px; background: #fff; }
+.cfg-fp-types { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
+.cfg-fp-grille.calque { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
+.cfg-fa-bloc { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: #5a4c30; margin: 14px 0 8px; }
+.champ-fa { border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fdfbf7; }
+.champ-fa.cle { border-left: 5px solid #c98a2b; }
+.champ-fa.off > :not(.cfg-fa-tete):not(.cfg-fa-alerte) { opacity: .45; }
+.cfg-fa-tete { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cfg-fa-tete .op-input { flex: 1 1 220px; margin: 0; }
+.cfg-fa-tag { font-size: 11px; font-weight: 700; border-radius: 20px; padding: 3px 9px; background: #fdf0dc; color: #a85400; }
+.cfg-fa-alerte { display: none; font-size: 13px; background: #fbeaea; color: #a1402c; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+.champ-fa.off .cfg-fa-alerte { display: block; }
+.cfg-fa-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.cfg-fa-chip { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 4px 0 14px; border: 2px solid var(--border-color); border-radius: 30px; background: #fff; font-size: 14px; }
+.cfg-fa-chip button { border: 0; background: transparent; min-width: 34px; min-height: 40px; cursor: pointer; font-size: 13px; color: var(--text-muted); }
+.cfg-fa-chip button[data-del] { color: #b5503c; font-size: 15px; }
+.cq-outils { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.cq-outils .radio-btn { flex: 1 1 110px; }
+.cq-zone { position: relative; border: 1px solid #bbb; background: #fff; cursor: crosshair; user-select: none; touch-action: none; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+.cq-zone img { display: block; width: 100%; height: auto; pointer-events: none; }
+.cq-z { position: absolute; border: 2px solid #1f4f7a; background: rgba(31,79,122,.14); border-radius: 3px; font-size: 11px; color: #1f4f7a; font-weight: 700; overflow: hidden; white-space: nowrap; cursor: move; touch-action: none; }
+.cq-z span { padding: 0 3px; pointer-events: none; }
+.cq-z.sel { border-color: #c98a2b; background: rgba(201,138,43,.2); color: #8a5a12; }
+.cq-poignee { position: absolute; right: -2px; bottom: -2px; width: 16px; height: 16px; background: #1f4f7a; border-radius: 3px; cursor: nwse-resize; }
+.cq-z.sel .cq-poignee { background: #c98a2b; }
 .site-choix-liste { display: grid; gap: 10px; }
 .site-choix { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 12px 16px; border: 2px solid var(--border-color); border-radius: 14px; background: #fff; font: inherit; text-align: left; cursor: pointer; color: var(--dark); }
 .site-choix b { font-size: 17px; } .site-choix small { font-size: 13px; color: var(--text-muted); }
@@ -4039,7 +4079,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.12.2</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.13.0</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -5604,12 +5644,13 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
             </div>
             <div id="fpVueSaisie">
                 <div id="fpChamps"></div>
-                <button class="btn-submit" onclick="fpEnvoyer()">✅ Envoyer</button>
+                <div id="fpTableau" style="display:none;"></div>
+                <button class="btn-submit" id="fpBtnEnvoyer" onclick="fpEnvoyer()">✅ Envoyer</button>
             </div>
             <div id="fpVueSuivi" style="display:none;">
                 <div class="fp-outils">
-                    <select id="fpFiltre" class="op-input" onchange="fpAfficherSuivi(fpCourant.champs)"><option value="atraiter">À traiter</option><option value="traites">Traités</option><option value="tous">Tous</option></select>
-                    <input type="password" id="fpMdp" class="op-input" placeholder="Mot de passe ou code PIN (pour « traité »)" autocomplete="off">
+                    <span id="fpFiltreZone" class="fp-outil-el"><select id="fpFiltre" class="op-input" onchange="fpAfficherSuivi()" aria-label="Filtre"><option value="atraiter">À traiter</option><option value="traites">Traités</option><option value="tous">Tous</option></select></span>
+                    <span id="fpZoneMdp" class="fp-outil-el"><input type="password" id="fpMdp" class="op-input" placeholder="Mot de passe ou code PIN (pour « traité »)" autocomplete="off"></span>
                 </div>
                 <div class="cfg-aide" id="fpCompte"></div>
                 <ul class="fp-suivi" id="fpSuivi"></ul>
@@ -5651,7 +5692,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                         <button type="button" class="cfg-bloc" id="cfgBlocSites" style="display:none;" onclick="cfgOuvrirVue('sites')"><span class="cfg-bloc-ico c-site">🏭</span><span><b>Sites</b><small>Créer et gérer les sites (super-admin)</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('modules')"><span class="cfg-bloc-ico c-mod">🧩</span><span><b>Modules du site</b><small>Activer, renommer, ordonner blocs et modules</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('regles')"><span class="cfg-bloc-ico c-regle">📐</span><span><b>Règles</b><small>Relances, pastilles, délais du site</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('forms')"><span class="cfg-bloc-ico c-fp">🛠️</span><span><b>Créer un formulaire</b><small>Nouveau module sans code</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('forms')"><span class="cfg-bloc-ico c-fp">🛠️</span><span><b>Formulaires</b><small>Modifier ceux de l'appli, créer formulaires, tableaux et calques</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('envoi')"><span class="cfg-bloc-ico c-envoi">📨</span><span><b>Envoi des mails</b><small>Compte d'envoi et quota du site</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mails')"><span class="cfg-bloc-ico c-mail">✉️</span><span><b>Destinataires des mails</b><small>Qui reçoit quel mail</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('util')"><span class="cfg-bloc-ico c-util">👥</span><span><b>Utilisateurs</b><small>Encadrement, agents d'expédition, opérateurs borne</small></span></button>
@@ -5722,43 +5763,108 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
 
                 </div>
 
-                <!-- [MULTI-SITE] Constructeur de formulaires -->
+                <!-- [MULTI-SITE] Formulaires : ceux de l'appli + formulaires, tableaux et calques créés -->
                 <div id="cfgVueForms" class="cfg-vue" style="display:none;">
-                    <div class="form-group cfg-carte">
-                        <div class="cfg-ed-tete"><span class="cfg-ed-titre">Formulaires du site</span><button type="button" class="btn-reset cfg-btn-ajout" onclick="cfgNouveauForm()">＋ Nouveau formulaire</button></div>
-                        <div class="cfg-aide">Chaque formulaire publié apparaît dans le bloc choisi, avec son tableau de suivi et son export Excel.</div>
-                        <div class="cfg-tuiles" id="cfgFormsListe"></div>
+                    <div class="fp-onglets">
+                        <button type="button" class="radio-btn selected" id="cfgFpOngAppli" onclick="cfgFpOnglet('appli')">📝 Formulaires de l'appli</button>
+                        <button type="button" class="radio-btn" id="cfgFpOngCrees" onclick="cfgFpOnglet('crees')">🛠️ Créés pour le site</button>
                     </div>
-                    <div class="cfg-fp-grille" id="cfgFpEditeur">
-                        <div>
-                            <div class="form-group cfg-carte">
-                                <div class="cfg-ed-tete"><span class="cfg-ed-titre" id="cfgFpTitreEd">Nouveau formulaire</span></div>
-                                <div class="cfg-grille2">
-                                    <input type="text" id="cfgFpNom" class="op-input" maxlength="60" placeholder="Nom (ex. Contrôle chariots)" oninput="cfgApercuForm()">
-                                    <input type="text" id="cfgFpIcone" class="op-input" maxlength="8" placeholder="Icône (emoji)" oninput="cfgApercuForm()">
-                                    <input type="text" id="cfgFpDesc" class="op-input" maxlength="100" placeholder="Description courte de la tuile">
-                                    <select id="cfgFpBloc" class="op-input"></select>
-                                    <select id="cfgFpListe" class="op-input"></select>
-                                </div>
-                                <label class="cfg-coche"><input type="checkbox" id="cfgFp_ident" onchange="cfgApercuForm()"> Demander le nom de la personne</label>
-                                <label class="cfg-coche"><input type="checkbox" id="cfgFp_push"> Notification aux appareils abonnés à toutes les remontées</label>
-                                <label class="cfg-coche"><input type="checkbox" id="cfgFp_traite"> Statut « traité » dans le suivi (mot de passe ou code PIN)</label>
-                            </div>
-                            <div class="form-group cfg-carte">
-                                <label class="field-label">Champs</label>
-                                <div id="cfgFpChamps"></div>
-                                <button type="button" class="btn-reset" style="width:100%" onclick="cfgAjouterChamp()">＋ Ajouter un champ</button>
-                            </div>
+
+                    <div id="cfgFpVueAppli">
+                        <div class="form-group cfg-carte" id="cfgFaListeCarte">
+                            <label class="field-label">Formulaires de l'appli</label>
+                            <div class="cfg-aide">Réglages propres à ce site : libellés, choix des listes, champs affichés ou obligatoires, champs en plus. Les autres sites gardent le formulaire d'origine.</div>
+                            <div id="cfgFaListe"></div>
                         </div>
-                        <div>
+                        <div id="cfgFaEditeur" style="display:none;">
                             <div class="form-group cfg-carte">
-                                <label class="field-label">Aperçu</label>
-                                <div class="cfg-fp-apercu"><h3 id="cfgFpApercuTitre"></h3><div id="cfgFpApercu"></div></div>
+                                <div class="cfg-ed-tete"><span class="cfg-ed-titre" id="cfgFaTitre"></span><button type="button" class="btn-reset cfg-btn-ajout" onclick="cfgFaFermer()">← Liste</button></div>
+                                <div class="cfg-aide">Bordure orange : champ clé, utilisé par le traitement. Le masquer affiche ce qui ne marchera plus.</div>
+                                <div id="cfgFaChamps"></div>
+                            </div>
+                            <div class="form-group cfg-carte" id="cfgFaPlusCarte">
+                                <label class="field-label">Champs en plus</label>
+                                <div class="cfg-aide" id="cfgFaPlusAide"></div>
+                                <div id="cfgFaPlus"></div>
+                                <button type="button" class="btn-reset" style="width:100%" onclick="cfgFaAjouterPlus()">＋ Ajouter un champ</button>
                             </div>
                             <div class="cfg-actions">
-                                <button type="button" class="btn-reset" id="cfgFpSuppr" onclick="cfgSupprimerForm()">🗑️ Supprimer</button>
-                                <button type="button" class="btn-reset" onclick="cfgEnregistrerForm(false)">📝 Brouillon</button>
-                                <button type="button" class="btn-submit" onclick="cfgEnregistrerForm(true)">✅ Publier sur le site</button>
+                                <button type="button" class="btn-reset" onclick="cfgFaReinit()">↩️ Réinitialiser</button>
+                                <button type="button" class="btn-reset" onclick="cfgFaOuvrir()">👁️ Ouvrir le formulaire</button>
+                                <button type="button" class="btn-submit" onclick="cfgFaEnregistrer()">💾 Enregistrer pour ce site</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="cfgFpVueCrees" style="display:none;">
+                        <div class="form-group cfg-carte">
+                            <div class="cfg-ed-tete"><span class="cfg-ed-titre">Créés pour le site</span><button type="button" class="btn-reset cfg-btn-ajout" onclick="cfgNouveauForm()">＋ Nouveau</button></div>
+                            <div class="cfg-aide">Chaque élément publié apparaît dans le bloc choisi, avec son suivi et son export Excel.</div>
+                            <div class="cfg-tuiles" id="cfgFormsListe"></div>
+                        </div>
+                        <div class="cfg-fp-grille" id="cfgFpEditeur">
+                            <div>
+                                <div class="form-group cfg-carte">
+                                    <div class="cfg-ed-tete"><span class="cfg-ed-titre" id="cfgFpTitreEd">Nouveau</span></div>
+                                    <div class="radio-grid cfg-fp-types" id="cfgFpTypes">
+                                        <button type="button" class="radio-btn" data-t="formulaire" onclick="cfgFpChoisirType('formulaire')">📝 Formulaire</button>
+                                        <button type="button" class="radio-btn" data-t="tableau" onclick="cfgFpChoisirType('tableau')">☑️ Tableau</button>
+                                        <button type="button" class="radio-btn" data-t="calque" onclick="cfgFpChoisirType('calque')">📄 Calque papier</button>
+                                    </div>
+                                    <div class="cfg-grille2">
+                                        <input type="text" id="cfgFpNom" class="op-input" maxlength="60" placeholder="Nom (ex. Contrôle des quais)" oninput="cfgApercuForm()">
+                                        <input type="text" id="cfgFpIcone" class="op-input" maxlength="8" placeholder="Icône (emoji)" oninput="cfgApercuForm()">
+                                        <input type="text" id="cfgFpDesc" class="op-input" maxlength="100" placeholder="Description courte de la tuile">
+                                        <select id="cfgFpBloc" class="op-input" aria-label="Bloc"></select>
+                                        <select id="cfgFpListe" class="op-input" aria-label="Liste de mails"></select>
+                                    </div>
+                                    <label class="cfg-coche" id="cfgFpLigneIdent"><input type="checkbox" id="cfgFp_ident" onchange="cfgApercuForm()"> Demander le nom de la personne</label>
+                                    <label class="cfg-coche"><input type="checkbox" id="cfgFp_push"> Notification aux appareils abonnés à toutes les remontées</label>
+                                    <label class="cfg-coche" id="cfgFpLigneTraite"><input type="checkbox" id="cfgFp_traite"> Statut « traité » dans le suivi (mot de passe ou code PIN)</label>
+                                </div>
+                                <div class="form-group cfg-carte" id="cfgFpZoneChamps">
+                                    <label class="field-label">Champs</label>
+                                    <div id="cfgFpChamps"></div>
+                                    <button type="button" class="btn-reset" style="width:100%" onclick="cfgAjouterChamp()">＋ Ajouter un champ</button>
+                                </div>
+                                <div class="form-group cfg-carte" id="cfgFpZoneTableau" style="display:none;">
+                                    <label class="field-label" for="cfgFpLignes">Lignes (une par ligne)</label>
+                                    <textarea id="cfgFpLignes" class="op-input fp-long" rows="5" oninput="cfgApercuForm()"></textarea>
+                                    <label class="field-label">Colonnes</label>
+                                    <div id="cfgFpColonnes"></div>
+                                    <button type="button" class="btn-reset" style="width:100%" onclick="cfgAjouterColonne()">＋ Ajouter une colonne</button>
+                                    <label class="field-label" for="cfgFpFreq">Nouveau tableau vierge</label>
+                                    <select id="cfgFpFreq" class="op-input" onchange="cfgApercuForm()"></select>
+                                    <div class="cfg-aide">Chaque case remplie garde le nom de la personne et l'heure.</div>
+                                </div>
+                                <div class="form-group cfg-carte" id="cfgFpZoneCalque" style="display:none;">
+                                    <label class="field-label">Document papier</label>
+                                    <div class="cfg-aide">Photo, image ou PDF (1re page). Choisir un outil, taper sur le document pour poser une zone, la faire glisser pour la déplacer, tirer le coin pour l'agrandir.</div>
+                                    <input type="file" id="cfgFpScan" accept="image/*,application/pdf" style="display:none" onchange="cfgFpImporterScan(this)">
+                                    <button type="button" class="btn-reset" style="width:100%" onclick="document.getElementById('cfgFpScan').click()">📄 Importer le scan</button>
+                                    <div class="cq-outils" id="cfgCqOutils">
+                                        <button type="button" class="radio-btn" data-t="texte" onclick="cfgCqChoisirOutil('texte')">✏️ Texte</button>
+                                        <button type="button" class="radio-btn" data-t="case" onclick="cfgCqChoisirOutil('case')">☑️ Case</button>
+                                        <button type="button" class="radio-btn" data-t="date" onclick="cfgCqChoisirOutil('date')">📅 Date</button>
+                                        <button type="button" class="radio-btn" data-t="nombre" onclick="cfgCqChoisirOutil('nombre')">🔢 Nombre</button>
+                                        <button type="button" class="radio-btn" data-t="signature" onclick="cfgCqChoisirOutil('signature')">✍️ Signature</button>
+                                    </div>
+                                    <div class="cfg-vide" id="cfgCqVide">Aucun scan importé.</div>
+                                    <div class="cq-zone" id="cfgCq" style="display:none;" onclick="cfgCqPoser(event)"><img id="cfgCqImg" alt="Document papier"></div>
+                                    <div id="cfgCqSel"></div>
+                                    <button type="button" class="btn-reset" style="width:100%;margin-top:10px" onclick="cfgCqVoirPdf()">👁️ Télécharger un PDF d'essai</button>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="form-group cfg-carte" id="cfgFpApercuCarte">
+                                    <label class="field-label">Aperçu</label>
+                                    <div class="cfg-fp-apercu"><h3 id="cfgFpApercuTitre"></h3><div id="cfgFpApercu"></div></div>
+                                </div>
+                                <div class="cfg-actions">
+                                    <button type="button" class="btn-reset" id="cfgFpSuppr" onclick="cfgSupprimerForm()">🗑️ Supprimer</button>
+                                    <button type="button" class="btn-reset" onclick="cfgEnregistrerForm(false)">📝 Brouillon</button>
+                                    <button type="button" class="btn-submit" onclick="cfgEnregistrerForm(true)">✅ Publier sur le site</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -6694,6 +6800,7 @@ function qsValeur_(groupSuffix) {
 
 
 function buildRadioGroup(containerId, options, groupName, onSelect) {
+    options = mcRgEnregistrer(containerId, options, groupName, onSelect); // [MULTI-SITE] liste modifiée pour le site
     const container = document.getElementById(containerId);
     container.innerHTML = '';
     options.forEach(opt => {
@@ -6762,6 +6869,7 @@ function toggleMulti(btn) {
 }
 
 function getSelectedValue(group) {
+    if (MC_VALEURS_FORCEES[group] !== undefined) return MC_VALEURS_FORCEES[group]; // [MULTI-SITE] champ masqué pour le site
     const el = document.querySelector(`[data-group="${group}"].selected`);
     // [CONFIG] « Qui signale ? » : nom tapé (ou choisi dans la liste Équipe) + poste, tous deux obligatoires
     if (String(group).indexOf('nom_') === 0) return qsValeur_(group.slice(4));
@@ -10029,7 +10137,7 @@ const CFG_VUES = {
     sites:   { titre: 'Sites', icone: '🏭', div: 'cfgVueSites' }, // [MULTI-SITE]
     modules: { titre: 'Modules du site', icone: '🧩', div: 'cfgVueModules' },
     regles:  { titre: 'Règles', icone: '📐', div: 'cfgVueRegles' },
-    forms:   { titre: 'Créer un formulaire', icone: '🛠️', div: 'cfgVueForms' },
+    forms:   { titre: 'Formulaires', icone: '🛠️', div: 'cfgVueForms' },
     envoi:   { titre: 'Envoi des mails', icone: '📨', div: 'cfgVueEnvoi' }
 };
 // Blocs du journal : nom + couleur (pastille, barre de gauche, compteur)
@@ -10702,6 +10810,7 @@ function mcAppliquerConfigSite(cfg) {
     if (Number(r.seuil_pastilles_h) > 0) MC_SEUIL_ANCIEN_H = Number(r.seuil_pastilles_h);
     if (Number(r.config_inactivite_min) > 0) CFG_INACTIVITE = Number(r.config_inactivite_min) * 60000;
     fpInjecterTuiles(cfg.formulaires || []);
+    mcAppliquerFormsAppli(cfg.formsAppli || {});
     mcMajBoutonSite(cfg.sites || []);
     const dd = document.getElementById('dbDate');
     if (dd) { const d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); dd.textContent = d.charAt(0).toUpperCase() + d.slice(1) + ' · ' + mcNomSite(); }
@@ -10775,13 +10884,31 @@ function mcValiderSite() {
       .verifierAccesSite(mcSiteVise.id, mdp);
 }
 
-// ===== [MULTI-SITE] FORMULAIRES CRÉÉS DEPUIS LA CONFIGURATION =====
+// ===== [MULTI-SITE] FORMULAIRES CRÉÉS DEPUIS LA CONFIGURATION (serveur : Formulaires.gs) =====
+// Trois types : formulaire (champs), tableau (lignes × colonnes, une grille par période), calque (scan + zones → PDF).
 let fpCourant = null;   // définition ouverte
 let fpSaisiesListe = [];
+let fpPeriode = '';      // tableau : période affichée
+let fpCells = {};        // tableau : cases de la période
+const fpImages = {};     // calque : image du scan par formulaire (HTMLImageElement)
 const FP_TYPES = { texte: 'Texte court', long: 'Texte long', nombre: 'Nombre', liste: 'Liste de choix', ouinon: 'Oui / Non', date: 'Date', emplacement: 'Emplacement (allée + empl.)', operateur: 'Nom d\'une personne' };
+const FP_COLONNES = { case: 'Case à cocher', nombre: 'Nombre', texte: 'Texte' };
+const FP_ZONES = { texte: '✏️ Texte', case: '☑️ Case', date: '📅 Date', nombre: '🔢 Nombre', signature: '✍️ Signature' };
+const FP_FREQ = { jour: 'Chaque jour', equipe: 'Chaque équipe (matin, après-midi, nuit)', semaine: 'Chaque semaine', demande: 'À la demande (nouveau tableau quand on veut)' };
+const FP_LIB_PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+const FP_LIB_PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+function fpChargerScript_(src, test) {
+    if (test()) return Promise.resolve();
+    return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('Bibliothèque injoignable')); document.head.appendChild(s); });
+}
+function fpGs_(fn, ...args) {
+    return new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn](...args));
+}
 
 function fpInjecterTuiles(forms) {
     document.querySelectorAll('[data-fp]').forEach(el => el.remove());
+    const desc = f => f.desc || (f.type === 'tableau' ? 'Tableau du site' : f.type === 'calque' ? 'Document du site' : 'Formulaire du site');
     forms.forEach(f => {
         if (f.bloc === 'accueil') {
             const zone = document.querySelector('.db-mods');
@@ -10789,7 +10916,7 @@ function fpInjecterTuiles(forms) {
             const d = document.createElement('div');
             d.className = 'db-mod m-qual'; d.dataset.fp = f.id; d.setAttribute('role', 'button'); d.tabIndex = 0;
             d.innerHTML = '<span class="db-mod-top"><span class="db-mod-ico" style="font-size:22px">' + dbEsc(f.icone) + '</span></span>'
-                + '<span class="db-mod-t">' + dbEsc(f.nom) + '</span><span class="db-mod-d">' + dbEsc(f.desc || 'Formulaire du site') + '</span>';
+                + '<span class="db-mod-t">' + dbEsc(f.nom) + '</span><span class="db-mod-d">' + dbEsc(desc(f)) + '</span>';
             d.onclick = () => fpOuvrir(f.id);
             zone.appendChild(d);
             return;
@@ -10799,7 +10926,7 @@ function fpInjecterTuiles(forms) {
         const c = document.createElement('div');
         c.className = 'menu-card'; c.dataset.fp = f.id;
         c.innerHTML = '<div class="menu-card-icon" style="font-size:26px">' + dbEsc(f.icone) + '</div><div class="menu-card-text"><div class="menu-card-title">' + dbEsc(f.nom)
-            + '</div><div class="menu-card-description">' + dbEsc(f.desc || 'Formulaire du site') + '</div></div>';
+            + '</div><div class="menu-card-description">' + dbEsc(desc(f)) + '</div></div>';
         c.onclick = () => fpOuvrir(f.id);
         grille.appendChild(c);
     });
@@ -10813,14 +10940,55 @@ function fpChampHtml_(c, pfx) {
         return '<div class="form-group">' + lab + '<div class="radio-grid fp-choix" data-champ="' + dbEsc(c.id) + '">'
             + opts.map(o => '<button type="button" class="radio-btn" data-value="' + dbEsc(o) + '">' + dbEsc(o) + '</button>').join('') + '</div></div>';
     }
+    if (c.type === 'case') {
+        return '<div class="form-group"><button type="button" class="radio-btn fp-case" data-champ="' + dbEsc(c.id) + '">☐ ' + dbEsc(c.nom) + (c.oblig ? ' *' : '') + '</button></div>';
+    }
+    if (c.type === 'signature') {
+        return '<div class="form-group">' + lab + '<div class="fp-sig"><canvas data-champ="' + dbEsc(c.id) + '"></canvas>'
+            + '<button type="button" class="btn-reset fp-sig-eff" data-champ="' + dbEsc(c.id) + '">Effacer</button></div></div>';
+    }
     if (c.type === 'emplacement') {
         return '<div class="form-group">' + lab + '<div class="fp-empl"><input type="text" class="op-input" id="' + id + '_a" placeholder="Allée" inputmode="numeric" maxlength="10">'
             + '<input type="text" class="op-input" id="' + id + '_e" placeholder="Emplacement" maxlength="20"></div></div>';
     }
     if (c.type === 'long') return '<div class="form-group">' + lab + '<textarea class="op-input fp-long" id="' + id + '" maxlength="1500" rows="4"></textarea></div>';
-    const type = c.type === 'nombre' ? ' inputmode="decimal"' : c.type === 'date' ? ' placeholder="jj/mm/aaaa" inputmode="numeric"' : '';
+    const type = c.type === 'nombre' ? ' inputmode="decimal"' : c.type === 'date' ? ' placeholder="jj/mm/aaaa" inputmode="numeric"' : c.type === 'heure' ? ' placeholder="hh:mm" inputmode="numeric"' : '';
     const liste = c.type === 'operateur' ? ' list="fpPersonnes" autocomplete="off"' : '';
-    return '<div class="form-group">' + lab + '<input type="text" class="op-input" id="' + id + '"' + type + liste + ' maxlength="200"></div>';
+    return '<div class="form-group">' + lab + '<input type="text" class="op-input" id="' + id + '"' + type + liste + ' maxlength="200" value="' + dbEsc(c.valeur || '') + '"></div>';
+}
+
+// Boutons de choix, cases et signatures d'un bloc de champs
+function fpLier_(racine) {
+    racine.querySelectorAll('.fp-choix').forEach(g => {
+        g.querySelectorAll('.radio-btn').forEach(b => {
+            b.onclick = () => {
+                const deja = b.classList.contains('selected');
+                g.querySelectorAll('.radio-btn').forEach(x => x.classList.remove('selected'));
+                if (!deja) b.classList.add('selected');
+                g.dataset.valeur = deja ? '' : b.dataset.value;
+            };
+        });
+    });
+    racine.querySelectorAll('.fp-case').forEach(b => {
+        b.onclick = () => { const on = !b.classList.contains('selected'); b.classList.toggle('selected', on); b.textContent = (on ? '☑ ' : '☐ ') + b.textContent.slice(2); };
+    });
+    racine.querySelectorAll('.fp-sig canvas').forEach(cv => fpSignature_(cv));
+    racine.querySelectorAll('.fp-sig-eff').forEach(b => {
+        b.onclick = () => { const cv = racine.querySelector('.fp-sig canvas[data-champ="' + CSS.escape(b.dataset.champ) + '"]'); fpSignature_(cv, true); };
+    });
+}
+function fpSignature_(cv, effacer) {
+    const r = cv.getBoundingClientRect();
+    cv.width = Math.max(300, Math.round(r.width || 600)); cv.height = 170;
+    const ctx = cv.getContext('2d');
+    ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = '#1a1a8c';
+    cv.dataset.vide = '1';
+    if (effacer) return;
+    let trace = false;
+    const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * cv.width / b.width, (e.clientY - b.top) * cv.height / b.height]; };
+    cv.onpointerdown = e => { trace = true; cv.setPointerCapture(e.pointerId); const p = pos(e); ctx.beginPath(); ctx.moveTo(p[0], p[1]); };
+    cv.onpointermove = e => { if (!trace) return; const p = pos(e); ctx.lineTo(p[0], p[1]); ctx.stroke(); cv.dataset.vide = ''; };
+    cv.onpointerup = cv.onpointercancel = () => { trace = false; };
 }
 
 function fpRendre_(f, racine, pfx) {
@@ -10829,11 +10997,7 @@ function fpRendre_(f, racine, pfx) {
         + '<input type="text" class="op-input" id="' + pfx + 'auteur" list="fpPersonnes" autocomplete="off" maxlength="80" placeholder="Commencez à taper votre nom…"></div>';
     h += (f.champs || []).map(c => fpChampHtml_(c, pfx)).join('');
     racine.innerHTML = h;
-    racine.querySelectorAll('.fp-choix').forEach(g => {
-        g.querySelectorAll('.radio-btn').forEach(b => {
-            b.onclick = () => { g.querySelectorAll('.radio-btn').forEach(x => x.classList.toggle('selected', x === b)); g.dataset.valeur = b.dataset.value; };
-        });
-    });
+    fpLier_(racine);
 }
 
 function fpRemplirPersonnes_() {
@@ -10841,6 +11005,15 @@ function fpRemplirPersonnes_() {
     if (!dl) { dl = document.createElement('datalist'); dl.id = 'fpPersonnes'; document.body.appendChild(dl); }
     const noms = (typeof mcPersonnes !== 'undefined' ? mcPersonnes : []).map(p => p.nom);
     dl.innerHTML = noms.map(n => '<option value="' + dbEsc(n) + '">').join('');
+}
+
+// Champs d'un calque = ses zones (dates et heures préremplies)
+function fpChampsCalque_(f) {
+    const d = new Date();
+    const auj = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+    const heure = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    return (f.zones || []).map(z => ({ id: z.id, nom: z.nom, type: z.type, oblig: z.oblig, options: [],
+        valeur: z.auto === 'date' ? auj : z.auto === 'heure' ? heure : '' }));
 }
 
 function fpOuvrir(id) {
@@ -10851,9 +11024,23 @@ function fpOuvrir(id) {
     document.getElementById('fpIcone').textContent = f.icone;
     document.getElementById('fpTitre').textContent = f.nom;
     document.getElementById('fpRetour').textContent = f.bloc === 'accueil' ? '← Retour à l\'accueil' : '← Retour au menu';
+    document.getElementById('fpOngletSaisie').textContent = f.type === 'tableau' ? '☑️ Tableau en cours' : '✏️ Saisir';
+    document.getElementById('fpOngletSuivi').textContent = f.type === 'tableau' ? '🗓️ Historique' : '📋 Suivi';
+    document.getElementById('fpZoneMdp').style.display = f.traite ? '' : 'none';
+    document.getElementById('fpFiltreZone').style.display = f.traite ? '' : 'none';
     fpRemplirPersonnes_();
-    fpRendre_(f, document.getElementById('fpChamps'), 'fpc_');
-    document.getElementById('fpOngletSuivi').style.display = '';
+    document.getElementById('fpBtnEnvoyer').style.display = f.type === 'tableau' ? 'none' : '';
+    document.getElementById('fpTableau').style.display = f.type === 'tableau' ? '' : 'none';
+    document.getElementById('fpChamps').style.display = f.type === 'tableau' ? 'none' : '';
+    if (f.type === 'tableau') {
+        fpPeriode = fpPeriodeCourante_(f);
+        fpCells = {};
+        fpAfficherTableau();
+        fpChargerTableau();
+    } else {
+        fpRendre_(f.type === 'calque' ? { ident: f.ident, champs: fpChampsCalque_(f) } : f, document.getElementById('fpChamps'), 'fpc_');
+        if (f.type === 'calque') fpChargerImage_(f).catch(e => showError('Scan du document illisible : ' + (e && e.message || e)));
+    }
     fpOnglet('saisie');
     showForm('formPerso');
 }
@@ -10866,48 +11053,210 @@ function fpOnglet(o) {
     if (o === 'suivi') fpChargerSuivi();
 }
 
-function fpValeurs_(f, pfx) {
+function fpValeurs_(champs, pfx, racine) {
     const v = {};
-    (f.champs || []).forEach(c => {
+    (champs || []).forEach(c => {
+        const sel = '[data-champ="' + CSS.escape(c.id) + '"]';
         if (c.type === 'liste' || c.type === 'ouinon') {
-            const g = document.querySelector('.fp-choix[data-champ="' + CSS.escape(c.id) + '"]');
+            const g = racine.querySelector('.fp-choix' + sel);
             v[c.id] = g ? (g.dataset.valeur || '') : '';
+        } else if (c.type === 'case') {
+            const b = racine.querySelector('.fp-case' + sel);
+            v[c.id] = b && b.classList.contains('selected') ? 'Oui' : '';
+        } else if (c.type === 'signature') {
+            const cv = racine.querySelector('.fp-sig canvas' + sel);
+            v[c.id] = cv && !cv.dataset.vide ? '✓' : '';
         } else if (c.type === 'emplacement') {
             v[c.id] = { allee: document.getElementById(pfx + c.id + '_a').value.trim(), emplacement: document.getElementById(pfx + c.id + '_e').value.trim() };
         } else {
-            v[c.id] = document.getElementById(pfx + c.id).value.trim();
+            const el = document.getElementById(pfx + c.id);
+            v[c.id] = el ? el.value.trim() : '';
         }
     });
     return v;
 }
 
-function fpEnvoyer() {
+async function fpEnvoyer() {
     const f = fpCourant;
-    if (!f) return;
-    const v = fpValeurs_(f, 'fpc_');
+    if (!f || f.type === 'tableau') return;
+    const racine = document.getElementById('fpChamps');
+    const champs = f.type === 'calque' ? fpChampsCalque_(f) : f.champs;
+    const v = fpValeurs_(champs, 'fpc_', racine);
     const auteurEl = document.getElementById('fpc_auteur');
     const auteur = auteurEl ? auteurEl.value.trim() : '';
     if (f.ident && !auteur) { showError('Indiquer votre nom.'); return; }
-    for (const c of f.champs) {
+    for (const c of champs) {
         const x = v[c.id];
         const vide = c.type === 'emplacement' ? !x.allee : !x;
         if (c.oblig && vide) { showError('« ' + c.nom + ' » est obligatoire.'); return; }
     }
-    showLoading();
-    google.script.run.withSuccessHandler(res => {
+    showLoading(f.type === 'calque' ? 'Préparation du document…' : undefined);
+    let pdf = '';
+    try {
+        if (f.type === 'calque') {
+            (f.zones || []).forEach(z => { if (z.auto === 'nom' && !v[z.id]) v[z.id] = auteur; });
+            pdf = await fpPdfCalque_(f, v, racine);
+        }
+        const res = await fpGs_('fpSoumettre', f.id, v, auteur, pushToken || '', pdf);
         hideLoading();
         if (!res || !res.success) { showError((res && res.error) || 'Envoi impossible.'); return; }
         showToast('Envoyé ✅', 'success');
-        fpRendre_(f, document.getElementById('fpChamps'), 'fpc_');
-    }).withFailureHandler(err => { hideLoading(); showError('Connexion impossible : ' + (err && err.message || err)); })
-      .fpSoumettre(f.id, v, auteur, pushToken || '');
+        fpRendre_(f.type === 'calque' ? { ident: f.ident, champs: fpChampsCalque_(f) } : f, racine, 'fpc_');
+    } catch (e) {
+        hideLoading();
+        showError('Envoi impossible : ' + (e && e.message || e));
+    }
 }
 
+// ----- Calque : scan + valeurs → PDF identique au papier -----
+async function fpChargerImage_(f, fileId) {
+    const cle = f.id + ':' + ((f.image && f.image.version) || fileId || '');
+    if (fpImages[cle]) return fpImages[cle];
+    const res = await fpGs_('fpImage', f.id || '', fileId || '');
+    if (!res || !res.success) throw new Error((res && res.error) || 'Scan introuvable');
+    const img = new Image();
+    await new Promise((ok, ko) => { img.onload = ok; img.onerror = () => ko(new Error('Image illisible')); img.src = 'data:' + res.mime + ';base64,' + res.b64; });
+    fpImages[cle] = img;
+    return img;
+}
+function fpDessinerCalque_(img, zones, valeurs, racine) {
+    const W = Math.min(img.naturalWidth, 2000), H = Math.round(img.naturalHeight * W / img.naturalWidth);
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(img, 0, 0, W, H);
+    ctx.fillStyle = '#1a1a8c'; ctx.textBaseline = 'middle';
+    zones.forEach(z => {
+        const x = z.x / 100 * W, y = z.y / 100 * H, w = z.w / 100 * W, h = z.h / 100 * H;
+        const v = valeurs[z.id];
+        if (!v) return;
+        if (z.type === 'signature' && racine) {
+            const sig = racine.querySelector('.fp-sig canvas[data-champ="' + CSS.escape(z.id) + '"]');
+            if (sig) { const k = Math.min(w / sig.width, h / sig.height); ctx.drawImage(sig, x + (w - sig.width * k) / 2, y + (h - sig.height * k) / 2, sig.width * k, sig.height * k); }
+            return;
+        }
+        const t = z.type === 'case' ? '✕' : String(v);
+        let fs = Math.max(8, h * 0.72);
+        ctx.font = (z.type === 'case' ? 'bold ' : '') + fs + 'px Helvetica, Arial, sans-serif';
+        while (z.type !== 'case' && ctx.measureText(t).width > w - 4 && fs > 8) { fs -= 1; ctx.font = fs + 'px Helvetica, Arial, sans-serif'; }
+        if (z.type === 'case') { ctx.textAlign = 'center'; ctx.fillText(t, x + w / 2, y + h / 2); ctx.textAlign = 'left'; }
+        else ctx.fillText(t, x + 2, y + h / 2, w - 4);
+    });
+    return cv;
+}
+async function fpPdfCalque_(f, valeurs, racine) {
+    const img = await fpChargerImage_(f, f.image && f.image.fileId);
+    await fpChargerScript_(BE_LIB_JSPDF, () => window.jspdf && window.jspdf.jsPDF);
+    const cv = fpDessinerCalque_(img, f.zones || [], valeurs, racine);
+    const paysage = cv.width > cv.height;
+    const doc = new window.jspdf.jsPDF({ orientation: paysage ? 'landscape' : 'portrait', unit: 'mm', format: 'a4', compress: true });
+    const pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight();
+    const k = Math.min(pw / cv.width, ph / cv.height);
+    doc.addImage(cv.toDataURL('image/jpeg', 0.85), 'JPEG', (pw - cv.width * k) / 2, (ph - cv.height * k) / 2, cv.width * k, cv.height * k);
+    return doc.output('datauristring').split(',')[1];
+}
+function fpTelecharger_(b64, nom, mime) {
+    const octets = atob(b64), t = new Uint8Array(octets.length);
+    for (let i = 0; i < octets.length; i++) t[i] = octets.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([t], { type: mime || 'application/pdf' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+async function fpVoirPdf(fileId) {
+    showLoading();
+    try {
+        const res = await fpGs_('fpPdf', fpCourant.id, fileId);
+        hideLoading();
+        if (!res || !res.success) { showError((res && res.error) || 'PDF introuvable.'); return; }
+        fpTelecharger_(res.b64, res.nom, 'application/pdf');
+    } catch (e) { hideLoading(); showError('Connexion impossible : ' + (e && e.message || e)); }
+}
+
+// ----- Tableau : une grille par période -----
+function fpDateIso_(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function fpPeriodeCourante_(f) {
+    const d = new Date();
+    if (f.frequence === 'equipe') {
+        const h = d.getHours();
+        if (h < 5) { const v = new Date(d); v.setDate(v.getDate() - 1); return fpDateIso_(v) + ' Nuit'; }
+        return fpDateIso_(d) + (h < 13 ? ' Matin' : h < 21 ? ' Après-midi' : ' Nuit');
+    }
+    if (f.frequence === 'semaine') {
+        const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+        const j = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - j);
+        const an = t.getUTCFullYear(), sem = Math.ceil(((t - Date.UTC(an, 0, 1)) / 86400000 + 1) / 7);
+        return an + '-S' + String(sem).padStart(2, '0');
+    }
+    if (f.frequence === 'demande') return '';
+    return fpDateIso_(d);
+}
+function fpLibellePeriode_(p) {
+    if (!p) return 'Aucun tableau ouvert';
+    let m = /^(\d{4})-(\d{2})-(\d{2})(?: (.+))?$/.exec(p);
+    if (m) return m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? ' · ' + m[4] : '');
+    m = /^(\d{4})-S(\d{2})$/.exec(p);
+    if (m) return 'Semaine ' + Number(m[2]) + ' · ' + m[1];
+    m = /^D(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(p);
+    if (m) return 'Tableau du ' + m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] + 'h' + m[5];
+    return p;
+}
+function fpNouveauTableau() {
+    const d = new Date();
+    fpPeriode = 'D' + fpDateIso_(d).replace(/-/g, '') + '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + String(d.getSeconds()).padStart(2, '0');
+    fpCells = {};
+    fpAfficherTableau();
+}
+function fpChargerTableau() {
+    const f = fpCourant;
+    google.script.run.withSuccessHandler(res => {
+        if (!res || !res.success || fpCourant !== f) return;
+        fpSaisiesListe = res.saisies || [];
+        if (f.frequence === 'demande' && !fpPeriode && fpSaisiesListe.length) fpPeriode = fpSaisiesListe[0].periode || '';
+        const ligne = fpSaisiesListe.find(s => s.periode === fpPeriode);
+        fpCells = ligne ? ((ligne.donnees || {}).cells || {}) : {};
+        fpAfficherTableau();
+    }).withFailureHandler(err => showError('Connexion impossible : ' + (err && err.message || err))).fpSaisies(f.id);
+}
+function fpAfficherTableau() {
+    const f = fpCourant, box = document.getElementById('fpTableau');
+    const garde = (document.getElementById('fpt_auteur') || {}).value || '';
+    let h = '<div class="form-group"><label class="field-label" for="fpt_auteur">Votre nom <span class="required">*</span></label>'
+        + '<input type="text" class="op-input" id="fpt_auteur" list="fpPersonnes" autocomplete="off" maxlength="80" placeholder="Commencez à taper votre nom…" value="' + dbEsc(garde) + '"></div>'
+        + '<div class="fp-periode"><b>' + dbEsc(fpLibellePeriode_(fpPeriode)) + '</b>'
+        + (f.frequence === 'demande' ? '<button type="button" class="btn-reset cfg-btn-ajout" onclick="fpNouveauTableau()">＋ Nouveau tableau</button>' : '') + '</div>';
+    if (!fpPeriode) { box.innerHTML = h + '<div class="cfg-vide">Appuyer sur « Nouveau tableau » pour commencer.</div>'; return; }
+    h += '<div class="cfg-tab-zone"><table class="fp-grille"><tr><th></th>' + f.colonnes.map(c => '<th>' + dbEsc(c.nom) + '</th>').join('') + '</tr>'
+        + f.lignes.map((l, i) => '<tr><th>' + dbEsc(l) + '</th>' + f.colonnes.map((c, j) => {
+            const x = fpCells[i + '|' + j], info = x ? '<small>' + dbEsc(x.par) + ' · ' + dbEsc(x.quand) + '</small>' : '';
+            if (c.type === 'case') return '<td class="c"><button type="button" class="fp-cel' + (x ? ' x' : '') + '" data-l="' + i + '" data-c="' + j + '" aria-label="' + dbEsc(l + ' · ' + c.nom) + '">' + (x ? '✓' : '') + '</button>' + info + '</td>';
+            return '<td><input type="text" class="op-input fp-cel-in" data-l="' + i + '" data-c="' + j + '"' + (c.type === 'nombre' ? ' inputmode="decimal"' : '') + ' value="' + dbEsc(x ? x.v : '') + '" maxlength="200">' + info + '</td>';
+        }).join('') + '</tr>').join('') + '</table></div>';
+    box.innerHTML = h;
+    box.querySelectorAll('.fp-cel').forEach(b => { b.onclick = () => fpEcrireCase_(Number(b.dataset.l), Number(b.dataset.c), b.classList.contains('x') ? '' : '✓'); });
+    box.querySelectorAll('.fp-cel-in').forEach(i => { i.onchange = () => fpEcrireCase_(Number(i.dataset.l), Number(i.dataset.c), i.value.trim()); });
+}
+function fpEcrireCase_(l, c, valeur) {
+    const auteur = document.getElementById('fpt_auteur').value.trim();
+    if (!auteur) { showError('Indiquer votre nom avant de remplir le tableau.'); document.getElementById('fpt_auteur').focus(); fpAfficherTableau(); return; }
+    const f = fpCourant;
+    google.script.run.withSuccessHandler(res => {
+        if (!res || !res.success) { showError((res && res.error) || 'Enregistrement impossible.'); fpAfficherTableau(); return; }
+        if (fpCourant !== f) return;
+        fpCells = res.cells || {};
+        fpAfficherTableau();
+    }).withFailureHandler(err => { showError('Connexion impossible : ' + (err && err.message || err)); fpAfficherTableau(); })
+      .fpCellule(f.id, fpPeriode, l, c, valeur, auteur);
+}
+
+// ----- Suivi -----
 function fpTexteValeur_(c, x) {
     if (x == null || x === '') return '';
     if (c && c.type === 'emplacement' && typeof x === 'object') return 'Allée ' + (x.allee || '') + (x.emplacement ? ' · ' + x.emplacement : '');
     return String(x);
 }
+function fpChampsSuivi_(f) { return f.type === 'calque' ? fpChampsCalque_(f) : (f.champs || []); }
 
 function fpChargerSuivi() {
     if (!fpCourant) return;
@@ -10916,23 +11265,38 @@ function fpChargerSuivi() {
     google.script.run.withSuccessHandler(res => {
         if (!res || !res.success) { ul.innerHTML = '<li class="db-live-vide">' + dbEsc((res && res.error) || 'Lecture impossible') + '</li>'; return; }
         fpSaisiesListe = res.saisies || [];
-        fpAfficherSuivi(res.champs || fpCourant.champs);
-    }).withFailureHandler(err => { ul.innerHTML = '<li class="db-live-vide">Connexion impossible</li>'; }).fpSaisies(fpCourant.id);
+        fpAfficherSuivi();
+    }).withFailureHandler(() => { ul.innerHTML = '<li class="db-live-vide">Connexion impossible</li>'; }).fpSaisies(fpCourant.id);
 }
 
-function fpAfficherSuivi(champs) {
+function fpAfficherSuivi() {
     const ul = document.getElementById('fpSuivi');
     const f = fpCourant;
-    const filtre = document.getElementById('fpFiltre').value;
+    if (f.type === 'tableau') {
+        const total = f.lignes.length * f.colonnes.length;
+        document.getElementById('fpCompte').textContent = fpSaisiesListe.length + ' tableau(x)';
+        ul.innerHTML = fpSaisiesListe.length ? fpSaisiesListe.map(s => {
+            const n = Object.keys((s.donnees || {}).cells || {}).length;
+            return '<li class="fp-ligne' + (n >= total ? ' ok' : '') + '"><div class="fp-ligne-tete"><b>' + dbEsc(fpLibellePeriode_(s.periode)) + '</b>'
+                + '<button type="button" class="fp-traite" data-p="' + dbEsc(s.periode || '') + '">' + n + ' / ' + total + ' · Ouvrir</button></div></li>';
+        }).join('') : '<li class="db-live-vide">Aucun tableau</li>';
+        ul.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => { fpPeriode = b.dataset.p; fpChargerTableau(); fpOnglet('saisie'); }; });
+        return;
+    }
+    const champs = fpChampsSuivi_(f);
+    const filtre = f.traite ? document.getElementById('fpFiltre').value : 'tous';
     const liste = fpSaisiesListe.filter(s => filtre === 'tous' || (filtre === 'traites') === !!s.traite);
-    document.getElementById('fpCompte').textContent = fpSaisiesListe.filter(s => !s.traite).length + ' à traiter · ' + fpSaisiesListe.length + ' au total';
+    document.getElementById('fpCompte').textContent = (f.traite ? fpSaisiesListe.filter(s => !s.traite).length + ' à traiter · ' : '') + fpSaisiesListe.length + ' au total';
     ul.innerHTML = liste.length ? liste.map(s => {
         const det = champs.map(c => { const t = fpTexteValeur_(c, (s.donnees || {})[c.id]); return t ? '<span><b>' + dbEsc(c.nom) + '</b> ' + dbEsc(t) + '</span>' : ''; }).join('');
+        const pdf = (s.donnees || {})._pdf ? '<button type="button" class="fp-traite" data-pdf="' + dbEsc(s.donnees._pdf) + '">📄 PDF</button>' : '';
         return '<li class="fp-ligne' + (s.traite ? ' ok' : '') + '"><div class="fp-ligne-tete"><b>' + dbEsc(s.quand) + '</b>' + (s.auteur ? ' · ' + dbEsc(s.auteur) : '')
+            + '<span class="fp-ligne-act">' + pdf
             + (f.traite ? '<button type="button" class="fp-traite" data-id="' + s.id + '" data-t="' + (s.traite ? '0' : '1') + '">' + (s.traite ? '✅ Traité' + (s.traite_par ? ' par ' + dbEsc(s.traite_par) : '') : '⬜ À traiter') + '</button>' : '')
-            + '</div><div class="fp-ligne-det">' + det + '</div></li>';
+            + '</span></div><div class="fp-ligne-det">' + det + '</div></li>';
     }).join('') : '<li class="db-live-vide">Aucune saisie</li>';
-    ul.querySelectorAll('.fp-traite').forEach(b => { b.onclick = () => fpBasculerTraite(Number(b.dataset.id), b.dataset.t === '1'); });
+    ul.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => fpBasculerTraite(Number(b.dataset.id), b.dataset.t === '1'); });
+    ul.querySelectorAll('[data-pdf]').forEach(b => { b.onclick = () => fpVoirPdf(b.dataset.pdf); });
 }
 
 function fpBasculerTraite(id, traite) {
@@ -10943,7 +11307,7 @@ function fpBasculerTraite(id, traite) {
         hideLoading();
         if (!res || !res.success) { showError((res && res.error) || 'Mise à jour impossible.'); return; }
         fpSaisiesListe = res.saisies || [];
-        fpAfficherSuivi(res.champs || fpCourant.champs);
+        fpAfficherSuivi();
     }).withFailureHandler(err => { hideLoading(); showError('Connexion impossible : ' + (err && err.message || err)); })
       .fpTraiter(fpCourant.id, id, traite, mdp);
 }
@@ -10956,15 +11320,27 @@ async function fpExporter() {
     const du = iso(document.getElementById('fpDu').value), au = iso(document.getElementById('fpAu').value);
     showLoading('Préparation de l\'export…');
     try {
-        if (typeof XLSX === 'undefined') await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = ENT_XLSX_LIB; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
-        const res = await new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko).fpSaisies(f.id, du || null, au || null));
+        await fpChargerScript_(ENT_XLSX_LIB, () => typeof XLSX !== 'undefined');
+        const res = await fpGs_('fpSaisies', f.id, du || null, au || null);
         if (!res || !res.success) throw new Error((res && res.error) || 'Lecture impossible');
-        const champs = res.champs || f.champs;
-        const lignes = [['Date', 'Auteur'].concat(champs.map(c => c.nom)).concat(f.traite ? ['Traité', 'Traité par', 'Traité le'] : [])];
-        (res.saisies || []).slice().reverse().forEach(s => {
-            lignes.push([s.quand, s.auteur || ''].concat(champs.map(c => fpTexteValeur_(c, (s.donnees || {})[c.id])))
-                .concat(f.traite ? [s.traite ? 'Oui' : 'Non', s.traite_par || '', s.traite_le || ''] : []));
-        });
+        let lignes;
+        if (f.type === 'tableau') {
+            lignes = [['Période', 'Ligne', 'Colonne', 'Valeur', 'Par', 'Quand']];
+            (res.saisies || []).slice().reverse().forEach(s => {
+                const cells = (s.donnees || {}).cells || {};
+                f.lignes.forEach((l, i) => f.colonnes.forEach((c, j) => {
+                    const x = cells[i + '|' + j];
+                    lignes.push([fpLibellePeriode_(s.periode), l, c.nom, x ? x.v : '', x ? x.par : '', x ? x.quand : '']);
+                }));
+            });
+        } else {
+            const champs = fpChampsSuivi_(f);
+            lignes = [['Date', 'Auteur'].concat(champs.map(c => c.nom)).concat(f.traite ? ['Traité', 'Traité par', 'Traité le'] : [])];
+            (res.saisies || []).slice().reverse().forEach(s => {
+                lignes.push([s.quand, s.auteur || ''].concat(champs.map(c => fpTexteValeur_(c, (s.donnees || {})[c.id])))
+                    .concat(f.traite ? [s.traite ? 'Oui' : 'Non', s.traite_par || '', s.traite_le || ''] : []));
+            });
+        }
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(lignes), 'Saisies');
         XLSX.writeFile(wb, f.nom.replace(/[^\wÀ-ÿ -]/g, '').trim() + ' - ' + new Date().toLocaleDateString('fr-FR').replace(/\//g, '-') + '.xlsx');
@@ -10974,6 +11350,136 @@ async function fpExporter() {
         showError('Export impossible : ' + (e && e.message || e));
     }
 }
+
+// ===== [MULTI-SITE] FORMULAIRES DE L'APPLI MODIFIÉS POUR LE SITE (serveur : Formulaires.gs, fpappli_*) =====
+// Lu dans la page : les blocs .form-group des écrans listés. Clé d'un champ = id de son élément de saisie.
+// Listes de choix : celles construites par buildRadioGroup (MC_RG garde la liste d'origine).
+// Champ masqué ou rendu facultatif : « — » envoyé à la place s'il est vide. Champs en plus : ajoutés à la description.
+const FA_FORMS = ['form2', 'form3', 'form4', 'form5', 'form6', 'formEngins', 'form8', 'form9', 'formMateriel', 'formPause', 'formChambre',
+    'formToilettes', 'formVestiaire', 'formDivers', 'formAnomalie', 'formTransfertPicking', 'formQhse', 'formVetEpi', 'formVetRep', 'formDemande', 'formAt'];
+const FA_MARQUE = '\n\n[Infos complémentaires]\n';
+const MC_RG = {};
+const MC_VALEURS_FORCEES = {};
+let mcFormsAppli = {};
+
+function mcFaConf_(cle) {
+    const el = document.getElementById(cle);
+    const sec = el && el.closest('.form-section');
+    const c = sec && mcFormsAppli[sec.id];
+    return c && c.champs ? c.champs[cle] : null;
+}
+// Appelé par buildRadioGroup : garde la liste d'origine, renvoie la liste du site
+function mcRgEnregistrer(id, options, groupName, onSelect) {
+    MC_RG[id] = { options: options.slice(), groupName: groupName, onSelect: onSelect };
+    const o = mcFaConf_(id);
+    return o && Array.isArray(o.options) && o.options.length ? o.options.slice() : options;
+}
+
+function faChamps(formId) {
+    const sec = document.getElementById(formId);
+    if (!sec) return [];
+    return [...sec.querySelectorAll('.form-group')].filter(g => !g.parentElement.closest('.form-group') && !g.closest('.mc-plus')).map(g => {
+        const lab = g.querySelector('.field-label');
+        const rg = g.querySelector('.radio-grid[id]');
+        const ta = g.querySelector('textarea[id]');
+        const inp = g.querySelector('input[id]:not([type=file]):not([type=hidden]), select[id]');
+        const el = rg || ta || inp || g.querySelector('input[type=hidden][id]') || g.querySelector('[id]');
+        if (!el || !lab) return null;
+        if (lab.dataset.mcOrig === undefined) lab.dataset.mcOrig = lab.innerHTML;
+        const tmp = document.createElement('div'); tmp.innerHTML = lab.dataset.mcOrig;
+        const requis = !!tmp.querySelector('.required');
+        tmp.querySelectorAll('.required, .label-helper, span[style]').forEach(x => x.remove());
+        const liste = !!(rg && MC_RG[rg.id]);
+        return { cle: el.id, groupe: g, label: lab, libelle: tmp.textContent.replace(/\s+/g, ' ').trim(), requis: requis,
+                 type: liste ? 'liste' : ta ? 'long' : 'autre', options: liste ? MC_RG[rg.id].options : null };
+    }).filter(Boolean);
+}
+
+function mcAppliquerFormsAppli(conf) {
+    mcFormsAppli = conf || {};
+    FA_FORMS.forEach(fid => {
+        if (!document.getElementById(fid)) return;
+        const c = mcFormsAppli[fid] || {};
+        faChamps(fid).forEach(ch => {
+            const o = (c.champs || {})[ch.cle] || {};
+            if (o.libelle || o.oblig === true || o.oblig === false) {
+                const req = o.oblig === true || o.oblig === false ? o.oblig : ch.requis;
+                ch.label.innerHTML = dbEsc(o.libelle || ch.libelle) + (req ? ' <span class="required">*</span>' : '');
+            } else ch.label.innerHTML = ch.label.dataset.mcOrig;
+            ch.groupe.style.display = o.masque ? 'none' : '';
+            ch.groupe.dataset.mcMasque = o.masque ? '1' : '';
+            if (ch.type === 'liste') {
+                const voulu = JSON.stringify(o.options || null);
+                if ((ch.groupe.dataset.mcOpts || 'null') !== voulu) {
+                    const r = MC_RG[ch.cle];
+                    buildRadioGroup(ch.cle, r.options, r.groupName, r.onSelect);
+                    ch.groupe.dataset.mcOpts = voulu;
+                }
+            }
+        });
+        faRendrePlus_(fid, c.plus || []);
+    });
+}
+
+function faRendrePlus_(fid, plus) {
+    const sec = document.getElementById(fid);
+    sec.querySelectorAll('.mc-plus').forEach(x => x.remove());
+    if (!plus.length) return;
+    const btn = sec.querySelector('.btn-submit');
+    const d = document.createElement('div');
+    d.className = 'mc-plus';
+    d.innerHTML = plus.map(c => fpChampHtml_(c, 'mcp_')).join('');
+    if (btn) btn.parentNode.insertBefore(d, btn); else sec.appendChild(d);
+    fpLier_(d);
+}
+
+function faVide_(ch) {
+    if (ch.type === 'liste') return !getSelectedValue(MC_RG[ch.cle].groupName);
+    const el = document.getElementById(ch.cle);
+    return !el || !String(el.value || '').trim();
+}
+function faForcer_(ch) {
+    if (ch.type === 'liste') { MC_VALEURS_FORCEES[MC_RG[ch.cle].groupName] = '—'; return; }
+    ch.groupe.querySelectorAll('input:not([type=file]):not([type=checkbox]):not([type=radio]), textarea').forEach(i => { if (!String(i.value || '').trim()) i.value = '—'; });
+}
+
+// Avant l'envoi d'un formulaire modifié : obligatoires du site, champs masqués, champs en plus
+function faPreparerEnvoi_(sec, c) {
+    Object.keys(MC_VALEURS_FORCEES).forEach(k => delete MC_VALEURS_FORCEES[k]);
+    const champs = faChamps(sec.id);
+    for (const ch of champs) {
+        const o = (c.champs || {})[ch.cle] || {};
+        if (o.masque) continue;
+        if (o.oblig === true && faVide_(ch)) { showError('« ' + (o.libelle || ch.libelle) + ' » est obligatoire.'); return false; }
+    }
+    const plus = c.plus || [];
+    const zone = sec.querySelector('.mc-plus');
+    const v = zone ? fpValeurs_(plus, 'mcp_', zone) : {};
+    for (const p of plus) if (p.oblig && !v[p.id]) { showError('« ' + p.nom + ' » est obligatoire.'); return false; }
+    champs.forEach(ch => {
+        const o = (c.champs || {})[ch.cle] || {};
+        if (o.masque || (o.oblig === false && ch.requis && faVide_(ch))) faForcer_(ch);
+    });
+    const ta = sec.querySelector('textarea');
+    if (ta) {
+        let base = String(ta.value || '');
+        const i = base.indexOf(FA_MARQUE);
+        if (i !== -1) base = base.slice(0, i);
+        const lignes = plus.map(p => { const t = fpTexteValeur_(p, v[p.id]); return t ? p.nom + ' : ' + t : ''; }).filter(Boolean);
+        ta.value = lignes.length ? (base === '—' ? '' : base) + FA_MARQUE + lignes.join('\n') : base;
+    }
+    setTimeout(() => Object.keys(MC_VALEURS_FORCEES).forEach(k => delete MC_VALEURS_FORCEES[k]), 4000);
+    return true;
+}
+document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.btn-submit');
+    if (!b) return;
+    const sec = b.closest('.form-section');
+    if (!sec || FA_FORMS.indexOf(sec.id) === -1 || sec.querySelector('.btn-submit') !== b) return;
+    const c = mcFormsAppli[sec.id];
+    if (!c) return;
+    if (!faPreparerEnvoi_(sec, c)) { e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation(); }
+}, true);
 
 // ===== [MULTI-SITE] Écrans de Configuration : modules, règles, formulaires, mails =====
 let cfgSiteDonnees = null;   // réponse de cfgLireConfigSite
@@ -11063,35 +11569,231 @@ function cfgEnregistrerRegles() {
     google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'regles')).withFailureHandler(cfgEchec_).cfgEnregistrerRegles(cfgMdpSession, r);
 }
 
-// ----- Constructeur de formulaires -----
+// ----- Formulaires : onglets -----
+function cfgFpOnglet(o) {
+    document.getElementById('cfgFpVueAppli').style.display = o === 'appli' ? '' : 'none';
+    document.getElementById('cfgFpVueCrees').style.display = o === 'crees' ? '' : 'none';
+    document.getElementById('cfgFpOngAppli').classList.toggle('selected', o === 'appli');
+    document.getElementById('cfgFpOngCrees').classList.toggle('selected', o === 'crees');
+}
 function cfgAfficherForms() {
+    cfgFaAfficherListe();
+    cfgAfficherFormsCrees();
+}
+
+// Éditeur générique de champs (constructeur + champs en plus des formulaires de l'appli)
+function cfgChampsEditeur_(box, liste, types, apres) {
+    box.innerHTML = liste.map((c, i) => '<div class="cfg-fp-champ" data-i="' + i + '">'
+        + '<input type="text" class="op-input" data-k="nom" maxlength="60" placeholder="Nom du champ" value="' + dbEsc(c.nom) + '">'
+        + '<select class="op-input" data-k="type">' + Object.keys(types).map(t => '<option value="' + t + '"' + (t === c.type ? ' selected' : '') + '>' + types[t] + '</option>').join('') + '</select>'
+        + '<input type="text" class="op-input" data-k="options" placeholder="Choix séparés par des virgules" value="' + dbEsc((c.options || []).join(', ')) + '"' + (c.type === 'liste' ? '' : ' style="display:none"') + '>'
+        + '<label class="cfg-coche"><input type="checkbox" data-k="oblig"' + (c.oblig ? ' checked' : '') + '> Obligatoire</label>'
+        + '<span class="cfg-fp-act"><button type="button" data-a="-1" aria-label="Monter">▲</button><button type="button" data-a="1" aria-label="Descendre">▼</button><button type="button" data-a="x" aria-label="Supprimer">🗑️</button></span>'
+        + '</div>').join('') || '<div class="cfg-vide">Aucun champ.</div>';
+    box.querySelectorAll('.cfg-fp-champ').forEach(div => {
+        const c = liste[Number(div.dataset.i)];
+        div.querySelectorAll('[data-k]').forEach(el => {
+            el.oninput = el.onchange = () => {
+                const k = el.dataset.k;
+                if (k === 'oblig') c.oblig = el.checked;
+                else if (k === 'options') c.options = el.value.split(',').map(s => s.trim()).filter(Boolean);
+                else c[k] = el.value;
+                if (k === 'type') div.querySelector('[data-k=options]').style.display = el.value === 'liste' ? '' : 'none';
+                if (apres) apres();
+            };
+        });
+        div.querySelectorAll('[data-a]').forEach(b => {
+            b.onclick = () => {
+                const i = Number(div.dataset.i), a = b.dataset.a;
+                if (a === 'x') liste.splice(i, 1);
+                else { const j = i + Number(a); if (j < 0 || j >= liste.length) return; [liste[i], liste[j]] = [liste[j], liste[i]]; }
+                cfgChampsEditeur_(box, liste, types, apres);
+            };
+        });
+    });
+    if (apres) apres();
+}
+
+// ===== Formulaires de l'appli =====
+let cfgFaId = null, cfgFaEdit = null, cfgFaLignes = [];
+const FA_TYPES_PLUS = { texte: 'Texte court', long: 'Texte long', nombre: 'Nombre', liste: 'Liste de choix', ouinon: 'Oui / Non', date: 'Date', operateur: 'Nom d\'une personne' };
+
+function cfgFaAfficherListe() {
+    const cat = mcCatalogue().blocs;
+    const conf = cfgSiteDonnees.formsAppli || {};
+    const parBloc = {};
+    FA_FORMS.forEach(fid => {
+        const sec = document.getElementById(fid);
+        if (!sec) return;
+        const b = FORM_TO_BLOC[fid] || 'accueil';
+        (parBloc[b] = parBloc[b] || []).push(fid);
+    });
+    document.getElementById('cfgFaListe').innerHTML = Object.keys(parBloc).map(b => {
+        const nom = (cat.find(x => x.id === b) || {}).nom || 'Accueil';
+        return '<div class="cfg-fa-bloc">' + dbEsc(nom) + '</div><div class="cfg-tuiles">' + parBloc[b].map(fid => {
+            const sec = document.getElementById(fid);
+            const titre = faTitre_(sec);
+            const ico = ((sec.querySelector('.form-icon') || {}).textContent || '📝').trim().slice(0, 4);
+            const champs = faChamps(fid);
+            return '<button type="button" class="cfg-tuile" data-fa="' + fid + '"><span class="cfg-tuile-ico">' + dbEsc(ico || '📝') + '</span><span class="cfg-tuile-t">' + dbEsc(titre)
+                + '</span><span class="cfg-tuile-d">' + (conf[fid] ? '✏️ Modifié sur ce site · ' : '') + champs.length + ' champ(s)</span></button>';
+        }).join('') + '</div>';
+    }).join('');
+    document.querySelectorAll('#cfgFaListe [data-fa]').forEach(b => { b.onclick = () => cfgFaEditer(b.dataset.fa); });
+    if (cfgFaId) cfgFaEditer(cfgFaId, true);
+}
+
+// Titre d'un écran sans le fil d'Ariane ajouté dans l'en-tête
+function faTitre_(sec) {
+    const el = sec.querySelector('.form-title');
+    if (!el) return sec.id;
+    const propre = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+    return propre || el.textContent.replace(/\s+/g, ' ').trim();
+}
+function cfgFaAlerte_(ch) {
+    const cle = ch.cle.toLowerCase();
+    if (/nom/.test(cle)) return 'Sans nom, le suivi et le mail afficheront « — » à la place de la personne.';
+    if (/allee|allée/.test(cle)) return 'Sans allée : plus de regroupement par allée dans le suivi et l\'export, et l\'emplacement risque de ne plus être demandé.';
+    if (/emplacement/.test(cle)) return 'Sans emplacement : la demande « vider les emplacements » de la technique ne pourra plus servir pour ce formulaire.';
+    if (ch.requis) return 'Champ obligatoire dans le traitement : « — » sera envoyé à la place. Certains écrans (tableaux, carte, relances) peuvent ne plus classer la remontée correctement.';
+    return 'Ce champ n\'apparaîtra plus dans le mail ni dans le suivi.';
+}
+
+function cfgFaEditer(fid, garder) {
+    const sec = document.getElementById(fid);
+    if (!sec) return;
+    if (!garder || cfgFaId !== fid || !cfgFaEdit) {
+        const c = (cfgSiteDonnees.formsAppli || {})[fid] || {};
+        cfgFaEdit = { champs: JSON.parse(JSON.stringify(c.champs || {})), plus: JSON.parse(JSON.stringify(c.plus || [])) };
+    }
+    cfgFaId = fid;
+    cfgFaLignes = faChamps(fid);
+    document.getElementById('cfgFaListeCarte').style.display = 'none';
+    document.getElementById('cfgFaEditeur').style.display = '';
+    document.getElementById('cfgFaTitre').textContent = faTitre_(sec);
+    const box = document.getElementById('cfgFaChamps');
+    box.innerHTML = cfgFaLignes.map((ch, i) => {
+        const o = cfgFaEdit.champs[ch.cle] || {};
+        const req = o.oblig === true || o.oblig === false ? o.oblig : ch.requis;
+        const opts = ch.type === 'liste' ? (o.options || ch.options) : null;
+        return '<div class="champ-fa' + (ch.requis ? ' cle' : '') + (o.masque ? ' off' : '') + '" data-i="' + i + '">'
+            + '<div class="cfg-fa-tete"><input type="text" class="op-input" data-k="libelle" maxlength="80" value="' + dbEsc(o.libelle || ch.libelle) + '" data-orig="' + dbEsc(ch.libelle) + '">'
+            + (ch.requis ? '<span class="cfg-fa-tag">Champ clé</span>' : '')
+            + '<label class="cfg-coche"><input type="checkbox" data-k="affiche"' + (o.masque ? '' : ' checked') + '> Affiché</label>'
+            + '<label class="cfg-coche"><input type="checkbox" data-k="oblig"' + (req ? ' checked' : '') + '> Obligatoire</label></div>'
+            + '<div class="cfg-fa-alerte">⚠️ ' + dbEsc(cfgFaAlerte_(ch)) + '</div>'
+            + (opts ? '<div class="cfg-fa-chips">' + opts.map((x, j) => '<span class="cfg-fa-chip">' + dbEsc(x)
+                + '<button type="button" data-mv="' + j + '" data-s="-1" aria-label="Avancer">◀</button><button type="button" data-mv="' + j + '" data-s="1" aria-label="Reculer">▶</button>'
+                + '<button type="button" data-del="' + j + '" aria-label="Retirer">✕</button></span>').join('') + '</div>'
+                + '<div class="cfg-barre"><input type="text" class="op-input" data-k="ajout" maxlength="50" placeholder="Nouveau choix"><button type="button" class="btn-reset cfg-btn-ajout" data-add="1">＋ Ajouter</button></div>'
+                + (opts.indexOf('Autre') !== -1 || (ch.options || []).indexOf('Autre') !== -1 ? '<div class="cfg-aide">« Autre » rend la description obligatoire : le garder en dernier.</div>' : '') : '')
+            + '</div>';
+    }).join('') || '<div class="cfg-vide">Aucun champ modifiable dans cet écran.</div>';
+    box.querySelectorAll('.champ-fa').forEach(div => {
+        const ch = cfgFaLignes[Number(div.dataset.i)];
+        const o = () => (cfgFaEdit.champs[ch.cle] = cfgFaEdit.champs[ch.cle] || {});
+        const opts = () => (o().options = o().options || ch.options.slice());
+        div.querySelector('[data-k=libelle]').oninput = e => { const v = e.target.value.trim(); if (v && v !== ch.libelle) o().libelle = v; else delete o().libelle; };
+        div.querySelector('[data-k=affiche]').onchange = e => { if (e.target.checked) delete o().masque; else o().masque = true; div.classList.toggle('off', !e.target.checked); };
+        div.querySelector('[data-k=oblig]').onchange = e => { if (e.target.checked === ch.requis) delete o().oblig; else o().oblig = e.target.checked; };
+        div.querySelectorAll('[data-del]').forEach(b => { b.onclick = () => { opts().splice(Number(b.dataset.del), 1); cfgFaEditer(fid, true); }; });
+        div.querySelectorAll('[data-mv]').forEach(b => {
+            b.onclick = () => { const l = opts(), i = Number(b.dataset.mv), j = i + Number(b.dataset.s); if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; cfgFaEditer(fid, true); };
+        });
+        const add = div.querySelector('[data-add]');
+        if (add) add.onclick = () => {
+            const inp = div.querySelector('[data-k=ajout]'), v = inp.value.trim();
+            if (!v) return;
+            const l = opts();
+            if (l.indexOf(v) !== -1) { showError('Ce choix existe déjà.'); return; }
+            const iAutre = l.indexOf('Autre');
+            if (iAutre !== -1) l.splice(iAutre, 0, v); else l.push(v);
+            cfgFaEditer(fid, true);
+        };
+    });
+    const aTa = !!sec.querySelector('textarea');
+    document.getElementById('cfgFaPlusAide').textContent = aTa
+        ? 'Leur valeur est ajoutée à la description de la remontée : elle apparaît dans le mail, le suivi et l\'export.'
+        : 'Cet écran n\'a pas de description : les champs en plus ne seraient pas enregistrés.';
+    document.getElementById('cfgFaPlusCarte').style.display = aTa ? '' : 'none';
+    cfgChampsEditeur_(document.getElementById('cfgFaPlus'), cfgFaEdit.plus, FA_TYPES_PLUS);
+}
+function cfgFaAjouterPlus() {
+    cfgFaEdit.plus.push({ id: '', nom: '', type: 'texte', options: [], oblig: false });
+    cfgChampsEditeur_(document.getElementById('cfgFaPlus'), cfgFaEdit.plus, FA_TYPES_PLUS);
+}
+function cfgFaFermer() {
+    cfgFaId = null; cfgFaEdit = null;
+    document.getElementById('cfgFaListeCarte').style.display = '';
+    document.getElementById('cfgFaEditeur').style.display = 'none';
+}
+function cfgFaNettoyer_() {
+    const champs = {};
+    Object.keys(cfgFaEdit.champs).forEach(cle => {
+        const o = Object.assign({}, cfgFaEdit.champs[cle]);
+        const ch = cfgFaLignes.find(x => x.cle === cle);
+        if (ch && Array.isArray(o.options) && JSON.stringify(o.options) === JSON.stringify(ch.options)) delete o.options;
+        if (Object.keys(o).length) champs[cle] = o;
+    });
+    return { champs: champs, plus: cfgFaEdit.plus };
+}
+async function cfgFaEnregistrer() {
+    const conf = cfgFaNettoyer_();
+    const masquesCles = cfgFaLignes.filter(ch => ch.requis && conf.champs[ch.cle] && conf.champs[ch.cle].masque);
+    if (masquesCles.length && !(await askConfirm('Champs clés masqués : ' + masquesCles.map(c => c.libelle).join(', ') + '. « — » sera envoyé à leur place. Continuer ?', { title: 'Champs clés masqués' }))) return;
+    if (conf.plus.some(p => !String(p.nom || '').trim())) { showError('Chaque champ en plus doit avoir un nom.'); return; }
+    showLoading();
+    google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'forms')).withFailureHandler(cfgEchec_).cfgFormAppliEnregistrer(cfgMdpSession, cfgFaId, conf);
+}
+async function cfgFaReinit() {
+    if (!(await askConfirm('Remettre ce formulaire comme à l\'origine pour ce site ?', { title: 'Réinitialiser' }))) return;
+    cfgFaEdit = { champs: {}, plus: [] };
+    showLoading();
+    google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'forms')).withFailureHandler(cfgEchec_).cfgFormAppliReinit(cfgMdpSession, cfgFaId);
+}
+function cfgFaOuvrir() { if (cfgFaId) showForm(cfgFaId); }
+
+// ===== Formulaires, tableaux et calques créés =====
+function cfgAfficherFormsCrees() {
     const l = cfgSiteDonnees.formulaires || [];
+    const nb = f => f.type === 'tableau' ? (f.lignes || []).length + ' ligne(s) · ' + (f.colonnes || []).length + ' colonne(s)'
+        : f.type === 'calque' ? (f.zones || []).length + ' zone(s)' : (f.champs || []).length + ' champ(s)';
+    const typeNom = { formulaire: 'Formulaire', tableau: 'Tableau', calque: 'Calque papier' };
     document.getElementById('cfgFormsListe').innerHTML = l.length ? l.map(f => '<button type="button" class="cfg-tuile" data-id="' + dbEsc(f.id) + '"><span class="cfg-tuile-ico">'
-        + dbEsc(f.icone) + '</span><span class="cfg-tuile-t">' + dbEsc(f.nom) + '</span><span class="cfg-tuile-d">' + (f.publie ? '✅ Publié' : '📝 Brouillon') + ' · '
-        + f.champs.length + ' champ(s)</span></button>').join('') : '<div class="cfg-vide">Aucun formulaire pour le moment.</div>';
+        + dbEsc(f.icone) + '</span><span class="cfg-tuile-t">' + dbEsc(f.nom) + '</span><span class="cfg-tuile-d">' + (typeNom[f.type || 'formulaire']) + ' · ' + (f.publie ? '✅ Publié' : '📝 Brouillon') + ' · '
+        + nb(f) + '</span></button>').join('') : '<div class="cfg-vide">Rien de créé pour le moment.</div>';
     document.querySelectorAll('#cfgFormsListe .cfg-tuile').forEach(b => { b.onclick = () => cfgEditerForm(b.dataset.id); });
     const blocs = mcCatalogue().blocs.filter(b => /^menu/.test(b.id));
     document.getElementById('cfgFpBloc').innerHTML = '<option value="accueil">Accueil (tuile seule)</option>' + blocs.map(b => '<option value="' + dbEsc(b.id) + '">' + dbEsc(b.nom) + '</option>').join('');
     document.getElementById('cfgFpListe').innerHTML = '<option value="">Aucun mail</option>' + (cfgSiteDonnees.listesMails || []).map(x => '<option value="' + dbEsc(x) + '">' + dbEsc(x) + '</option>').join('');
+    document.getElementById('cfgFpFreq').innerHTML = Object.keys(FP_FREQ).map(k => '<option value="' + k + '">' + FP_FREQ[k] + '</option>').join('');
     if (!cfgFpEdit) cfgNouveauForm(true);
     else cfgRemplirEditeurForm();
 }
-function cfgNouveauForm(silencieux) {
-    cfgFpEdit = { id: '', nom: '', icone: '📋', desc: '', bloc: 'accueil', liste: '', push: false, ident: true, traite: true, publie: false,
-        champs: [{ id: '', nom: 'Description', type: 'long', options: [], oblig: true }] };
+function cfgNouveauForm(silencieux, type) {
+    cfgFpEdit = { id: '', type: type || 'formulaire', nom: '', icone: '📋', desc: '', bloc: 'accueil', liste: '', push: false, ident: true, traite: true, publie: false,
+        champs: [{ id: '', nom: 'Description', type: 'long', options: [], oblig: true }],
+        lignes: ['Ligne 1', 'Ligne 2'], colonnes: [{ nom: 'Fait', type: 'case' }], frequence: 'jour', zones: [], image: null };
+    cfgCqSel = null;
     cfgRemplirEditeurForm();
-    if (!silencieux) document.getElementById('cfgFpNom').focus();
+    if (!silencieux) { cfgFpOnglet('crees'); document.getElementById('cfgFpNom').focus(); }
 }
 function cfgEditerForm(id) {
     const f = (cfgSiteDonnees.formulaires || []).find(x => x.id === id);
     if (!f) return;
-    cfgFpEdit = JSON.parse(JSON.stringify(f));
+    cfgFpEdit = Object.assign({ type: 'formulaire', champs: [], lignes: [], colonnes: [], frequence: 'jour', zones: [], image: null }, JSON.parse(JSON.stringify(f)));
+    cfgCqSel = null;
     cfgRemplirEditeurForm();
     document.getElementById('cfgFpEditeur').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+function cfgFpChoisirType(t) {
+    cfgLireEnTeteForm_();
+    cfgFpEdit.type = t;
+    cfgRemplirEditeurForm();
+}
 function cfgRemplirEditeurForm() {
     const f = cfgFpEdit;
-    document.getElementById('cfgFpTitreEd').textContent = f.id ? 'Modifier « ' + f.nom + ' »' : 'Nouveau formulaire';
+    document.getElementById('cfgFpTitreEd').textContent = f.id ? 'Modifier « ' + f.nom + ' »' : 'Nouveau';
     document.getElementById('cfgFpNom').value = f.nom;
     document.getElementById('cfgFpIcone').value = f.icone;
     document.getElementById('cfgFpDesc').value = f.desc || '';
@@ -11099,7 +11801,22 @@ function cfgRemplirEditeurForm() {
     document.getElementById('cfgFpListe').value = f.liste || '';
     ['push', 'ident', 'traite'].forEach(k => { document.getElementById('cfgFp_' + k).checked = !!f[k]; });
     document.getElementById('cfgFpSuppr').style.display = f.id ? '' : 'none';
-    cfgDessinerChamps();
+    document.querySelectorAll('#cfgFpTypes [data-t]').forEach(b => b.classList.toggle('selected', b.dataset.t === f.type));
+    document.getElementById('cfgFpZoneChamps').style.display = f.type === 'formulaire' ? '' : 'none';
+    document.getElementById('cfgFpZoneTableau').style.display = f.type === 'tableau' ? '' : 'none';
+    document.getElementById('cfgFpZoneCalque').style.display = f.type === 'calque' ? '' : 'none';
+    document.getElementById('cfgFpLigneIdent').style.display = f.type === 'tableau' ? 'none' : '';
+    document.getElementById('cfgFpLigneTraite').style.display = f.type === 'tableau' ? 'none' : '';
+    document.getElementById('cfgFpApercuCarte').style.display = f.type === 'calque' ? 'none' : '';
+    document.getElementById('cfgFpEditeur').classList.toggle('calque', f.type === 'calque');
+    if (f.type === 'formulaire') cfgChampsEditeur_(document.getElementById('cfgFpChamps'), f.champs, FP_TYPES, cfgApercuForm);
+    if (f.type === 'tableau') {
+        document.getElementById('cfgFpLignes').value = (f.lignes || []).join('\n');
+        document.getElementById('cfgFpFreq').value = f.frequence || 'jour';
+        cfgDessinerColonnes();
+    }
+    if (f.type === 'calque') cfgCqAfficher();
+    cfgApercuForm();
 }
 function cfgLireEnTeteForm_() {
     const f = cfgFpEdit;
@@ -11109,73 +11826,204 @@ function cfgLireEnTeteForm_() {
     f.bloc = document.getElementById('cfgFpBloc').value;
     f.liste = document.getElementById('cfgFpListe').value;
     ['push', 'ident', 'traite'].forEach(k => { f[k] = document.getElementById('cfgFp_' + k).checked; });
-}
-function cfgDessinerChamps() {
-    const box = document.getElementById('cfgFpChamps');
-    box.innerHTML = cfgFpEdit.champs.map((c, i) => '<div class="cfg-fp-champ" data-i="' + i + '">'
-        + '<input type="text" class="op-input" data-k="nom" maxlength="60" placeholder="Nom du champ" value="' + dbEsc(c.nom) + '">'
-        + '<select class="op-input" data-k="type">' + Object.keys(FP_TYPES).map(t => '<option value="' + t + '"' + (t === c.type ? ' selected' : '') + '>' + FP_TYPES[t] + '</option>').join('') + '</select>'
-        + '<input type="text" class="op-input" data-k="options" placeholder="Choix séparés par des virgules" value="' + dbEsc((c.options || []).join(', ')) + '"' + (c.type === 'liste' ? '' : ' style="display:none"') + '>'
-        + '<label class="cfg-coche"><input type="checkbox" data-k="oblig"' + (c.oblig ? ' checked' : '') + '> Obligatoire</label>'
-        + '<span class="cfg-fp-act"><button type="button" data-a="-1" aria-label="Monter">▲</button><button type="button" data-a="1" aria-label="Descendre">▼</button><button type="button" data-a="x" aria-label="Supprimer">🗑️</button></span>'
-        + '</div>').join('');
-    box.querySelectorAll('.cfg-fp-champ').forEach(div => {
-        const c = cfgFpEdit.champs[Number(div.dataset.i)];
-        div.querySelectorAll('[data-k]').forEach(el => {
-            el.oninput = el.onchange = () => {
-                const k = el.dataset.k;
-                if (k === 'oblig') c.oblig = el.checked;
-                else if (k === 'options') c.options = el.value.split(',').map(s => s.trim()).filter(Boolean);
-                else c[k] = el.value;
-                if (k === 'type') div.querySelector('[data-k=options]').style.display = el.value === 'liste' ? '' : 'none';
-                cfgApercuForm();
-            };
-        });
-        div.querySelectorAll('[data-a]').forEach(b => {
-            b.onclick = () => {
-                const i = Number(div.dataset.i), a = b.dataset.a, l = cfgFpEdit.champs;
-                if (a === 'x') l.splice(i, 1);
-                else { const j = i + Number(a); if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; }
-                cfgDessinerChamps();
-            };
-        });
-    });
-    cfgApercuForm();
+    if (f.type === 'tableau') {
+        f.lignes = document.getElementById('cfgFpLignes').value.split('\n').map(s => s.trim()).filter(Boolean);
+        f.frequence = document.getElementById('cfgFpFreq').value;
+    }
 }
 function cfgAjouterChamp() {
     cfgFpEdit.champs.push({ id: '', nom: '', type: 'texte', options: [], oblig: false });
-    cfgDessinerChamps();
+    cfgChampsEditeur_(document.getElementById('cfgFpChamps'), cfgFpEdit.champs, FP_TYPES, cfgApercuForm);
     const l = document.querySelectorAll('#cfgFpChamps .cfg-fp-champ');
     if (l.length) l[l.length - 1].querySelector('[data-k=nom]').focus();
 }
+function cfgDessinerColonnes() {
+    const box = document.getElementById('cfgFpColonnes'), l = cfgFpEdit.colonnes;
+    box.innerHTML = l.map((c, i) => '<div class="cfg-barre" data-i="' + i + '"><input type="text" class="op-input" data-k="nom" maxlength="40" placeholder="Nom de la colonne" value="' + dbEsc(c.nom) + '">'
+        + '<select class="op-input" data-k="type">' + Object.keys(FP_COLONNES).map(t => '<option value="' + t + '"' + (t === c.type ? ' selected' : '') + '>' + FP_COLONNES[t] + '</option>').join('') + '</select>'
+        + '<button type="button" class="btn-reset" data-x="1" aria-label="Supprimer">🗑️</button></div>').join('');
+    box.querySelectorAll('[data-i]').forEach(div => {
+        const c = l[Number(div.dataset.i)];
+        div.querySelectorAll('[data-k]').forEach(el => { el.oninput = el.onchange = () => { c[el.dataset.k] = el.value; cfgApercuForm(); }; });
+        div.querySelector('[data-x]').onclick = () => { l.splice(Number(div.dataset.i), 1); cfgDessinerColonnes(); };
+    });
+    cfgApercuForm();
+}
+function cfgAjouterColonne() { cfgFpEdit.colonnes.push({ nom: '', type: 'case' }); cfgDessinerColonnes(); }
 function cfgApercuForm() {
     cfgLireEnTeteForm_();
     const f = cfgFpEdit;
-    document.getElementById('cfgFpApercuTitre').textContent = (f.icone || '📋') + ' ' + (f.nom || 'Nouveau formulaire');
-    fpRendre_({ ident: f.ident, champs: f.champs.map((c, i) => Object.assign({}, c, { id: 'ap' + i, nom: c.nom || '(sans nom)' })) }, document.getElementById('cfgFpApercu'), 'cfgap_');
+    document.getElementById('cfgFpApercuTitre').textContent = (f.icone || '📋') + ' ' + (f.nom || 'Nouveau');
+    const box = document.getElementById('cfgFpApercu');
+    if (f.type === 'tableau') {
+        box.innerHTML = '<div class="cfg-aide">' + dbEsc(FP_FREQ[f.frequence] || '') + '</div><div class="cfg-tab-zone"><table class="fp-grille"><tr><th></th>'
+            + f.colonnes.map(c => '<th>' + dbEsc(c.nom || '?') + '</th>').join('') + '</tr>'
+            + f.lignes.map(l => '<tr><th>' + dbEsc(l) + '</th>' + f.colonnes.map(c => c.type === 'case' ? '<td class="c"><span class="fp-cel"></span></td>' : '<td><span class="fp-apercu-in"></span></td>').join('') + '</tr>').join('') + '</table></div>';
+        return;
+    }
+    if (f.type === 'calque') return;
+    fpRendre_({ ident: f.ident, champs: f.champs.map((c, i) => Object.assign({}, c, { id: 'ap' + i, nom: c.nom || '(sans nom)' })) }, box, 'cfgap_');
 }
 async function cfgEnregistrerForm(publier) {
     cfgLireEnTeteForm_();
     const f = Object.assign({}, cfgFpEdit, { publie: !!publier });
-    if (!requireFields([[f.nom, 'Saisir le nom du formulaire.']])) return;
-    if (!f.champs.length) { showError('Ajouter au moins un champ.'); return; }
-    if (f.champs.some(c => !String(c.nom || '').trim())) { showError('Chaque champ doit avoir un nom.'); return; }
+    if (!requireFields([[f.nom, 'Saisir le nom.']])) return;
+    if (f.type === 'formulaire') {
+        if (!f.champs.length) { showError('Ajouter au moins un champ.'); return; }
+        if (f.champs.some(c => !String(c.nom || '').trim())) { showError('Chaque champ doit avoir un nom.'); return; }
+    }
+    if (f.type === 'tableau' && (!f.lignes.length || !f.colonnes.length || f.colonnes.some(c => !String(c.nom || '').trim()))) { showError('Lignes et colonnes (avec un nom) obligatoires.'); return; }
+    if (f.type === 'calque' && (!f.image || !f.zones.length)) { showError('Importer le scan et poser au moins une zone.'); return; }
+    if (f.type === 'calque' && f.zones.some(z => !String(z.nom || '').trim())) { showError('Chaque zone doit avoir un libellé.'); return; }
     showLoading();
     google.script.run.withSuccessHandler(res => {
         if (res && res.success && res.id) {
             const nf = (res.formulaires || []).find(x => x.id === res.id);
-            if (nf) cfgFpEdit = JSON.parse(JSON.stringify(nf));
+            if (nf) cfgFpEdit = Object.assign({ champs: [], lignes: [], colonnes: [], zones: [], image: null }, JSON.parse(JSON.stringify(nf)));
         }
         cfgRetourSite_(res, 'forms');
+        cfgFpOnglet('crees');
     }).withFailureHandler(cfgEchec_).cfgEnregistrerFormulaire(cfgMdpSession, f);
 }
 async function cfgSupprimerForm() {
     if (!cfgFpEdit || !cfgFpEdit.id) return;
-    if (!(await askConfirm('Supprimer le formulaire « ' + cfgFpEdit.nom + ' » ? Ses saisies restent en base.', { title: 'Supprimer un formulaire' }))) return;
+    if (!(await askConfirm('Supprimer « ' + cfgFpEdit.nom + ' » ? Les saisies restent en base.', { title: 'Supprimer' }))) return;
     showLoading();
     const id = cfgFpEdit.id;
     cfgFpEdit = null;
-    google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'forms')).withFailureHandler(cfgEchec_).cfgSupprimerFormulaire(cfgMdpSession, id);
+    google.script.run.withSuccessHandler(res => { cfgRetourSite_(res, 'forms'); cfgFpOnglet('crees'); }).withFailureHandler(cfgEchec_).cfgSupprimerFormulaire(cfgMdpSession, id);
+}
+
+// ----- Calque : import du scan et pose des zones -----
+let cfgCqSel = null, cfgCqOutil = 'texte', cfgCqDataUrl = '';
+const CQ_TAILLES = { texte: [30, 3.2], case: [3, 2.2], date: [20, 3.2], nombre: [14, 3.2], signature: [30, 7] };
+
+async function cfgFpImporterScan(input) {
+    const fichier = input.files && input.files[0];
+    input.value = '';
+    if (!fichier) return;
+    showLoading('Préparation du scan…');
+    try {
+        let source;
+        if (fichier.type === 'application/pdf' || /\.pdf$/i.test(fichier.name)) {
+            await fpChargerScript_(FP_LIB_PDFJS, () => window.pdfjsLib);
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = FP_LIB_PDFJS_WORKER;
+            const pdf = await window.pdfjsLib.getDocument({ data: new Uint8Array(await fichier.arrayBuffer()) }).promise;
+            const page = await pdf.getPage(1);
+            const v1 = page.getViewport({ scale: 1 });
+            const vp = page.getViewport({ scale: 1700 / v1.width });
+            source = document.createElement('canvas');
+            source.width = Math.round(vp.width); source.height = Math.round(vp.height);
+            await page.render({ canvasContext: source.getContext('2d'), viewport: vp }).promise;
+        } else {
+            source = new Image();
+            await new Promise((ok, ko) => { source.onload = ok; source.onerror = () => ko(new Error('Image illisible')); source.src = URL.createObjectURL(fichier); });
+        }
+        const sw = source.naturalWidth || source.width, sh = source.naturalHeight || source.height;
+        const W = Math.min(1700, sw), H = Math.round(sh * W / sw);
+        const cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(source, 0, 0, W, H);
+        cfgCqDataUrl = cv.toDataURL('image/jpeg', 0.85);
+        const res = await fpGs_('cfgCalqueImage', cfgMdpSession, cfgCqDataUrl.split(',')[1], 'image/jpeg', W, H);
+        hideLoading();
+        if (!res || !res.success) { cfgRefus_(res); return; }
+        cfgFpEdit.image = res.image;
+        cfgCqAfficher();
+        showToast('Scan importé. Tape sur le document pour poser les zones.', 'success');
+    } catch (e) {
+        hideLoading();
+        showError('Import impossible : ' + (e && e.message || e));
+    }
+}
+
+async function cfgCqAfficher() {
+    const f = cfgFpEdit, img = document.getElementById('cfgCqImg'), zone = document.getElementById('cfgCq');
+    document.querySelectorAll('#cfgCqOutils [data-t]').forEach(b => b.classList.toggle('selected', b.dataset.t === cfgCqOutil));
+    zone.style.display = f.image ? '' : 'none';
+    document.getElementById('cfgCqVide').style.display = f.image ? 'none' : '';
+    if (f.image && !img.dataset.v || (f.image && img.dataset.v !== f.image.fileId)) {
+        img.dataset.v = f.image.fileId;
+        if (cfgCqDataUrl) img.src = cfgCqDataUrl;
+        else {
+            try { const i = await fpChargerImage_({ id: f.id, image: f.image }, f.image.fileId); img.src = i.src; }
+            catch (e) { showError('Scan illisible : ' + (e && e.message || e)); }
+        }
+    }
+    cfgCqDessinerZones();
+    cfgCqPanneau();
+}
+function cfgCqChoisirOutil(t) { cfgCqOutil = t; document.querySelectorAll('#cfgCqOutils [data-t]').forEach(b => b.classList.toggle('selected', b.dataset.t === t)); }
+function cfgCqPoser(e) {
+    if (e.target.closest('.cq-z')) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const [w, h] = CQ_TAILLES[cfgCqOutil];
+    const x = Math.max(0, Math.min(100 - w, (e.clientX - r.left) / r.width * 100 - w / 2));
+    const y = Math.max(0, Math.min(100 - h, (e.clientY - r.top) / r.height * 100 - h / 2));
+    cfgFpEdit.zones.push({ id: '', nom: FP_ZONES[cfgCqOutil].replace(/^\S+\s/, ''), type: cfgCqOutil, x: x, y: y, w: w, h: h, oblig: false, auto: '' });
+    cfgCqSel = cfgFpEdit.zones.length - 1;
+    cfgCqDessinerZones(); cfgCqPanneau();
+    const n = document.getElementById('cfgCqNom'); if (n) { n.focus(); n.select(); }
+}
+function cfgCqDessinerZones() {
+    const zone = document.getElementById('cfgCq');
+    zone.querySelectorAll('.cq-z').forEach(z => z.remove());
+    cfgFpEdit.zones.forEach((z, i) => {
+        const d = document.createElement('div');
+        d.className = 'cq-z' + (i === cfgCqSel ? ' sel' : '');
+        Object.assign(d.style, { left: z.x + '%', top: z.y + '%', width: z.w + '%', height: z.h + '%' });
+        d.innerHTML = '<span>' + dbEsc(z.type === 'case' ? '☑' : z.nom) + '</span><i class="cq-poignee"></i>';
+        d.onpointerdown = e => {
+            e.preventDefault(); e.stopPropagation();
+            cfgCqSel = i; zone.querySelectorAll('.cq-z').forEach((x, j) => x.classList.toggle('sel', j === i)); cfgCqPanneau();
+            const r = zone.getBoundingClientRect(), redim = e.target.classList.contains('cq-poignee');
+            const x0 = e.clientX, y0 = e.clientY, z0 = Object.assign({}, z);
+            const mv = ev => {
+                const dx = (ev.clientX - x0) / r.width * 100, dy = (ev.clientY - y0) / r.height * 100;
+                if (redim) { z.w = Math.max(1, Math.min(100 - z.x, z0.w + dx)); z.h = Math.max(1, Math.min(100 - z.y, z0.h + dy)); }
+                else { z.x = Math.max(0, Math.min(100 - z.w, z0.x + dx)); z.y = Math.max(0, Math.min(100 - z.h, z0.y + dy)); }
+                Object.assign(d.style, { left: z.x + '%', top: z.y + '%', width: z.w + '%', height: z.h + '%' });
+            };
+            const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); };
+            document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+        };
+        zone.appendChild(d);
+    });
+}
+function cfgCqPanneau() {
+    const box = document.getElementById('cfgCqSel');
+    const z = cfgCqSel != null ? cfgFpEdit.zones[cfgCqSel] : null;
+    if (!z) { box.innerHTML = '<div class="cfg-aide">' + cfgFpEdit.zones.length + ' zone(s). Tape une zone pour la régler.</div>'; return; }
+    box.innerHTML = '<div class="cfg-grille2"><input type="text" id="cfgCqNom" class="op-input" maxlength="50" placeholder="Libellé à l\'écran" value="' + dbEsc(z.nom) + '">'
+        + '<select id="cfgCqType" class="op-input">' + Object.keys(FP_ZONES).map(t => '<option value="' + t + '"' + (t === z.type ? ' selected' : '') + '>' + FP_ZONES[t] + '</option>').join('') + '</select>'
+        + '<select id="cfgCqAuto" class="op-input"><option value="">Pas de préremplissage</option><option value="date"' + (z.auto === 'date' ? ' selected' : '') + '>Date du jour</option><option value="heure"' + (z.auto === 'heure' ? ' selected' : '') + '>Heure</option><option value="nom"' + (z.auto === 'nom' ? ' selected' : '') + '>Nom de la personne</option></select>'
+        + '<label class="cfg-coche"><input type="checkbox" id="cfgCqOblig"' + (z.oblig ? ' checked' : '') + '> Obligatoire</label></div>'
+        + '<div class="cfg-actions"><button type="button" class="btn-reset" onclick="cfgCqSupprimer()">🗑️ Supprimer la zone</button></div>';
+    document.getElementById('cfgCqNom').oninput = e => { z.nom = e.target.value; cfgCqDessinerZones(); };
+    document.getElementById('cfgCqType').onchange = e => { z.type = e.target.value; cfgCqDessinerZones(); };
+    document.getElementById('cfgCqAuto').onchange = e => { z.auto = e.target.value; };
+    document.getElementById('cfgCqOblig').onchange = e => { z.oblig = e.target.checked; };
+}
+function cfgCqSupprimer() {
+    if (cfgCqSel == null) return;
+    cfgFpEdit.zones.splice(cfgCqSel, 1);
+    cfgCqSel = null;
+    cfgCqDessinerZones(); cfgCqPanneau();
+}
+async function cfgCqVoirPdf() {
+    const f = cfgFpEdit;
+    if (!f.image || !f.zones.length) { showError('Importer le scan et poser au moins une zone.'); return; }
+    showLoading('Préparation de l\'essai…');
+    try {
+        const v = {};
+        f.zones.forEach(z => { v[z.id || z.nom] = z.type === 'case' ? 'Oui' : z.type === 'date' ? '04/12/2026' : z.type === 'nombre' ? '12' : z.type === 'signature' ? '' : z.nom; });
+        const zones = f.zones.map(z => Object.assign({}, z, { id: z.id || z.nom }));
+        const b64 = await fpPdfCalque_({ id: f.id, image: f.image, zones: zones }, v, null);
+        hideLoading();
+        fpTelecharger_(b64, 'Essai - ' + (f.nom || 'calque') + '.pdf', 'application/pdf');
+    } catch (e) { hideLoading(); showError('Essai impossible : ' + (e && e.message || e)); }
 }
 
 // ----- Envoi des mails -----
