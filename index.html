@@ -1122,6 +1122,12 @@ html.mc-sombre .mat-consigne-mail { color: var(--primary); }
 .fp-outils { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
 .fp-outils .op-input { flex: 1 1 160px; margin: 0; }
 #siteModal .modal-content { max-width: 520px; }
+.cfg-liste { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border-color); }
+.cfg-liste:first-child { border-top: 0; } .cfg-liste .op-input { margin: 0; } .cfg-liste b { overflow-wrap: anywhere; }
+.cfg-liste-act { display: flex; gap: 6px; } .cfg-liste-act .btn-reset { min-width: 52px; }
+@media (max-width: 640px) { .cfg-liste { grid-template-columns: minmax(0, 1fr) auto; } .cfg-liste b { grid-column: 1 / -1; } }
+.cfg-listes-appli { margin-top: 12px; font-size: 14px; } .cfg-listes-appli summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--secondary); }
+.cfg-liste-appli { padding: 6px 0; border-top: 1px solid var(--border-color); color: var(--text-muted); } .cfg-liste-appli b { color: var(--dark); margin-right: 6px; }
 .fp-outil-el { flex: 1 1 200px; display: flex; } .fp-outil-el .op-input { flex: 1; margin: 0; }
 .fp-ligne-act { display: flex; gap: 6px; flex-wrap: wrap; }
 .fp-case { width: 100%; justify-content: flex-start; padding: 0 16px; }
@@ -4079,7 +4085,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.13.0</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.14.0</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -5816,7 +5822,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                                         <input type="text" id="cfgFpIcone" class="op-input" maxlength="8" placeholder="Icône (emoji)" oninput="cfgApercuForm()">
                                         <input type="text" id="cfgFpDesc" class="op-input" maxlength="100" placeholder="Description courte de la tuile">
                                         <select id="cfgFpBloc" class="op-input" aria-label="Bloc"></select>
-                                        <select id="cfgFpListe" class="op-input" aria-label="Liste de mails"></select>
+                                        <div class="cfg-barre"><select id="cfgFpListe" class="op-input" aria-label="Liste de mails"></select><button type="button" class="btn-reset cfg-btn-ajout" onclick="cfgAllerListes()" title="Créer une liste d'envoi">＋ Liste</button></div>
                                     </div>
                                     <label class="cfg-coche" id="cfgFpLigneIdent"><input type="checkbox" id="cfgFp_ident" onchange="cfgApercuForm()"> Demander le nom de la personne</label>
                                     <label class="cfg-coche"><input type="checkbox" id="cfgFp_push"> Notification aux appareils abonnés à toutes les remontées</label>
@@ -5904,6 +5910,20 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                         <div class="cfg-regle"><div><b>Plafond anti-boucle</b><small>Mails maximum en 10 minutes pour ce site</small></div><input type="number" id="cfgMlPlafond" class="op-input" inputmode="numeric"></div>
                         <div class="cfg-regle"><div><b>Alerte quota bas</b><small>Alerte dans Santé de l'appli sous ce nombre de mails restants</small></div><input type="number" id="cfgMlAlerte" class="op-input" inputmode="numeric"></div>
                         <div class="cfg-actions"><button type="button" class="btn-submit" onclick="cfgEnregistrerMails()">💾 Enregistrer</button></div>
+                    </div>
+                    <div class="form-group cfg-carte" id="cfgListesCarte">
+                        <label class="field-label">Listes d'envoi</label>
+                        <div class="cfg-aide">Créer une liste pour un nouveau formulaire, tableau ou calque. Ses adresses se saisissent ensuite dans « Destinataires des mails », comme les autres listes.</div>
+                        <div id="cfgListesPerso"></div>
+                        <div class="cfg-grille2" style="margin-top:10px;">
+                            <input type="text" id="cfgListeNom" class="op-input" maxlength="30" placeholder="Code (ex. controle_quais)" autocomplete="off" autocapitalize="none" spellcheck="false" oninput="this.value=cfgCodeListe_(this.value)">
+                            <input type="text" id="cfgListeDesc" class="op-input" maxlength="200" placeholder="À quoi sert la liste (ex. Contrôle d'ouverture des quais)">
+                        </div>
+                        <div class="cfg-actions">
+                            <button type="button" class="btn-reset" onclick="cfgOuvrirVue('mails')">✉️ Saisir les adresses</button>
+                            <button type="button" class="btn-submit" onclick="cfgCreerListe()">＋ Créer la liste</button>
+                        </div>
+                        <details class="cfg-listes-appli"><summary>Listes de l'appli (non supprimables)</summary><div id="cfgListesAppli"></div></details>
                     </div>
                     <div class="form-group cfg-carte">
                         <label class="field-label" for="cfgMlTest">Mail de test</label>
@@ -11498,7 +11518,7 @@ function cfgAfficherVueSite(vue) {
     if (vue === 'modules') cfgAfficherModules();
     if (vue === 'regles') cfgAfficherRegles();
     if (vue === 'forms') cfgAfficherForms();
-    if (vue === 'envoi') cfgAfficherMails();
+    if (vue === 'envoi') { cfgAfficherMails(); cfgAfficherListes(); }
 }
 function cfgRetourSite_(res, vue) {
     hideLoading();
@@ -12064,6 +12084,49 @@ function cfgEnregistrerMails() {
     };
     showLoading();
     google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'envoi')).withFailureHandler(cfgEchec_).cfgEnregistrerMails(cfgMdpSession, conf);
+}
+// ----- Listes d'envoi créées depuis l'appli -----
+function cfgCodeListe_(v) {
+    return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_]+/g, '_').replace(/^_+/, '').slice(0, 30);
+}
+function cfgAfficherListes() {
+    const perso = cfgSiteDonnees.listesPerso || {}, appli = cfgSiteDonnees.listesAppli || {};
+    const codes = Object.keys(perso);
+    document.getElementById('cfgListesPerso').innerHTML = codes.length ? codes.map(c => '<div class="cfg-liste" data-c="' + dbEsc(c) + '"><b>' + dbEsc(c) + '</b>'
+        + '<input type="text" class="op-input" maxlength="200" value="' + dbEsc(perso[c]) + '" aria-label="Description de ' + dbEsc(c) + '">'
+        + '<span class="cfg-liste-act"><button type="button" class="btn-reset" data-a="enr">💾</button><button type="button" class="btn-reset" data-a="sup" aria-label="Supprimer">🗑️</button></span></div>').join('')
+        : '<div class="cfg-vide">Aucune liste créée pour ce site.</div>';
+    document.querySelectorAll('#cfgListesPerso .cfg-liste').forEach(div => {
+        const c = div.dataset.c;
+        div.querySelector('[data-a=enr]').onclick = () => cfgEnvoyerListe_({ code: c, description: div.querySelector('input').value.trim() });
+        div.querySelector('[data-a=sup]').onclick = async () => {
+            if (!(await askConfirm('Supprimer la liste « ' + c + ' » ? Ses adresses ne serviront plus.', { title: 'Supprimer une liste' }))) return;
+            showLoading();
+            google.script.run.withSuccessHandler(res => { cfgRetourSite_(res, 'envoi'); if (res && res.success) cfgChargerAccueil(true); }).withFailureHandler(cfgEchec_).cfgSupprimerListe(cfgMdpSession, c);
+        };
+    });
+    document.getElementById('cfgListesAppli').innerHTML = Object.keys(appli).map(c => '<div class="cfg-liste-appli"><b>' + dbEsc(c) + '</b> ' + dbEsc(appli[c]) + '</div>').join('');
+}
+function cfgEnvoyerListe_(p) {
+    showLoading();
+    google.script.run.withSuccessHandler(res => {
+        cfgRetourSite_(res, 'envoi');
+        if (res && res.success) {
+            document.getElementById('cfgListeNom').value = ''; document.getElementById('cfgListeDesc').value = '';
+            cfgChargerAccueil(true); // Destinataires des mails : la nouvelle liste apparaît dans le choix des listes
+        }
+    }).withFailureHandler(cfgEchec_).cfgEnregistrerListe(cfgMdpSession, p);
+}
+function cfgCreerListe() {
+    const code = cfgCodeListe_(document.getElementById('cfgListeNom').value);
+    const desc = document.getElementById('cfgListeDesc').value.trim();
+    if (!requireFields([[code, 'Saisir le code de la liste.'], [desc, 'Dire à quoi sert la liste.']])) return;
+    cfgEnvoyerListe_({ code: code, description: desc });
+}
+function cfgAllerListes() {
+    cfgLireEnTeteForm_();
+    cfgOuvrirVue('envoi');
+    setTimeout(() => { const c = document.getElementById('cfgListesCarte'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); document.getElementById('cfgListeNom').focus(); }, 400);
 }
 function cfgTestMail() {
     const a = document.getElementById('cfgMlTest').value.trim();
