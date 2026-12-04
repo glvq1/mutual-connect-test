@@ -30,6 +30,7 @@ window.MC_SUPABASE = {"url": "https://qrxdmibqzycumbzdxgyd.supabase.co", "cle": 
   } catch (e) {}
   if (s && /^[a-z0-9-]{2,30}$/.test(s)) window.MC_SUPABASE.site = s;
   window.MC_SITE = window.MC_SUPABASE.site;
+  window.MC_CLE_SITE = cle;
   window.mcChangerSite = function (id) {
     if (!/^[a-z0-9-]{2,30}$/.test(String(id || ''))) return false;
     try { localStorage.setItem(cle, id); } catch (e) { return false; }
@@ -1080,6 +1081,52 @@ html.mc-sombre .mat-consigne-mail { color: var(--primary); }
 .cfg-coche { display: flex; align-items: center; gap: 10px; min-height: 52px; font-size: 15px; cursor: pointer; }
 .cfg-coche input { width: 24px; height: 24px; }
 .cfg-ratt { margin-top: 14px; }
+/* [MULTI-SITE] modules, règles, formulaires, mails, choix du site */
+.cfg-bloc-ico.c-mod { background: #eef0e2; } .cfg-bloc-ico.c-regle { background: #f6ece0; } .cfg-bloc-ico.c-fp { background: #e8f1f7; } .cfg-bloc-ico.c-envoi { background: #f3e8ef; }
+.cfg-tab tr.cfg-off td { opacity: .45; }
+.cfg-muted { color: var(--text-muted); font-size: 13px; padding: 0 8px !important; white-space: nowrap; }
+.cfg-ordre { white-space: nowrap; width: 110px; }
+.cfg-ordre button, .cfg-fp-act button { min-width: 48px; min-height: 48px; border: 1px solid var(--border-color); border-radius: 10px; background: #fff; font-size: 16px; cursor: pointer; margin: 2px; }
+.cfg-inter { position: relative; display: inline-block; width: 58px; height: 32px; margin: 10px 6px; }
+.cfg-inter input { opacity: 0; width: 0; height: 0; }
+.cfg-inter span { position: absolute; inset: 0; background: #ccc; border-radius: 32px; transition: .2s; cursor: pointer; }
+.cfg-inter span:before { content: ""; position: absolute; width: 24px; height: 24px; left: 4px; top: 4px; background: #fff; border-radius: 50%; transition: .2s; }
+.cfg-inter input:checked + span { background: var(--secondary); }
+.cfg-inter input:checked + span:before { transform: translateX(26px); }
+.cfg-regle { display: grid; grid-template-columns: 1fr 140px; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border-color); }
+.cfg-regle:first-child { border-top: 0; }
+.cfg-regle b { display: block; font-size: 15px; } .cfg-regle small { display: block; font-size: 13px; color: var(--text-muted); }
+.cfg-regle .op-input { margin: 0; }
+.cfg-fp-grille { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; align-items: start; }
+@media (max-width: 900px) { .cfg-fp-grille { grid-template-columns: 1fr; } }
+.cfg-fp-champ { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; padding: 10px; border: 1px solid var(--border-color); border-radius: 12px; margin-bottom: 8px; background: #fdfbf7; }
+.cfg-fp-champ .op-input { margin: 0; }
+.cfg-fp-champ [data-k=options] { grid-column: 1 / -1; }
+.cfg-fp-act { display: flex; justify-content: flex-end; flex-wrap: wrap; }
+.cfg-fp-apercu { border: 2px dashed var(--primary); border-radius: 14px; padding: 14px; background: var(--bg-page); }
+.cfg-fp-apercu h3 { margin: 0 0 10px; font-size: 17px; }
+.cfg-grille2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 640px) { .cfg-grille2 { grid-template-columns: 1fr; } }
+.cfg-grille2 .op-input { margin: 0; }
+.fp-empl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fp-long { min-height: 110px; padding-top: 12px; resize: vertical; }
+.fp-onglets { display: flex; gap: 8px; margin-bottom: 14px; }
+.fp-onglets .radio-btn { flex: 1; }
+.fp-suivi { list-style: none; padding: 0; margin: 0; }
+.fp-ligne { border: 1px solid var(--border-color); border-left: 5px solid #c98a2b; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
+.fp-ligne.ok { border-left-color: #2e8b57; opacity: .75; }
+.fp-ligne-tete { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; }
+.fp-ligne-det { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; margin-top: 6px; }
+.fp-ligne-det b { color: var(--text-muted); font-weight: 600; }
+.fp-traite { min-height: 48px; padding: 0 14px; border: 1px solid var(--border-color); border-radius: 10px; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.fp-outils { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.fp-outils .op-input { flex: 1 1 160px; margin: 0; }
+#siteModal .modal-content { max-width: 520px; }
+.site-choix-liste { display: grid; gap: 10px; }
+.site-choix { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 12px 16px; border: 2px solid var(--border-color); border-radius: 14px; background: #fff; font: inherit; text-align: left; cursor: pointer; color: var(--dark); }
+.site-choix b { font-size: 17px; } .site-choix small { font-size: 13px; color: var(--text-muted); }
+.site-choix:hover { border-color: var(--primary); }
+.site-choix.ici { border-color: var(--secondary); opacity: .7; cursor: default; }
 .cfg-ratt-lien { background: none; border: 0; color: var(--secondary); font: inherit; font-weight: 700; font-size: 14px; padding: 14px 0; cursor: pointer; }
 .cfg-tuiles { margin-bottom: 14px; }
 /* [NAVIGATION] catégories dans l'éditeur */
@@ -3757,6 +3804,24 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         </div>
     </div>
 
+    <!-- ===== [MULTI-SITE] CHOIX DU SITE (bouton 📍 de l'en-tête) ===== -->
+    <div class="modal-overlay" id="siteModal" onclick="if (event.target === this) mcFermerSites()">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="siteModalTitre">
+            <div class="modal-header" id="siteModalTitre">Changer de site</div>
+            <div class="modal-body">
+                <div class="site-choix-liste" id="siteChoix"></div>
+                <div id="siteMdpZone" style="display:none; margin-top:14px;">
+                    <label class="field-label" for="siteMdp" id="siteMdpTitre">Mot de passe Admin du site</label>
+                    <input type="password" id="siteMdp" class="op-input" autocomplete="off" onkeydown="if(event.key==='Enter')mcValiderSite()">
+                    <button class="btn-submit" onclick="mcValiderSite()">📍 Passer sur ce site</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal btn-modal-cancel" onclick="mcFermerSites()">Annuler</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ===== [SIGNALER] CHOIX DU MODULE (bouton « Signaler un problème » de l'en-tête) ===== -->
     <div class="modal-overlay" id="signalerModal" onclick="if (event.target === this) fermerSignaler()">
         <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="signalerTitre">
@@ -3974,11 +4039,12 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.11.0</span><span class="mc-site-pill" id="mcSitePill" hidden></span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.12.0</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
                 <button type="button" class="mc-pill" id="navRemontees" onclick="showForm('formRemontees')">Remontées<span class="mc-pill-badge zero" id="navBadge">0</span></button>
+                <button type="button" class="mc-pill" id="navSite" hidden onclick="mcOuvrirSites()" title="Changer de site">📍</button>
                 <button type="button" class="mc-pill mc-theme" id="navTheme" onclick="mcBasculerTheme()" aria-label="Mode sombre" title="Mode sombre">🌙</button>
                 <button type="button" class="mc-pill mc-theme" id="navConfig" onclick="showForm('formConfig')" aria-label="Configuration" title="Configuration">⚙️</button>
                 <button type="button" class="mc-pill mc-pill-notif" id="navNotif" hidden onclick="ouvrirNotifs()" aria-label="Notifications" title="Notifications">🔔</button>
@@ -5528,6 +5594,33 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
             <div id="successMat" class="success-message"><div class="success-icon">✅</div><div id="successMatTexte">Mail envoyé !</div></div>
         </div>
 
+        <!-- ===== [MULTI-SITE] FORMULAIRE CRÉÉ DEPUIS LA CONFIGURATION (ConfigSite.gs) ===== -->
+        <div id="formPerso" class="form-section">
+            <button class="back-button" id="fpRetour" onclick="backToMenu()">← Retour au menu</button>
+            <div class="form-header"><div class="form-icon" id="fpIcone">📋</div><div class="form-title"><span id="fpTitre">Formulaire</span></div></div>
+            <div class="fp-onglets">
+                <button type="button" class="radio-btn selected" id="fpOngletSaisie" onclick="fpOnglet('saisie')">✏️ Saisir</button>
+                <button type="button" class="radio-btn" id="fpOngletSuivi" onclick="fpOnglet('suivi')">📋 Suivi</button>
+            </div>
+            <div id="fpVueSaisie">
+                <div id="fpChamps"></div>
+                <button class="btn-submit" onclick="fpEnvoyer()">✅ Envoyer</button>
+            </div>
+            <div id="fpVueSuivi" style="display:none;">
+                <div class="fp-outils">
+                    <select id="fpFiltre" class="op-input" onchange="fpAfficherSuivi(fpCourant.champs)"><option value="atraiter">À traiter</option><option value="traites">Traités</option><option value="tous">Tous</option></select>
+                    <input type="password" id="fpMdp" class="op-input" placeholder="Mot de passe ou code PIN (pour « traité »)" autocomplete="off">
+                </div>
+                <div class="cfg-aide" id="fpCompte"></div>
+                <ul class="fp-suivi" id="fpSuivi"></ul>
+                <div class="fp-outils" style="margin-top:14px;">
+                    <input type="text" id="fpDu" class="op-input" placeholder="Du jj/mm/aaaa" inputmode="numeric">
+                    <input type="text" id="fpAu" class="op-input" placeholder="Au jj/mm/aaaa" inputmode="numeric">
+                    <button type="button" class="btn-reset cfg-btn-ajout" onclick="fpExporter()">📊 Export Excel</button>
+                </div>
+            </div>
+        </div>
+
         <!-- ===== [CONFIG] CONFIGURATION (Configuration.gs) — engrenage de l'en-tête ===== -->
         <!-- Mot de passe Admin (= mot de passe de suppression), revérifié par le serveur à chaque action. -->
         <!-- Blocs : Destinataires des mails, Utilisateurs, Paramétrage du plan de gares, Gestion des mots de passe, Santé de l'appli, Journal des modifications -->
@@ -5556,6 +5649,10 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                     <div class="cfg-site-actuel" id="cfgSiteActuel"></div>
                     <div class="cfg-blocs">
                         <button type="button" class="cfg-bloc" id="cfgBlocSites" style="display:none;" onclick="cfgOuvrirVue('sites')"><span class="cfg-bloc-ico c-site">🏭</span><span><b>Sites</b><small>Créer et gérer les sites (super-admin)</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('modules')"><span class="cfg-bloc-ico c-mod">🧩</span><span><b>Modules du site</b><small>Activer, renommer, ordonner blocs et modules</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('regles')"><span class="cfg-bloc-ico c-regle">📐</span><span><b>Règles</b><small>Relances, pastilles, délais du site</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('forms')"><span class="cfg-bloc-ico c-fp">🛠️</span><span><b>Créer un formulaire</b><small>Nouveau module sans code</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('envoi')"><span class="cfg-bloc-ico c-envoi">📨</span><span><b>Envoi des mails</b><small>Compte d'envoi et quota du site</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mails')"><span class="cfg-bloc-ico c-mail">✉️</span><span><b>Destinataires des mails</b><small>Qui reçoit quel mail</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('util')"><span class="cfg-bloc-ico c-util">👥</span><span><b>Utilisateurs</b><small>Encadrement, agents d'expédition, opérateurs borne</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('gares')"><span class="cfg-bloc-ico c-gare">🅿️</span><span><b>Paramétrage du plan de gares</b><small>Capacités des gares, motifs de blocage</small></span></button>
@@ -5590,6 +5687,120 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                             <button type="button" class="btn-reset" onclick="cfgRecharger()">↩️ Annuler les changements</button>
                             <button type="button" class="btn-submit" onclick="cfgEnregistrer()">💾 Enregistrer dans Sheets</button>
                         </div>
+                    </div>
+                </div>
+
+                <!-- [MULTI-SITE] Modules du site -->
+                <div id="cfgVueModules" class="cfg-vue" style="display:none;">
+                    <div class="form-group cfg-carte">
+                        <label class="field-label">Blocs de l'accueil</label>
+                        <div class="cfg-aide">Bloc désactivé : il disparaît de l'accueil et de « Signaler un problème ». Les données restent en base.</div>
+                        <div class="cfg-tab-zone"><table class="cfg-tab" id="cfgTabBlocs"></table></div>
+                    </div>
+                    <div class="form-group cfg-carte">
+                        <label class="field-label">Modules des blocs</label>
+                        <div class="cfg-aide">Nom vide : nom d'origine. L'ordre se règle à l'intérieur de chaque bloc.</div>
+                        <div class="cfg-tab-zone"><table class="cfg-tab" id="cfgTabModules"></table></div>
+                        <div class="cfg-actions">
+                            <button type="button" class="btn-reset" onclick="cfgAfficherModules()">↩️ Annuler les changements</button>
+                            <button type="button" class="btn-submit" onclick="cfgEnregistrerModules()">💾 Enregistrer</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- [MULTI-SITE] Règles du site -->
+                <div id="cfgVueRegles" class="cfg-vue" style="display:none;">
+                    <div class="form-group cfg-carte">
+                        <label class="field-label">Règles du site</label>
+                        <div class="cfg-aide">Valeurs propres à ce site, prises en compte tout de suite.</div>
+                        <div id="cfgRegles"></div>
+                        <div class="cfg-actions">
+                            <button type="button" class="btn-reset" onclick="cfgAfficherRegles()">↩️ Annuler les changements</button>
+                            <button type="button" class="btn-submit" onclick="cfgEnregistrerRegles()">💾 Enregistrer</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- [MULTI-SITE] Constructeur de formulaires -->
+                <div id="cfgVueForms" class="cfg-vue" style="display:none;">
+                    <div class="form-group cfg-carte">
+                        <div class="cfg-ed-tete"><span class="cfg-ed-titre">Formulaires du site</span><button type="button" class="btn-reset cfg-btn-ajout" onclick="cfgNouveauForm()">＋ Nouveau formulaire</button></div>
+                        <div class="cfg-aide">Chaque formulaire publié apparaît dans le bloc choisi, avec son tableau de suivi et son export Excel.</div>
+                        <div class="cfg-tuiles" id="cfgFormsListe"></div>
+                    </div>
+                    <div class="cfg-fp-grille" id="cfgFpEditeur">
+                        <div>
+                            <div class="form-group cfg-carte">
+                                <div class="cfg-ed-tete"><span class="cfg-ed-titre" id="cfgFpTitreEd">Nouveau formulaire</span></div>
+                                <div class="cfg-grille2">
+                                    <input type="text" id="cfgFpNom" class="op-input" maxlength="60" placeholder="Nom (ex. Contrôle chariots)" oninput="cfgApercuForm()">
+                                    <input type="text" id="cfgFpIcone" class="op-input" maxlength="8" placeholder="Icône (emoji)" oninput="cfgApercuForm()">
+                                    <input type="text" id="cfgFpDesc" class="op-input" maxlength="100" placeholder="Description courte de la tuile">
+                                    <select id="cfgFpBloc" class="op-input"></select>
+                                    <select id="cfgFpListe" class="op-input"></select>
+                                </div>
+                                <label class="cfg-coche"><input type="checkbox" id="cfgFp_ident" onchange="cfgApercuForm()"> Demander le nom de la personne</label>
+                                <label class="cfg-coche"><input type="checkbox" id="cfgFp_push"> Notification aux appareils abonnés à toutes les remontées</label>
+                                <label class="cfg-coche"><input type="checkbox" id="cfgFp_traite"> Statut « traité » dans le suivi (mot de passe ou code PIN)</label>
+                            </div>
+                            <div class="form-group cfg-carte">
+                                <label class="field-label">Champs</label>
+                                <div id="cfgFpChamps"></div>
+                                <button type="button" class="btn-reset" style="width:100%" onclick="cfgAjouterChamp()">＋ Ajouter un champ</button>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="form-group cfg-carte">
+                                <label class="field-label">Aperçu</label>
+                                <div class="cfg-fp-apercu"><h3 id="cfgFpApercuTitre"></h3><div id="cfgFpApercu"></div></div>
+                            </div>
+                            <div class="cfg-actions">
+                                <button type="button" class="btn-reset" id="cfgFpSuppr" onclick="cfgSupprimerForm()">🗑️ Supprimer</button>
+                                <button type="button" class="btn-reset" onclick="cfgEnregistrerForm(false)">📝 Brouillon</button>
+                                <button type="button" class="btn-submit" onclick="cfgEnregistrerForm(true)">✅ Publier sur le site</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- [MULTI-SITE] Envoi des mails -->
+                <div id="cfgVueEnvoi" class="cfg-vue" style="display:none;">
+                    <div class="form-group cfg-carte">
+                        <label class="field-label">Compte d'envoi du site</label>
+                        <div class="cfg-aide">Le secours prend le relais si le principal échoue (quota atteint, panne). Chaque site a ses compteurs.</div>
+                        <div class="cfg-kpis" id="cfgMlKpis"></div>
+                        <div class="cfg-grille2">
+                            <div><label class="field-label" for="cfgMlPrincipal">Principal</label><select id="cfgMlPrincipal" class="op-input" onchange="cfgMlVisibilite()"></select></div>
+                            <div><label class="field-label" for="cfgMlSecours">Secours</label><select id="cfgMlSecours" class="op-input" onchange="cfgMlVisibilite()"></select></div>
+                        </div>
+                    </div>
+                    <div class="form-group cfg-carte" id="cfgMlRelais" style="display:none;">
+                        <label class="field-label">Relais Gmail</label>
+                        <div class="cfg-aide">Script relais déployé sous un autre compte Google : son quota Gmail est séparé de celui d'Allonnes.</div>
+                        <input type="text" id="cfgMlRelaisUrl" class="op-input" placeholder="Lien du relais : https://script.google.com/macros/s/…/exec">
+                        <div class="cfg-grille2">
+                            <input type="password" id="cfgMlRelaisSecret" class="op-input" autocomplete="new-password">
+                            <input type="number" id="cfgMlRelaisQuota" class="op-input" placeholder="Quota par jour" inputmode="numeric">
+                        </div>
+                    </div>
+                    <div class="form-group cfg-carte" id="cfgMlBrevo" style="display:none;">
+                        <label class="field-label">Brevo</label>
+                        <div class="cfg-aide">Offre gratuite : 300 mails par jour. Sans domaine authentifié, Brevo remplace l'adresse d'envoi par une adresse à lui.</div>
+                        <div class="cfg-grille2">
+                            <input type="text" id="cfgMlBrevoExp" class="op-input" placeholder="Adresse d'envoi vérifiée dans Brevo">
+                            <input type="text" id="cfgMlBrevoNom" class="op-input" placeholder="Nom affiché (Mutual Connect)">
+                            <input type="password" id="cfgMlBrevoCle" class="op-input" autocomplete="new-password">
+                            <input type="number" id="cfgMlBrevoQuota" class="op-input" placeholder="Quota par jour" inputmode="numeric">
+                        </div>
+                    </div>
+                    <div class="form-group cfg-carte">
+                        <div class="cfg-regle"><div><b>Plafond anti-boucle</b><small>Mails maximum en 10 minutes pour ce site</small></div><input type="number" id="cfgMlPlafond" class="op-input" inputmode="numeric"></div>
+                        <div class="cfg-regle"><div><b>Alerte quota bas</b><small>Alerte dans Santé de l'appli sous ce nombre de mails restants</small></div><input type="number" id="cfgMlAlerte" class="op-input" inputmode="numeric"></div>
+                        <div class="cfg-actions"><button type="button" class="btn-submit" onclick="cfgEnregistrerMails()">💾 Enregistrer</button></div>
+                    </div>
+                    <div class="form-group cfg-carte">
+                        <label class="field-label" for="cfgMlTest">Mail de test</label>
+                        <div class="cfg-barre"><input type="text" id="cfgMlTest" class="op-input" placeholder="Adresse qui reçoit le test"><button type="button" class="btn-reset cfg-btn-ajout" onclick="cfgTestMail()">📨 Envoyer</button></div>
                     </div>
                 </div>
 
@@ -9792,7 +10003,7 @@ function backToMenu() {
 // ===== [CONFIG] CONFIGURATION (serveur : Configuration.gs) =====
 // Mot de passe de suppression (= admin) gardé en mémoire le temps de la session, revérifié par le serveur à chaque appel.
 // Session fermée après 10 min sans action sur l'écran.
-const CFG_INACTIVITE = 600000;
+let CFG_INACTIVITE = 600000; // [MULTI-SITE] règle du site (config_inactivite_min)
 let cfgMdpSession = '';
 let cfgMinuteur = null;
 let cfgTable = null;        // { id, table, lignes, empreinte } chargée dans l'éditeur
@@ -9814,11 +10025,16 @@ const CFG_VUES = {
     mdp:     { titre: 'Gestion des mots de passe', icone: '🔑', div: 'cfgVueMdp' },
     sante:   { titre: "Santé de l'appli", icone: '🩺', div: 'cfgVueSante' },
     journal: { titre: 'Journal des modifications', icone: '📋', div: 'cfgVueJournal' },
-    sites:   { titre: 'Sites', icone: '🏭', div: 'cfgVueSites' } // [MULTI-SITE]
+    sites:   { titre: 'Sites', icone: '🏭', div: 'cfgVueSites' }, // [MULTI-SITE]
+    modules: { titre: 'Modules du site', icone: '🧩', div: 'cfgVueModules' },
+    regles:  { titre: 'Règles', icone: '📐', div: 'cfgVueRegles' },
+    forms:   { titre: 'Créer un formulaire', icone: '🛠️', div: 'cfgVueForms' },
+    envoi:   { titre: 'Envoi des mails', icone: '📨', div: 'cfgVueEnvoi' }
 };
 // Blocs du journal : nom + couleur (pastille, barre de gauche, compteur)
 const CFG_J_BLOCS = {
     sites: { nom: 'Sites',         coul: '#1f4f7a' }, // [MULTI-SITE]
+    site:  { nom: 'Config. du site', coul: '#6b5a8e' },
     util:  { nom: 'Utilisateurs',  coul: '#2e8b57' },
     gares: { nom: 'Plan de gares', coul: '#b8860b' },
     fichiers: { nom: 'Fichiers briefs', coul: '#5b6f8a' },
@@ -9898,6 +10114,7 @@ function cfgOuvrirVue(vue) {
     }
     if (cfgVue === 'journal') { cfgJFiltre = ''; cfgJTout = false; cfgAfficherJournal(); }
     if (cfgVue === 'sites') cfgChargerSites();
+    if (['modules', 'regles', 'forms', 'envoi'].indexOf(cfgVue) !== -1) cfgChargerConfigSite(cfgVue);
     window.scrollTo(0, 0);
 }
 
@@ -9927,6 +10144,7 @@ function cfgChargerAccueil(silencieux) {
         cfgAfficherJournal(res.journal);
         // [MULTI-SITE] site de l'appareil + écran Sites pour le super-admin
         cfgSuperAdmin = !!res.superAdmin;
+        mcAjouterSiteOk(mcSiteAppareil()); // site déverrouillé sur cet appareil : accès direct ensuite
         document.getElementById('cfgBlocSites').style.display = cfgSuperAdmin ? '' : 'none';
         if (!cfgSuperAdmin && cfgVue === 'sites') cfgVue = 'accueil';
         const st = res.site || {};
@@ -10313,6 +10531,7 @@ function cfgRattacher() {
         hideLoading();
         if (!res || !res.success) { showError((res && res.error) || 'Rattachement impossible.'); return; }
         if (!(await askConfirm('Rattacher cet appareil au site « ' + res.nom + ' » ? L\'appli va redémarrer.', { title: 'Changer de site' }))) return;
+        mcAjouterSiteOk(res.id);
         mcChangerSiteAppareil(res.id, res.nom);
     }).withFailureHandler(cfgEchec_).verifierAccesSite(code, mdp);
 }
@@ -10365,6 +10584,7 @@ async function cfgActionSite_(s, div, act) {
     }
     if (act === 'ici') {
         if (!(await askConfirm('Passer cet appareil sur le site « ' + s.nom + ' » ? L\'appli va redémarrer.', { title: 'Changer de site' }))) return;
+        mcAjouterSiteOk(s.id);
         mcChangerSiteAppareil(s.id, s.nom);
         return;
     }
@@ -10406,16 +10626,592 @@ function cfgCreerSite() {
     }).withFailureHandler(cfgEchec_).cfgCreerSite(cfgMdpSession, { code: code, nom: nom, mdpAdmin: mdp, copier: document.getElementById('cfgSiteCopier').checked });
 }
 
-// En-tête : nom du site quand l'appareil n'est pas sur le site principal
-(function mcAfficherSite() {
-    const id = mcSiteAppareil();
-    if (id === 'allonnes') return;
-    const pill = document.getElementById('mcSitePill');
-    if (pill) { pill.textContent = '📍 ' + id; pill.hidden = false; }
+// ===== [MULTI-SITE] CONFIGURATION DU SITE : modules, blocs, règles, formulaires (serveur : ConfigSite.gs) =====
+// Au démarrage : config gardée sur l'appareil appliquée tout de suite, puis relue (getConfigSite).
+// Catalogue lu dans la page : tuiles de l'accueil (blocs) et cartes des sous-menus (modules).
+let mcConfigSite = null;
+function mcCleConfigSite_() { return 'mc_cfg_site_' + mcSiteAppareil(); }
+
+function mcIdDepuisOnclick_(el) {
+    const m = /show(?:Bloc|Form)\('([A-Za-z0-9_]+)'\)/.exec(el.getAttribute('onclick') || '');
+    return m ? m[1] : null;
+}
+// Mémorise le nom d'origine (avant renommage) pour pouvoir revenir en arrière
+function mcNomOrigine_(el, sel) {
+    const t = el.querySelector(sel);
+    if (!t) return '';
+    if (!t.dataset.mcNom) t.dataset.mcNom = t.textContent.trim();
+    return t.dataset.mcNom;
+}
+function mcCatalogue() {
+    const blocs = [], modules = [];
+    document.querySelectorAll('.db-mods > .db-mod').forEach((el, i) => {
+        const id = mcIdDepuisOnclick_(el);
+        if (!id || el.dataset.fp) return;
+        blocs.push({ id: id, nom: mcNomOrigine_(el, '.db-mod-t'), ordre: i });
+    });
+    document.querySelectorAll('.sous-menu').forEach(sm => {
+        const tete = blocs.find(b => b.id === sm.id);
+        sm.querySelectorAll('.menu-card').forEach((el, i) => {
+            const id = mcIdDepuisOnclick_(el);
+            if (!id || el.dataset.fp) return;
+            modules.push({ id: id, nom: mcNomOrigine_(el, '.menu-card-title'), bloc: sm.id, blocNom: tete ? tete.nom : sm.id, ordre: i });
+        });
+    });
+    return { blocs: blocs, modules: modules };
+}
+
+function mcAppliquerConfigSite(cfg) {
+    if (!cfg) return;
+    mcConfigSite = cfg;
+    const blocs = cfg.blocs || {}, mods = cfg.modules || {};
+    const appliquer = (el, c, selTitre, ordreDefaut) => {
+        const orig = mcNomOrigine_(el, selTitre);
+        const t = el.querySelector(selTitre);
+        if (t) t.textContent = (c && c.nom) || orig;
+        el.style.display = c && c.actif === false ? 'none' : '';
+        el.style.order = c && isFinite(c.ordre) ? c.ordre : ordreDefaut;
+    };
+    document.querySelectorAll('.db-mods > .db-mod').forEach((el, i) => {
+        const id = mcIdDepuisOnclick_(el);
+        if (id && !el.dataset.fp) appliquer(el, blocs[id], '.db-mod-t', i);
+    });
+    // « Signaler un problème » : pas de bloc désactivé
+    document.querySelectorAll('#signalerModal .db-mod').forEach(el => {
+        const m = /choisirSignaler\('([A-Za-z0-9_]+)'\)/.exec(el.getAttribute('onclick') || '');
+        if (m) el.style.display = blocs[m[1]] && blocs[m[1]].actif === false ? 'none' : '';
+    });
+    document.querySelectorAll('.sous-menu .menu-card').forEach((el, i) => {
+        const id = mcIdDepuisOnclick_(el);
+        if (id && !el.dataset.fp) appliquer(el, mods[id], '.menu-card-title', i);
+    });
+    // Règles côté appli
+    const r = cfg.regles || {};
+    if (Number(r.seuil_pastilles_h) > 0) MC_SEUIL_ANCIEN_H = Number(r.seuil_pastilles_h);
+    if (Number(r.config_inactivite_min) > 0) CFG_INACTIVITE = Number(r.config_inactivite_min) * 60000;
+    fpInjecterTuiles(cfg.formulaires || []);
+    mcMajBoutonSite(cfg.sites || []);
+    try { if (typeof updateAllBadges === 'function') updateAllBadges(); } catch (e) {}
+}
+
+function mcChargerConfigSite() {
+    try { const c = JSON.parse(localStorage.getItem(mcCleConfigSite_()) || 'null'); if (c) mcAppliquerConfigSite(c); } catch (e) {}
     google.script.run.withSuccessHandler(res => {
-        if (res && res.success && pill) pill.textContent = '📍 ' + res.nom;
-    }).withFailureHandler(err => { if (pill) { pill.textContent = '⚠️ ' + id; pill.title = String(err && err.message || err); } }).getSiteInfo();
-})();
+        if (!res || !res.success) return;
+        try { localStorage.setItem(mcCleConfigSite_(), JSON.stringify(res)); } catch (e) {}
+        mcAppliquerConfigSite(res);
+    }).withFailureHandler(err => console.warn('Configuration du site :', err && err.message)).getConfigSite();
+}
+
+// ===== [MULTI-SITE] Changement de site en deux gestes (bouton 📍 de l'en-tête) =====
+// Un site déjà déverrouillé sur cet appareil s'ouvre sans mot de passe.
+function mcCleSitesOk_() { return (window.MC_CLE_SITE || 'mc_site') + '_ok'; }
+function mcSitesOk() { try { return JSON.parse(localStorage.getItem(mcCleSitesOk_()) || '[]') || []; } catch (e) { return []; } }
+function mcAjouterSiteOk(id) {
+    const l = mcSitesOk();
+    if (l.indexOf(id) === -1) { l.push(id); try { localStorage.setItem(mcCleSitesOk_(), JSON.stringify(l)); } catch (e) {} }
+}
+let mcSitesConnus = [];
+let mcSiteVise = null;
+function mcMajBoutonSite(sites) {
+    if (Array.isArray(sites) && sites.length) mcSitesConnus = sites;
+    mcAjouterSiteOk(mcSiteAppareil());
+    const b = document.getElementById('navSite');
+    if (!b) return;
+    const ici = mcSitesConnus.find(s => s.id === mcSiteAppareil());
+    const plusieurs = mcSitesConnus.length > 1 || mcSiteAppareil() !== 'allonnes';
+    b.hidden = !plusieurs || typeof window.mcChangerSite !== 'function';
+    b.textContent = '📍 ' + (ici ? ici.nom : mcSiteAppareil());
+}
+function mcOuvrirSites() {
+    mcSiteVise = null;
+    const ok = mcSitesOk();
+    document.getElementById('siteMdpZone').style.display = 'none';
+    document.getElementById('siteMdp').value = '';
+    document.getElementById('siteChoix').innerHTML = mcSitesConnus.map(s => {
+        const ici = s.id === mcSiteAppareil();
+        return '<button type="button" class="site-choix' + (ici ? ' ici' : '') + '" data-id="' + dbEsc(s.id) + '"' + (ici ? ' disabled' : '') + '>'
+            + '<b>' + dbEsc(s.nom) + '</b><small>' + (ici ? 'Site actuel' : ok.indexOf(s.id) !== -1 ? 'Accès direct' : 'Mot de passe Admin du site') + '</small></button>';
+    }).join('') || '<div class="cfg-vide">Aucun autre site.</div>';
+    document.querySelectorAll('#siteChoix .site-choix').forEach(b => { b.onclick = () => mcChoisirSite(b.dataset.id); });
+    document.getElementById('siteModal').classList.add('show');
+}
+function mcFermerSites() { document.getElementById('siteModal').classList.remove('show'); }
+function mcChoisirSite(id) {
+    const s = mcSitesConnus.find(x => x.id === id);
+    if (!s) return;
+    if (mcSitesOk().indexOf(id) !== -1) { mcFermerSites(); mcChangerSiteAppareil(id, s.nom); return; }
+    mcSiteVise = s;
+    document.getElementById('siteMdpTitre').textContent = 'Mot de passe Admin de « ' + s.nom + ' » (une seule fois sur cet appareil)';
+    document.getElementById('siteMdpZone').style.display = '';
+    document.getElementById('siteMdp').focus();
+}
+function mcValiderSite() {
+    if (!mcSiteVise) return;
+    const mdp = document.getElementById('siteMdp').value;
+    if (!requireFields([[mdp, 'Saisir le mot de passe.']])) return;
+    showLoading();
+    google.script.run.withSuccessHandler(res => {
+        hideLoading();
+        if (!res || !res.success) { showError((res && res.error) || 'Accès refusé.'); return; }
+        mcAjouterSiteOk(res.id);
+        mcFermerSites();
+        mcChangerSiteAppareil(res.id, res.nom);
+    }).withFailureHandler(err => { hideLoading(); showError('Connexion impossible : ' + (err && err.message || err)); })
+      .verifierAccesSite(mcSiteVise.id, mdp);
+}
+
+// ===== [MULTI-SITE] FORMULAIRES CRÉÉS DEPUIS LA CONFIGURATION =====
+let fpCourant = null;   // définition ouverte
+let fpSaisiesListe = [];
+const FP_TYPES = { texte: 'Texte court', long: 'Texte long', nombre: 'Nombre', liste: 'Liste de choix', ouinon: 'Oui / Non', date: 'Date', emplacement: 'Emplacement (allée + empl.)', operateur: 'Nom d\'une personne' };
+
+function fpInjecterTuiles(forms) {
+    document.querySelectorAll('[data-fp]').forEach(el => el.remove());
+    forms.forEach(f => {
+        if (f.bloc === 'accueil') {
+            const zone = document.querySelector('.db-mods');
+            if (!zone) return;
+            const d = document.createElement('div');
+            d.className = 'db-mod m-qual'; d.dataset.fp = f.id; d.setAttribute('role', 'button'); d.tabIndex = 0;
+            d.innerHTML = '<span class="db-mod-top"><span class="db-mod-ico" style="font-size:22px">' + dbEsc(f.icone) + '</span></span>'
+                + '<span class="db-mod-t">' + dbEsc(f.nom) + '</span><span class="db-mod-d">' + dbEsc(f.desc || 'Formulaire du site') + '</span>';
+            d.onclick = () => fpOuvrir(f.id);
+            zone.appendChild(d);
+            return;
+        }
+        const grille = document.querySelector('#' + CSS.escape(f.bloc) + ' .menu-grid');
+        if (!grille) return;
+        const c = document.createElement('div');
+        c.className = 'menu-card'; c.dataset.fp = f.id;
+        c.innerHTML = '<div class="menu-card-icon" style="font-size:26px">' + dbEsc(f.icone) + '</div><div class="menu-card-text"><div class="menu-card-title">' + dbEsc(f.nom)
+            + '</div><div class="menu-card-description">' + dbEsc(f.desc || 'Formulaire du site') + '</div></div>';
+        c.onclick = () => fpOuvrir(f.id);
+        grille.appendChild(c);
+    });
+}
+
+function fpChampHtml_(c, pfx) {
+    const id = pfx + c.id, req = c.oblig ? ' <span class="required">*</span>' : '';
+    const lab = '<label class="field-label" for="' + id + '">' + dbEsc(c.nom) + req + '</label>';
+    if (c.type === 'liste' || c.type === 'ouinon') {
+        const opts = c.type === 'ouinon' ? ['Oui', 'Non'] : c.options;
+        return '<div class="form-group">' + lab + '<div class="radio-grid fp-choix" data-champ="' + dbEsc(c.id) + '">'
+            + opts.map(o => '<button type="button" class="radio-btn" data-value="' + dbEsc(o) + '">' + dbEsc(o) + '</button>').join('') + '</div></div>';
+    }
+    if (c.type === 'emplacement') {
+        return '<div class="form-group">' + lab + '<div class="fp-empl"><input type="text" class="op-input" id="' + id + '_a" placeholder="Allée" inputmode="numeric" maxlength="10">'
+            + '<input type="text" class="op-input" id="' + id + '_e" placeholder="Emplacement" maxlength="20"></div></div>';
+    }
+    if (c.type === 'long') return '<div class="form-group">' + lab + '<textarea class="op-input fp-long" id="' + id + '" maxlength="1500" rows="4"></textarea></div>';
+    const type = c.type === 'nombre' ? ' inputmode="decimal"' : c.type === 'date' ? ' placeholder="jj/mm/aaaa" inputmode="numeric"' : '';
+    const liste = c.type === 'operateur' ? ' list="fpPersonnes" autocomplete="off"' : '';
+    return '<div class="form-group">' + lab + '<input type="text" class="op-input" id="' + id + '"' + type + liste + ' maxlength="200"></div>';
+}
+
+function fpRendre_(f, racine, pfx) {
+    let h = '';
+    if (f.ident) h += '<div class="form-group"><label class="field-label" for="' + pfx + 'auteur">Votre nom <span class="required">*</span></label>'
+        + '<input type="text" class="op-input" id="' + pfx + 'auteur" list="fpPersonnes" autocomplete="off" maxlength="80" placeholder="Commencez à taper votre nom…"></div>';
+    h += (f.champs || []).map(c => fpChampHtml_(c, pfx)).join('');
+    racine.innerHTML = h;
+    racine.querySelectorAll('.fp-choix').forEach(g => {
+        g.querySelectorAll('.radio-btn').forEach(b => {
+            b.onclick = () => { g.querySelectorAll('.radio-btn').forEach(x => x.classList.toggle('selected', x === b)); g.dataset.valeur = b.dataset.value; };
+        });
+    });
+}
+
+function fpRemplirPersonnes_() {
+    let dl = document.getElementById('fpPersonnes');
+    if (!dl) { dl = document.createElement('datalist'); dl.id = 'fpPersonnes'; document.body.appendChild(dl); }
+    const noms = (typeof mcPersonnes !== 'undefined' ? mcPersonnes : []).map(p => p.nom);
+    dl.innerHTML = noms.map(n => '<option value="' + dbEsc(n) + '">').join('');
+}
+
+function fpOuvrir(id) {
+    const f = ((mcConfigSite && mcConfigSite.formulaires) || []).find(x => x.id === id);
+    if (!f) { showError('Formulaire introuvable.'); return; }
+    fpCourant = f;
+    FORM_TO_BLOC.formPerso = f.bloc === 'accueil' ? null : f.bloc;
+    document.getElementById('fpIcone').textContent = f.icone;
+    document.getElementById('fpTitre').textContent = f.nom;
+    document.getElementById('fpRetour').textContent = f.bloc === 'accueil' ? '← Retour à l\'accueil' : '← Retour au menu';
+    fpRemplirPersonnes_();
+    fpRendre_(f, document.getElementById('fpChamps'), 'fpc_');
+    document.getElementById('fpOngletSuivi').style.display = '';
+    fpOnglet('saisie');
+    showForm('formPerso');
+}
+
+function fpOnglet(o) {
+    document.getElementById('fpVueSaisie').style.display = o === 'saisie' ? '' : 'none';
+    document.getElementById('fpVueSuivi').style.display = o === 'suivi' ? '' : 'none';
+    document.getElementById('fpOngletSaisie').classList.toggle('selected', o === 'saisie');
+    document.getElementById('fpOngletSuivi').classList.toggle('selected', o === 'suivi');
+    if (o === 'suivi') fpChargerSuivi();
+}
+
+function fpValeurs_(f, pfx) {
+    const v = {};
+    (f.champs || []).forEach(c => {
+        if (c.type === 'liste' || c.type === 'ouinon') {
+            const g = document.querySelector('.fp-choix[data-champ="' + CSS.escape(c.id) + '"]');
+            v[c.id] = g ? (g.dataset.valeur || '') : '';
+        } else if (c.type === 'emplacement') {
+            v[c.id] = { allee: document.getElementById(pfx + c.id + '_a').value.trim(), emplacement: document.getElementById(pfx + c.id + '_e').value.trim() };
+        } else {
+            v[c.id] = document.getElementById(pfx + c.id).value.trim();
+        }
+    });
+    return v;
+}
+
+function fpEnvoyer() {
+    const f = fpCourant;
+    if (!f) return;
+    const v = fpValeurs_(f, 'fpc_');
+    const auteurEl = document.getElementById('fpc_auteur');
+    const auteur = auteurEl ? auteurEl.value.trim() : '';
+    if (f.ident && !auteur) { showError('Indiquer votre nom.'); return; }
+    for (const c of f.champs) {
+        const x = v[c.id];
+        const vide = c.type === 'emplacement' ? !x.allee : !x;
+        if (c.oblig && vide) { showError('« ' + c.nom + ' » est obligatoire.'); return; }
+    }
+    showLoading();
+    google.script.run.withSuccessHandler(res => {
+        hideLoading();
+        if (!res || !res.success) { showError((res && res.error) || 'Envoi impossible.'); return; }
+        showToast('Envoyé ✅', 'success');
+        fpRendre_(f, document.getElementById('fpChamps'), 'fpc_');
+    }).withFailureHandler(err => { hideLoading(); showError('Connexion impossible : ' + (err && err.message || err)); })
+      .fpSoumettre(f.id, v, auteur, pushToken || '');
+}
+
+function fpTexteValeur_(c, x) {
+    if (x == null || x === '') return '';
+    if (c && c.type === 'emplacement' && typeof x === 'object') return 'Allée ' + (x.allee || '') + (x.emplacement ? ' · ' + x.emplacement : '');
+    return String(x);
+}
+
+function fpChargerSuivi() {
+    if (!fpCourant) return;
+    const ul = document.getElementById('fpSuivi');
+    ul.innerHTML = '<li class="db-live-vide">Chargement…</li>';
+    google.script.run.withSuccessHandler(res => {
+        if (!res || !res.success) { ul.innerHTML = '<li class="db-live-vide">' + dbEsc((res && res.error) || 'Lecture impossible') + '</li>'; return; }
+        fpSaisiesListe = res.saisies || [];
+        fpAfficherSuivi(res.champs || fpCourant.champs);
+    }).withFailureHandler(err => { ul.innerHTML = '<li class="db-live-vide">Connexion impossible</li>'; }).fpSaisies(fpCourant.id);
+}
+
+function fpAfficherSuivi(champs) {
+    const ul = document.getElementById('fpSuivi');
+    const f = fpCourant;
+    const filtre = document.getElementById('fpFiltre').value;
+    const liste = fpSaisiesListe.filter(s => filtre === 'tous' || (filtre === 'traites') === !!s.traite);
+    document.getElementById('fpCompte').textContent = fpSaisiesListe.filter(s => !s.traite).length + ' à traiter · ' + fpSaisiesListe.length + ' au total';
+    ul.innerHTML = liste.length ? liste.map(s => {
+        const det = champs.map(c => { const t = fpTexteValeur_(c, (s.donnees || {})[c.id]); return t ? '<span><b>' + dbEsc(c.nom) + '</b> ' + dbEsc(t) + '</span>' : ''; }).join('');
+        return '<li class="fp-ligne' + (s.traite ? ' ok' : '') + '"><div class="fp-ligne-tete"><b>' + dbEsc(s.quand) + '</b>' + (s.auteur ? ' · ' + dbEsc(s.auteur) : '')
+            + (f.traite ? '<button type="button" class="fp-traite" data-id="' + s.id + '" data-t="' + (s.traite ? '0' : '1') + '">' + (s.traite ? '✅ Traité' + (s.traite_par ? ' par ' + dbEsc(s.traite_par) : '') : '⬜ À traiter') + '</button>' : '')
+            + '</div><div class="fp-ligne-det">' + det + '</div></li>';
+    }).join('') : '<li class="db-live-vide">Aucune saisie</li>';
+    ul.querySelectorAll('.fp-traite').forEach(b => { b.onclick = () => fpBasculerTraite(Number(b.dataset.id), b.dataset.t === '1'); });
+}
+
+function fpBasculerTraite(id, traite) {
+    const mdp = document.getElementById('fpMdp').value;
+    if (!mdp) { showError('Saisir votre mot de passe ou code PIN au-dessus de la liste.'); document.getElementById('fpMdp').focus(); return; }
+    showLoading();
+    google.script.run.withSuccessHandler(res => {
+        hideLoading();
+        if (!res || !res.success) { showError((res && res.error) || 'Mise à jour impossible.'); return; }
+        fpSaisiesListe = res.saisies || [];
+        fpAfficherSuivi(res.champs || fpCourant.champs);
+    }).withFailureHandler(err => { hideLoading(); showError('Connexion impossible : ' + (err && err.message || err)); })
+      .fpTraiter(fpCourant.id, id, traite, mdp);
+}
+
+// Export Excel (date à date, vide = tout)
+async function fpExporter() {
+    const f = fpCourant;
+    if (!f) return;
+    const iso = v => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(v || '').trim()); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
+    const du = iso(document.getElementById('fpDu').value), au = iso(document.getElementById('fpAu').value);
+    showLoading('Préparation de l\'export…');
+    try {
+        if (typeof XLSX === 'undefined') await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = ENT_XLSX_LIB; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+        const res = await new Promise((ok, ko) => google.script.run.withSuccessHandler(ok).withFailureHandler(ko).fpSaisies(f.id, du || null, au || null));
+        if (!res || !res.success) throw new Error((res && res.error) || 'Lecture impossible');
+        const champs = res.champs || f.champs;
+        const lignes = [['Date', 'Auteur'].concat(champs.map(c => c.nom)).concat(f.traite ? ['Traité', 'Traité par', 'Traité le'] : [])];
+        (res.saisies || []).slice().reverse().forEach(s => {
+            lignes.push([s.quand, s.auteur || ''].concat(champs.map(c => fpTexteValeur_(c, (s.donnees || {})[c.id])))
+                .concat(f.traite ? [s.traite ? 'Oui' : 'Non', s.traite_par || '', s.traite_le || ''] : []));
+        });
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(lignes), 'Saisies');
+        XLSX.writeFile(wb, f.nom.replace(/[^\wÀ-ÿ -]/g, '').trim() + ' - ' + new Date().toLocaleDateString('fr-FR').replace(/\//g, '-') + '.xlsx');
+        hideLoading();
+    } catch (e) {
+        hideLoading();
+        showError('Export impossible : ' + (e && e.message || e));
+    }
+}
+
+// ===== [MULTI-SITE] Écrans de Configuration : modules, règles, formulaires, mails =====
+let cfgSiteDonnees = null;   // réponse de cfgLireConfigSite
+let cfgFpEdit = null;        // formulaire en cours d'édition
+
+function cfgChargerConfigSite(vue) {
+    showLoading();
+    google.script.run.withSuccessHandler(res => {
+        hideLoading();
+        if (!res || !res.success) { cfgRefus_(res); return; }
+        cfgSiteDonnees = res;
+        cfgAfficherVueSite(vue);
+    }).withFailureHandler(cfgEchec_).cfgLireConfigSite(cfgMdpSession);
+}
+function cfgAfficherVueSite(vue) {
+    if (vue === 'modules') cfgAfficherModules();
+    if (vue === 'regles') cfgAfficherRegles();
+    if (vue === 'forms') cfgAfficherForms();
+    if (vue === 'envoi') cfgAfficherMails();
+}
+function cfgRetourSite_(res, vue) {
+    hideLoading();
+    if (!res || !res.success) { cfgRefus_(res); return; }
+    cfgSiteDonnees = res;
+    cfgAfficherVueSite(vue);
+    showToast(res.message || 'Enregistré', 'success');
+    mcChargerConfigSite(); // l'appareil applique tout de suite
+}
+
+// ----- Modules et blocs -----
+function cfgAfficherModules() {
+    const cat = mcCatalogue();
+    const conf = { blocs: cfgSiteDonnees.blocs || {}, modules: cfgSiteDonnees.modules || {} };
+    const ligne = (type, x, i) => {
+        const c = conf[type][x.id] || {};
+        return '<tr data-type="' + type + '" data-id="' + dbEsc(x.id) + '"' + (c.actif === false ? ' class="cfg-off"' : '') + '>'
+            + '<td><label class="cfg-inter"><input type="checkbox"' + (c.actif === false ? '' : ' checked') + ' onchange="this.closest(\'tr\').classList.toggle(\'cfg-off\', !this.checked)"><span></span></label></td>'
+            + '<td><input type="text" class="cfg-in" maxlength="60" value="' + dbEsc(c.nom || x.nom) + '" data-orig="' + dbEsc(x.nom) + '"></td>'
+            + (type === 'modules' ? '<td class="cfg-muted">' + dbEsc(x.blocNom) + '</td>' : '')
+            + '<td class="cfg-ordre"><button type="button" onclick="cfgMonter(this,-1)" aria-label="Monter">▲</button><button type="button" onclick="cfgMonter(this,1)" aria-label="Descendre">▼</button></td></tr>';
+    };
+    const trier = (type, l) => l.slice().sort((a, b) => {
+        const oa = (conf[type][a.id] || {}).ordre, ob = (conf[type][b.id] || {}).ordre;
+        return (isFinite(oa) ? oa : a.ordre) - (isFinite(ob) ? ob : b.ordre);
+    });
+    document.getElementById('cfgTabBlocs').innerHTML = '<tr><th>Actif</th><th>Nom affiché</th><th>Ordre</th></tr>'
+        + trier('blocs', cat.blocs).map((x, i) => ligne('blocs', x, i)).join('');
+    const parBloc = {};
+    cat.modules.forEach(m => { (parBloc[m.bloc] = parBloc[m.bloc] || []).push(m); });
+    document.getElementById('cfgTabModules').innerHTML = '<tr><th>Actif</th><th>Nom affiché</th><th>Bloc</th><th>Ordre</th></tr>'
+        + Object.keys(parBloc).map(b => trier('modules', parBloc[b]).map((x, i) => ligne('modules', x, i)).join('')).join('');
+}
+function cfgMonter(btn, sens) {
+    const tr = btn.closest('tr');
+    const autre = sens < 0 ? tr.previousElementSibling : tr.nextElementSibling;
+    if (!autre || !autre.dataset.id || (tr.dataset.type === 'modules' && autre.children[2].textContent !== tr.children[2].textContent)) return;
+    if (sens < 0) tr.parentNode.insertBefore(tr, autre); else tr.parentNode.insertBefore(autre, tr);
+}
+function cfgEnregistrerModules() {
+    const d = { blocs: {}, modules: {} };
+    ['cfgTabBlocs', 'cfgTabModules'].forEach(tab => {
+        const rang = {};
+        document.querySelectorAll('#' + tab + ' tr[data-id]').forEach(tr => {
+            const type = tr.dataset.type, inp = tr.querySelector('.cfg-in');
+            const groupe = type === 'modules' ? tr.children[2].textContent : '_';
+            rang[groupe] = (rang[groupe] || 0) + 1;
+            const e = { ordre: rang[groupe] };
+            if (!tr.querySelector('input[type=checkbox]').checked) e.actif = false;
+            if (inp.value.trim() && inp.value.trim() !== inp.dataset.orig) e.nom = inp.value.trim();
+            d[type][tr.dataset.id] = e;
+        });
+    });
+    showLoading();
+    google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'modules')).withFailureHandler(cfgEchec_).cfgEnregistrerModules(cfgMdpSession, d);
+}
+
+// ----- Règles -----
+function cfgAfficherRegles() {
+    const def = cfgSiteDonnees.reglesDef || {}, val = cfgSiteDonnees.regles || {};
+    document.getElementById('cfgRegles').innerHTML = Object.keys(def).map(k => '<div class="cfg-regle"><div><b>' + dbEsc(def[k].nom) + '</b><small>' + dbEsc(def[k].aide)
+        + ' · défaut ' + def[k].defaut + '</small></div><input type="number" class="op-input" data-cle="' + k + '" min="' + def[k].min + '" max="' + def[k].max + '" value="' + dbEsc(val[k]) + '" inputmode="numeric"></div>').join('');
+}
+function cfgEnregistrerRegles() {
+    const r = {};
+    document.querySelectorAll('#cfgRegles input[data-cle]').forEach(i => { r[i.dataset.cle] = Number(i.value); });
+    showLoading();
+    google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'regles')).withFailureHandler(cfgEchec_).cfgEnregistrerRegles(cfgMdpSession, r);
+}
+
+// ----- Constructeur de formulaires -----
+function cfgAfficherForms() {
+    const l = cfgSiteDonnees.formulaires || [];
+    document.getElementById('cfgFormsListe').innerHTML = l.length ? l.map(f => '<button type="button" class="cfg-tuile" data-id="' + dbEsc(f.id) + '"><span class="cfg-tuile-ico">'
+        + dbEsc(f.icone) + '</span><span class="cfg-tuile-t">' + dbEsc(f.nom) + '</span><span class="cfg-tuile-d">' + (f.publie ? '✅ Publié' : '📝 Brouillon') + ' · '
+        + f.champs.length + ' champ(s)</span></button>').join('') : '<div class="cfg-vide">Aucun formulaire pour le moment.</div>';
+    document.querySelectorAll('#cfgFormsListe .cfg-tuile').forEach(b => { b.onclick = () => cfgEditerForm(b.dataset.id); });
+    const blocs = mcCatalogue().blocs.filter(b => /^menu/.test(b.id));
+    document.getElementById('cfgFpBloc').innerHTML = '<option value="accueil">Accueil (tuile seule)</option>' + blocs.map(b => '<option value="' + dbEsc(b.id) + '">' + dbEsc(b.nom) + '</option>').join('');
+    document.getElementById('cfgFpListe').innerHTML = '<option value="">Aucun mail</option>' + (cfgSiteDonnees.listesMails || []).map(x => '<option value="' + dbEsc(x) + '">' + dbEsc(x) + '</option>').join('');
+    if (!cfgFpEdit) cfgNouveauForm(true);
+    else cfgRemplirEditeurForm();
+}
+function cfgNouveauForm(silencieux) {
+    cfgFpEdit = { id: '', nom: '', icone: '📋', desc: '', bloc: 'accueil', liste: '', push: false, ident: true, traite: true, publie: false,
+        champs: [{ id: '', nom: 'Description', type: 'long', options: [], oblig: true }] };
+    cfgRemplirEditeurForm();
+    if (!silencieux) document.getElementById('cfgFpNom').focus();
+}
+function cfgEditerForm(id) {
+    const f = (cfgSiteDonnees.formulaires || []).find(x => x.id === id);
+    if (!f) return;
+    cfgFpEdit = JSON.parse(JSON.stringify(f));
+    cfgRemplirEditeurForm();
+    document.getElementById('cfgFpEditeur').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function cfgRemplirEditeurForm() {
+    const f = cfgFpEdit;
+    document.getElementById('cfgFpTitreEd').textContent = f.id ? 'Modifier « ' + f.nom + ' »' : 'Nouveau formulaire';
+    document.getElementById('cfgFpNom').value = f.nom;
+    document.getElementById('cfgFpIcone').value = f.icone;
+    document.getElementById('cfgFpDesc').value = f.desc || '';
+    document.getElementById('cfgFpBloc').value = f.bloc;
+    document.getElementById('cfgFpListe').value = f.liste || '';
+    ['push', 'ident', 'traite'].forEach(k => { document.getElementById('cfgFp_' + k).checked = !!f[k]; });
+    document.getElementById('cfgFpSuppr').style.display = f.id ? '' : 'none';
+    cfgDessinerChamps();
+}
+function cfgLireEnTeteForm_() {
+    const f = cfgFpEdit;
+    f.nom = document.getElementById('cfgFpNom').value.trim();
+    f.icone = document.getElementById('cfgFpIcone').value.trim() || '📋';
+    f.desc = document.getElementById('cfgFpDesc').value.trim();
+    f.bloc = document.getElementById('cfgFpBloc').value;
+    f.liste = document.getElementById('cfgFpListe').value;
+    ['push', 'ident', 'traite'].forEach(k => { f[k] = document.getElementById('cfgFp_' + k).checked; });
+}
+function cfgDessinerChamps() {
+    const box = document.getElementById('cfgFpChamps');
+    box.innerHTML = cfgFpEdit.champs.map((c, i) => '<div class="cfg-fp-champ" data-i="' + i + '">'
+        + '<input type="text" class="op-input" data-k="nom" maxlength="60" placeholder="Nom du champ" value="' + dbEsc(c.nom) + '">'
+        + '<select class="op-input" data-k="type">' + Object.keys(FP_TYPES).map(t => '<option value="' + t + '"' + (t === c.type ? ' selected' : '') + '>' + FP_TYPES[t] + '</option>').join('') + '</select>'
+        + '<input type="text" class="op-input" data-k="options" placeholder="Choix séparés par des virgules" value="' + dbEsc((c.options || []).join(', ')) + '"' + (c.type === 'liste' ? '' : ' style="display:none"') + '>'
+        + '<label class="cfg-coche"><input type="checkbox" data-k="oblig"' + (c.oblig ? ' checked' : '') + '> Obligatoire</label>'
+        + '<span class="cfg-fp-act"><button type="button" data-a="-1" aria-label="Monter">▲</button><button type="button" data-a="1" aria-label="Descendre">▼</button><button type="button" data-a="x" aria-label="Supprimer">🗑️</button></span>'
+        + '</div>').join('');
+    box.querySelectorAll('.cfg-fp-champ').forEach(div => {
+        const c = cfgFpEdit.champs[Number(div.dataset.i)];
+        div.querySelectorAll('[data-k]').forEach(el => {
+            el.oninput = el.onchange = () => {
+                const k = el.dataset.k;
+                if (k === 'oblig') c.oblig = el.checked;
+                else if (k === 'options') c.options = el.value.split(',').map(s => s.trim()).filter(Boolean);
+                else c[k] = el.value;
+                if (k === 'type') div.querySelector('[data-k=options]').style.display = el.value === 'liste' ? '' : 'none';
+                cfgApercuForm();
+            };
+        });
+        div.querySelectorAll('[data-a]').forEach(b => {
+            b.onclick = () => {
+                const i = Number(div.dataset.i), a = b.dataset.a, l = cfgFpEdit.champs;
+                if (a === 'x') l.splice(i, 1);
+                else { const j = i + Number(a); if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; }
+                cfgDessinerChamps();
+            };
+        });
+    });
+    cfgApercuForm();
+}
+function cfgAjouterChamp() {
+    cfgFpEdit.champs.push({ id: '', nom: '', type: 'texte', options: [], oblig: false });
+    cfgDessinerChamps();
+    const l = document.querySelectorAll('#cfgFpChamps .cfg-fp-champ');
+    if (l.length) l[l.length - 1].querySelector('[data-k=nom]').focus();
+}
+function cfgApercuForm() {
+    cfgLireEnTeteForm_();
+    const f = cfgFpEdit;
+    document.getElementById('cfgFpApercuTitre').textContent = (f.icone || '📋') + ' ' + (f.nom || 'Nouveau formulaire');
+    fpRendre_({ ident: f.ident, champs: f.champs.map((c, i) => Object.assign({}, c, { id: 'ap' + i, nom: c.nom || '(sans nom)' })) }, document.getElementById('cfgFpApercu'), 'cfgap_');
+}
+async function cfgEnregistrerForm(publier) {
+    cfgLireEnTeteForm_();
+    const f = Object.assign({}, cfgFpEdit, { publie: !!publier });
+    if (!requireFields([[f.nom, 'Saisir le nom du formulaire.']])) return;
+    if (!f.champs.length) { showError('Ajouter au moins un champ.'); return; }
+    if (f.champs.some(c => !String(c.nom || '').trim())) { showError('Chaque champ doit avoir un nom.'); return; }
+    showLoading();
+    google.script.run.withSuccessHandler(res => {
+        if (res && res.success && res.id) {
+            const nf = (res.formulaires || []).find(x => x.id === res.id);
+            if (nf) cfgFpEdit = JSON.parse(JSON.stringify(nf));
+        }
+        cfgRetourSite_(res, 'forms');
+    }).withFailureHandler(cfgEchec_).cfgEnregistrerFormulaire(cfgMdpSession, f);
+}
+async function cfgSupprimerForm() {
+    if (!cfgFpEdit || !cfgFpEdit.id) return;
+    if (!(await askConfirm('Supprimer le formulaire « ' + cfgFpEdit.nom + ' » ? Ses saisies restent en base.', { title: 'Supprimer un formulaire' }))) return;
+    showLoading();
+    const id = cfgFpEdit.id;
+    cfgFpEdit = null;
+    google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'forms')).withFailureHandler(cfgEchec_).cfgSupprimerFormulaire(cfgMdpSession, id);
+}
+
+// ----- Envoi des mails -----
+const CFG_FOURN = { gmail: 'Gmail (compte du script)', relais: 'Relais Gmail (autre compte Google)', brevo: 'Brevo', aucun: 'Aucun' };
+function cfgAfficherMails() {
+    const m = cfgSiteDonnees.mails || {};
+    const opts = (sel, avecAucun) => Object.keys(CFG_FOURN).filter(k => avecAucun || k !== 'aucun').map(k => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + CFG_FOURN[k] + '</option>').join('');
+    document.getElementById('cfgMlPrincipal').innerHTML = opts(m.principal, false);
+    document.getElementById('cfgMlSecours').innerHTML = opts(m.secours, true);
+    document.getElementById('cfgMlBrevoExp').value = (m.brevo || {}).expediteur || '';
+    document.getElementById('cfgMlBrevoNom').value = (m.brevo || {}).nom || '';
+    document.getElementById('cfgMlBrevoQuota').value = (m.brevo || {}).quota || 300;
+    document.getElementById('cfgMlBrevoCle').value = '';
+    document.getElementById('cfgMlBrevoCle').placeholder = m.brevoCle ? 'Clé API enregistrée (laisser vide pour la garder)' : 'Clé API Brevo (xkeysib-…)';
+    document.getElementById('cfgMlRelaisUrl').value = (m.relais || {}).url || '';
+    document.getElementById('cfgMlRelaisQuota').value = (m.relais || {}).quota || 100;
+    document.getElementById('cfgMlRelaisSecret').value = '';
+    document.getElementById('cfgMlRelaisSecret').placeholder = m.relaisSecret ? 'Code secret enregistré (laisser vide pour le garder)' : 'Code secret du relais';
+    document.getElementById('cfgMlPlafond').value = m.plafond10 || 40;
+    document.getElementById('cfgMlAlerte').value = m.alerteBas != null ? m.alerteBas : 20;
+    document.getElementById('cfgMlKpis').innerHTML = [[m.envoyesAujourdhui || 0, 'envoyés aujourd\'hui'], [m.restants != null ? m.restants : '?', 'restants (' + (CFG_FOURN[m.principal] || '') + ')'], [m.enAttente || 0, 'en file d\'attente']]
+        .map(k => '<div class="cfg-kpi"><b>' + dbEsc(k[0]) + '</b><span>' + dbEsc(k[1]) + '</span></div>').join('');
+    cfgMlVisibilite();
+}
+function cfgMlVisibilite() {
+    const p = document.getElementById('cfgMlPrincipal').value, s = document.getElementById('cfgMlSecours').value;
+    document.getElementById('cfgMlBrevo').style.display = p === 'brevo' || s === 'brevo' ? '' : 'none';
+    document.getElementById('cfgMlRelais').style.display = p === 'relais' || s === 'relais' ? '' : 'none';
+}
+function cfgEnregistrerMails() {
+    const v = id => document.getElementById(id).value.trim();
+    const conf = {
+        principal: v('cfgMlPrincipal'), secours: v('cfgMlSecours'),
+        brevo: { expediteur: v('cfgMlBrevoExp'), nom: v('cfgMlBrevoNom'), quota: Number(v('cfgMlBrevoQuota')) },
+        relais: { url: v('cfgMlRelaisUrl'), quota: Number(v('cfgMlRelaisQuota')) },
+        plafond10: Number(v('cfgMlPlafond')), alerteBas: Number(v('cfgMlAlerte')),
+        brevoCle: v('cfgMlBrevoCle'), relaisSecret: v('cfgMlRelaisSecret')
+    };
+    showLoading();
+    google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'envoi')).withFailureHandler(cfgEchec_).cfgEnregistrerMails(cfgMdpSession, conf);
+}
+function cfgTestMail() {
+    const a = document.getElementById('cfgMlTest').value.trim();
+    if (!requireFields([[a, 'Saisir l\'adresse qui recevra le mail de test.']])) return;
+    showLoading();
+    google.script.run.withSuccessHandler(res => cfgRetourSite_(res, 'envoi')).withFailureHandler(cfgEchec_).cfgTestMail(cfgMdpSession, a);
+}
+
+// Au démarrage : modules, règles, formulaires et liste des sites de ce site
+window.addEventListener('load', mcChargerConfigSite);
 
 // ===== [VÊTEMENTS] DEMANDES DE VÊTEMENTS (borne) =====
 // Serveur : Vetements.gs (onglet « Demandes vêtements » du classeur Paramètres).
@@ -13496,7 +14292,7 @@ function mcFermerPwaBanner() {
 // « 🔁 N » doublons. QHSE : « N en attente », « ⚠ N » urgentes, ⏱, ●. Vêtements et EPI : « N demandées »,
 // « N prêtes » (à remettre), ⏱ demandées depuis plus de 48 h, ●. Rien en attente : aucune pastille.
 // Survol = libellé complet. Clic sur une pastille : écran de suivi déjà filtré.
-const MC_SEUIL_ANCIEN_H = 48;
+let MC_SEUIL_ANCIEN_H = 48; // [MULTI-SITE] règle du site (seuil_pastilles_h)
 const MC_BLOC_BADGE = { exploit: 'dbBadgeExploit', gv: 'dbBadgeGV', tech: 'dbBadgeTech', locaux: 'dbBadgeLocaux', qhse: 'dbBadgeQhse', vet: 'dbBadgeVet' };
 const MC_BLOC_ECRAN_PASTILLE = { menuExploit: 'exploit', menuGV: 'gv', menuTechnique: 'tech', menuLocaux: 'locaux', menuQhse: 'qhse', menuVetements: 'vet' };
 var mcDernierPending = [], remFiltreSpecial = null, mcParPastille = false; // var : lus par showForm / displayAllIssues
