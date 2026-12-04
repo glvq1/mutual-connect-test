@@ -1126,6 +1126,12 @@ html.mc-sombre .mat-consigne-mail { color: var(--primary); }
 .cfg-liste:first-child { border-top: 0; } .cfg-liste .op-input { margin: 0; } .cfg-liste b { overflow-wrap: anywhere; }
 .cfg-liste-act { display: flex; gap: 6px; } .cfg-liste-act .btn-reset { min-width: 52px; }
 @media (max-width: 640px) { .cfg-liste { grid-template-columns: minmax(0, 1fr) auto; } .cfg-liste b { grid-column: 1 / -1; } }
+.cfg-liste-a { border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fdfbf7; display: grid; gap: 8px; }
+.cfg-liste-a.off > :not(.cfg-liste-a-tete):not(.cfg-liste-act) { opacity: .45; }
+.cfg-liste-a .op-input { margin: 0; }
+.cfg-liste-a-tete { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cfg-liste-a .cfg-liste-act { justify-content: flex-end; flex-wrap: wrap; }
+.cfg-liste-a .cfg-liste-act > button { width: auto; flex: 1 1 150px; min-height: 52px; margin: 0; padding: 0 14px; font-size: 15px; }
 .cfg-listes-appli { margin-top: 12px; font-size: 14px; } .cfg-listes-appli summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--secondary); }
 .cfg-liste-appli { padding: 6px 0; border-top: 1px solid var(--border-color); color: var(--text-muted); } .cfg-liste-appli b { color: var(--dark); margin-right: 6px; }
 .fp-outil-el { flex: 1 1 200px; display: flex; } .fp-outil-el .op-input { flex: 1; margin: 0; }
@@ -4085,7 +4091,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.14.0</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.14.1</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -5923,7 +5929,9 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                             <button type="button" class="btn-reset" onclick="cfgOuvrirVue('mails')">✉️ Saisir les adresses</button>
                             <button type="button" class="btn-submit" onclick="cfgCreerListe()">＋ Créer la liste</button>
                         </div>
-                        <details class="cfg-listes-appli"><summary>Listes de l'appli (non supprimables)</summary><div id="cfgListesAppli"></div></details>
+                        <label class="field-label" style="margin-top:16px;">Listes de l'appli</label>
+                        <div class="cfg-aide">Pour ce site : renommer, envoyer leurs mails vers une autre liste, ou supprimer (plus aucun mail). « Rétablir » remet la liste d'origine.</div>
+                        <div id="cfgListesAppli"></div>
                     </div>
                     <div class="form-group cfg-carte">
                         <label class="field-label" for="cfgMlTest">Mail de test</label>
@@ -12105,7 +12113,28 @@ function cfgAfficherListes() {
             google.script.run.withSuccessHandler(res => { cfgRetourSite_(res, 'envoi'); if (res && res.success) cfgChargerAccueil(true); }).withFailureHandler(cfgEchec_).cfgSupprimerListe(cfgMdpSession, c);
         };
     });
-    document.getElementById('cfgListesAppli').innerHTML = Object.keys(appli).map(c => '<div class="cfg-liste-appli"><b>' + dbEsc(c) + '</b> ' + dbEsc(appli[c]) + '</div>').join('');
+    const conf = cfgSiteDonnees.listesAppliConf || {};
+    const cibles = (cfgSiteDonnees.listesMails || []);
+    document.getElementById('cfgListesAppli').innerHTML = Object.keys(appli).map(c => {
+        const o = conf[c] || {};
+        return '<div class="cfg-liste-a' + (o.supprimee ? ' off' : '') + '" data-c="' + dbEsc(c) + '"><div class="cfg-liste-a-tete"><b>' + dbEsc(c) + '</b>'
+            + (o.supprimee ? '<span class="cfg-fa-tag">Supprimée sur ce site</span>' : o.renvoi ? '<span class="cfg-fa-tag">→ ' + dbEsc(o.renvoi) + '</span>' : Object.keys(o).length ? '<span class="cfg-fa-tag">Modifiée</span>' : '') + '</div>'
+            + '<input type="text" class="op-input" data-k="desc" maxlength="200" value="' + dbEsc(o.description || appli[c]) + '" aria-label="Description de ' + dbEsc(c) + '">'
+            + '<div class="cfg-barre"><select class="op-input" data-k="renvoi" aria-label="Destinataires"><option value="">Ses propres adresses</option>'
+            + cibles.filter(x => x !== c).map(x => '<option value="' + dbEsc(x) + '"' + (o.renvoi === x ? ' selected' : '') + '>Envoyer aux adresses de « ' + dbEsc(x) + ' »</option>').join('') + '</select></div>'
+            + '<div class="cfg-liste-act"><button type="button" class="btn-reset" data-a="retab">↩️ Rétablir</button>'
+            + '<button type="button" class="btn-reset" data-a="sup">' + (o.supprimee ? '♻️ Réactiver' : '🗑️ Supprimer') + '</button><button type="button" class="btn-submit" data-a="enr">💾 Enregistrer</button></div></div>';
+    }).join('');
+    document.querySelectorAll('#cfgListesAppli .cfg-liste-a').forEach(div => {
+        const c = div.dataset.c, o = conf[c] || {};
+        const envoyer = x => { showLoading(); google.script.run.withSuccessHandler(res => { cfgRetourSite_(res, 'envoi'); if (res && res.success) cfgChargerAccueil(true); }).withFailureHandler(cfgEchec_).cfgListeAppli(cfgMdpSession, c, x); };
+        div.querySelector('[data-a=enr]').onclick = () => envoyer({ description: div.querySelector('[data-k=desc]').value.trim(), renvoi: div.querySelector('[data-k=renvoi]').value, supprimee: !!o.supprimee });
+        div.querySelector('[data-a=retab]').onclick = () => envoyer({});
+        div.querySelector('[data-a=sup]').onclick = async () => {
+            if (!o.supprimee && !(await askConfirm('Supprimer la liste « ' + c + ' » pour ce site ? Plus aucun mail de ce type ne partira.', { title: 'Supprimer une liste' }))) return;
+            envoyer(Object.assign({}, o, { supprimee: !o.supprimee }));
+        };
+    });
 }
 function cfgEnvoyerListe_(p) {
     showLoading();
