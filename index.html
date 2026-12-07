@@ -4105,7 +4105,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.17.0</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.18.0</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -5858,6 +5858,11 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                                 <div class="cfg-aide">Bordure orange : champ clé, utilisé par le traitement. Le masquer affiche ce qui ne marchera plus.</div>
                                 <div id="cfgFaChamps"></div>
                             </div>
+                            <div class="form-group cfg-carte" id="cfgFaMailsCarte">
+                                <label class="field-label">✉️ Mails envoyés par ce formulaire</label>
+                                <div class="cfg-aide">Visible seulement ici : les personnes qui remplissent le formulaire ne voient pas ces adresses. Une adresse par ligne.</div>
+                                <div id="cfgFaMails"></div>
+                            </div>
                             <div class="form-group cfg-carte" id="cfgFaPlusCarte">
                                 <label class="field-label">Champs en plus</label>
                                 <div class="cfg-aide" id="cfgFaPlusAide"></div>
@@ -5892,7 +5897,8 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                                         <input type="text" id="cfgFpIcone" class="op-input" maxlength="8" placeholder="Icône (emoji)" oninput="cfgApercuForm()">
                                         <input type="text" id="cfgFpDesc" class="op-input" maxlength="100" placeholder="Description courte de la tuile">
                                         <select id="cfgFpBloc" class="op-input" aria-label="Bloc"></select>
-                                        <div class="cfg-barre"><select id="cfgFpListe" class="op-input" aria-label="Liste de mails"></select><button type="button" class="btn-reset cfg-btn-ajout" onclick="cfgAllerListes()" title="Créer une liste d'envoi">＋ Liste</button></div>
+                                        <div class="cfg-barre"><select id="cfgFpListe" class="op-input" aria-label="Liste de mails" onchange="cfgFpMajMails()"></select><button type="button" class="btn-reset cfg-btn-ajout" onclick="cfgAllerListes()" title="Créer une liste d'envoi">＋ Liste</button></div>
+                                        <div id="cfgFpMails"></div>
                                     </div>
                                     <label class="cfg-coche" id="cfgFpLigneIdent"><input type="checkbox" id="cfgFp_ident" onchange="cfgApercuForm()"> Demander le nom de la personne</label>
                                     <label class="cfg-coche"><input type="checkbox" id="cfgFp_push"> Notification aux appareils abonnés à toutes les remontées</label>
@@ -10459,7 +10465,7 @@ function cfgChamp_(c, v) {
         const liste = options.indexOf(val) === -1 && val ? [val].concat(options) : options;
         return '<select class="cfg-in">' + (c.requis || c.type === 'ouinon' ? '' : '<option value=""></option>')
             + (c.requis && !val ? '<option value="" selected>—</option>' : '')
-            + liste.map(o => '<option value="' + dbEsc(o) + '"' + (o === val ? ' selected' : '') + '>' + dbEsc(o || '(aucun)') + '</option>').join('') + '</select>';
+            + liste.map(o => '<option value="' + dbEsc(o) + '"' + (o === val ? ' selected' : '') + '>' + dbEsc((c.libelles && c.libelles[o]) || o || '(aucun)') + '</option>').join('') + '</select>';
     }
     const mode = c.type === 'entier' ? ' inputmode="numeric"' : (c.type === 'email' ? ' inputmode="email"' : (c.type === 'tel' ? ' inputmode="tel"' : ''));
     return '<input type="text" class="cfg-in" value="' + dbEsc(v) + '"' + mode + ' autocomplete="off"' + (c.type === 'code' ? ' style="text-transform:uppercase"' : '') + '>';
@@ -10510,8 +10516,8 @@ function cfgAfficherGroupes_() {
     if (cfgGroupe >= 0 && d) {
         desc.innerHTML = gs[cfgGroupe].valeurs.map(v => {
             const n = compte([v]);
-            return '<div class="cfg-gd-l"><b>' + dbEsc(v) + '</b> <span class="cfg-gd-n' + (n ? '' : ' vide') + '">' + (n ? n + ' adresse' + (n > 1 ? 's' : '') : 'aucune adresse') + '</span>'
-                + '<span class="cfg-gd-t">' + dbEsc(d[v] || '') + '</span></div>';
+            return '<div class="cfg-gd-l"><b>' + dbEsc(cfgNomListe(v)) + '</b> <span class="cfg-gd-n' + (n ? '' : ' vide') + '">' + (n ? n + ' adresse' + (n > 1 ? 's' : '') : 'aucune adresse') + '</span>'
+                + '<span class="cfg-gd-t">' + dbEsc(d[v] || '') + (!n && cfgTable.table.defauts && cfgTable.table.defauts[v] ? ' · Vide = adresses par défaut : ' + dbEsc(cfgTable.table.defauts[v]) : '') + '</span></div>';
         }).join('');
         desc.style.display = '';
     } else desc.style.display = 'none';
@@ -10573,7 +10579,7 @@ function cfgFiltrer() {
         if (tr.dataset.l === 'n') { tr.style.display = ''; return; }
         const v = cfgValeurs_(tr);
         const okGroupe = !vals || vals.indexOf(cfgCle_(v[0])) !== -1;
-        tr.style.display = okGroupe && (!q || mcNormaliser(v.join(' ')).indexOf(q) !== -1) ? '' : 'none';
+        tr.style.display = okGroupe && (!q || mcNormaliser(v.join(' ') + ' ' + cfgNomListe(v[0])).indexOf(q) !== -1) ? '' : 'none';
     });
 }
 
@@ -11774,6 +11780,94 @@ function cfgChampsEditeur_(box, liste, types, apres) {
     if (apres) apres();
 }
 
+// ===== [MAILS] Listes de mails : nom lisible + adresses modifiables depuis l'édition d'un formulaire =====
+// Rien de tout ça n'est affiché aux personnes qui remplissent les formulaires (écran Configuration seulement).
+function cfgNomListe(code) {
+    const n = (typeof cfgSiteDonnees !== 'undefined' && cfgSiteDonnees && cfgSiteDonnees.listesNoms) || (cfgTable && cfgTable.table.cols[0] && cfgTable.table.cols[0].libelles) || {};
+    return n[code] || code;
+}
+// Listes utilisées par chaque formulaire de l'appli (code serveur : Mails.gs, Borne.gs, Vetements.gs, Qhse.gs, Rh.gs…)
+const FA_MAILS = {
+    form2: ['technique', 'vidage'], form4: ['technique'], form6: ['technique'], formEngins: ['technique'], form8: ['technique'], form9: ['technique'],
+    formMateriel: ['technique', 'qhse'],
+    formPause: ['locaux'], formToilettes: ['locaux', 'entretien'], formVestiaire: ['locaux'], formDivers: ['locaux'], formChambre: ['entretien'],
+    formAnomalie: ['exploit'], formTransfertPicking: ['exploit'], formQhse: ['qhse'],
+    formVetEpi: ['epi', 'epi_matin', 'epi_apresmidi', 'epi_nuit'], formVetRep: ['vetements'], formDemande: ['demandes'], formAt: ['rh_at']
+};
+// Précision affichée sous une liste, selon le formulaire
+const FA_MAILS_NOTE = {
+    vidage: 'Demande de vidage des emplacements avant réparation, envoyée depuis le suivi de la technique.',
+    qhse: 'Formulaire Matériel : seulement pour les thermomètres.',
+    entretien: 'Toilettes : seulement pour un distributeur de mouchoirs vide.',
+    epi_matin: 'En plus, si le demandeur est de l\'équipe du matin.', epi_apresmidi: 'En plus, si le demandeur est de l\'équipe d\'après-midi.',
+    epi_nuit: 'En plus, si le demandeur est de l\'équipe de nuit.'
+};
+let cfgMlDest = null; // table « destinataires » lue au dernier affichage du bloc : { lignes, empreinte, table }
+function cfgMailsBloc(boxId, codes) {
+    const box = document.getElementById(boxId);
+    if (!box) return;
+    const connues = (cfgSiteDonnees || {}).listesMails || [];
+    codes = (codes || []).filter(c => connues.indexOf(c) !== -1);
+    if (!codes.length) { box.innerHTML = boxId === 'cfgFpMails' ? '' : '<div class="cfg-vide">Ce formulaire n\'envoie pas de mail.</div>'; return; }
+    box.innerHTML = '<div class="cfg-vide">Chargement des adresses…</div>';
+    google.script.run.withSuccessHandler(res => {
+        if (!res || !res.success) { if (res && res.motDePasse) { cfgRefus_(res); return; } box.innerHTML = '<div class="cfg-vide">Adresses indisponibles.</div>'; return; }
+        cfgMlDest = res;
+        cfgMailsRendre_(box, codes);
+    }).withFailureHandler(e => { box.innerHTML = '<div class="cfg-vide">Adresses indisponibles : ' + dbEsc(e.message || e) + '</div>'; }).cfgLire(cfgMdpSession, 'destinataires');
+}
+function cfgMailsAdresses_(code) { return cfgMlDest.lignes.filter(x => cfgCle_(x.v[0]) === code); }
+function cfgMailsRendre_(box, codes) {
+    const t = cfgMlDest.table, conf = (cfgSiteDonnees || {}).listesAppliConf || {};
+    box.innerHTML = codes.map(c => {
+        const adr = cfgMailsAdresses_(c).map(x => x.v[1]), o = conf[c] || {};
+        const defaut = !adr.length && t.defauts && t.defauts[c];
+        return '<div class="cfg-liste-a" data-c="' + dbEsc(c) + '"><div class="cfg-liste-a-tete"><b>' + dbEsc(cfgNomListe(c)) + '</b>'
+            + '<span class="cfg-fa-tag">' + (adr.length ? adr.length + ' adresse' + (adr.length > 1 ? 's' : '') : defaut ? 'adresses par défaut' : 'aucun mail') + '</span></div>'
+            + '<div class="cfg-aide">' + dbEsc(FA_MAILS_NOTE[c] || (t.descriptions || {})[c] || '') + '</div>'
+            + (o.renvoi ? '<div class="cfg-aide">⚠️ Sur ce site, ces mails partent aux adresses de « ' + dbEsc(cfgNomListe(o.renvoi)) + ' » (Envoi des mails).</div>' : '')
+            + '<textarea class="op-input fp-long" rows="' + Math.max(2, adr.length + 1) + '" inputmode="email" autocomplete="off" spellcheck="false" placeholder="'
+            + dbEsc(defaut ? 'Vide = ' + defaut : 'prenom.nom@mutuallogistics.com') + '" aria-label="Adresses de ' + dbEsc(cfgNomListe(c)) + ', une par ligne">' + dbEsc(adr.join('\n')) + '</textarea>'
+            + '<div class="cfg-liste-act"><button type="button" class="btn-submit" data-a="enr">💾 Enregistrer les adresses</button></div></div>';
+    }).join('');
+    box.querySelectorAll('.cfg-liste-a').forEach(div => {
+        div.querySelector('[data-a=enr]').onclick = () => cfgMailsEnregistrer_(box, codes, div.dataset.c, div.querySelector('textarea').value);
+    });
+}
+function cfgMailsEnregistrer_(box, codes, code, texte) {
+    const voulues = [], vues = {};
+    for (const brut of texte.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean)) {
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(brut)) { showError('Adresse mail invalide : ' + brut); return; }
+        const k = brut.toLowerCase();
+        if (!vues[k]) { vues[k] = true; voulues.push(brut); }
+    }
+    const avant = cfgMailsAdresses_(code);
+    const suppr = avant.filter(x => !vues[String(x.v[1]).toLowerCase()]).map(x => x.l);
+    const dejaLa = {};
+    avant.forEach(x => { dejaLa[String(x.v[1]).toLowerCase()] = true; });
+    const ajouts = voulues.filter(a => !dejaLa[a.toLowerCase()]).map(a => [code, a]);
+    if (!suppr.length && !ajouts.length) { showInfo('Aucun changement à enregistrer.'); return; }
+    showLoading();
+    google.script.run.withSuccessHandler(res => {
+        hideLoading();
+        if (!res || !res.success) {
+            if (res && res.motDePasse) { cfgRefus_(res); return; }
+            showError((res && res.error) || 'Enregistrement impossible.');
+            if (res && res.conflit) cfgMailsBloc(box.id, codes);
+            return;
+        }
+        cfgMlDest = res;
+        cfgMailsRendre_(box, codes);
+        if (res.journal) cfgAfficherJournal(res.journal);
+        showToast('Adresses de « ' + cfgNomListe(code) + ' » enregistrées', 'success');
+    }).withFailureHandler(cfgEchec_).cfgEnregistrer(cfgMdpSession, 'destinataires', cfgMlDest.empreinte, { maj: [], ajouts: ajouts, suppr: suppr });
+}
+// Formulaire créé : adresses de la liste choisie
+function cfgFpMajMails() {
+    const v = document.getElementById('cfgFpListe').value;
+    cfgMailsBloc('cfgFpMails', v ? [v] : []);
+}
+
 // ===== Formulaires de l'appli =====
 let cfgFaId = null, cfgFaEdit = null, cfgFaLignes = [];
 const FA_TYPES_PLUS = { texte: 'Texte court', long: 'Texte long', nombre: 'Nombre', liste: 'Liste de choix', ouinon: 'Oui / Non', date: 'Date', operateur: 'Nom d\'une personne' };
@@ -11871,6 +11965,7 @@ function cfgFaEditer(fid, garder) {
             cfgFaEditer(fid, true);
         };
     });
+    if (!garder) cfgMailsBloc('cfgFaMails', FA_MAILS[fid] || []); // [MAILS]
     const aTa = !!sec.querySelector('textarea');
     document.getElementById('cfgFaPlusAide').textContent = aTa
         ? 'Leur valeur est ajoutée à la description de la remontée : elle apparaît dans le mail, le suivi et l\'export.'
@@ -11925,7 +12020,7 @@ function cfgAfficherFormsCrees() {
     document.querySelectorAll('#cfgFormsListe .cfg-tuile').forEach(b => { b.onclick = () => cfgEditerForm(b.dataset.id); });
     const blocs = mcCatalogue().blocs.filter(b => /^menu/.test(b.id));
     document.getElementById('cfgFpBloc').innerHTML = '<option value="accueil">Accueil (tuile seule)</option>' + blocs.map(b => '<option value="' + dbEsc(b.id) + '">' + dbEsc(b.nom) + '</option>').join('');
-    document.getElementById('cfgFpListe').innerHTML = '<option value="">Aucun mail</option>' + (cfgSiteDonnees.listesMails || []).map(x => '<option value="' + dbEsc(x) + '">' + dbEsc(x) + '</option>').join('');
+    document.getElementById('cfgFpListe').innerHTML = '<option value="">Aucun mail</option>' + (cfgSiteDonnees.listesMails || []).map(x => '<option value="' + dbEsc(x) + '">' + dbEsc(cfgNomListe(x)) + '</option>').join('');
     document.getElementById('cfgFpFreq').innerHTML = Object.keys(FP_FREQ).map(k => '<option value="' + k + '">' + FP_FREQ[k] + '</option>').join('');
     if (!cfgFpEdit) cfgNouveauForm(true);
     else cfgRemplirEditeurForm();
@@ -11959,6 +12054,7 @@ function cfgRemplirEditeurForm() {
     document.getElementById('cfgFpDesc').value = f.desc || '';
     document.getElementById('cfgFpBloc').value = f.bloc;
     document.getElementById('cfgFpListe').value = f.liste || '';
+    cfgFpMajMails();
     ['push', 'ident', 'traite'].forEach(k => { document.getElementById('cfgFp_' + k).checked = !!f[k]; });
     document.getElementById('cfgFpSuppr').style.display = f.id ? '' : 'none';
     document.querySelectorAll('#cfgFpTypes [data-t]').forEach(b => b.classList.toggle('selected', b.dataset.t === f.type));
@@ -12396,7 +12492,7 @@ function cfgAfficherListes() {
         const c = div.dataset.c;
         div.querySelector('[data-a=enr]').onclick = () => cfgEnvoyerListe_({ code: c, description: div.querySelector('input').value.trim() });
         div.querySelector('[data-a=sup]').onclick = async () => {
-            if (!(await askConfirm('Supprimer la liste « ' + c + ' » ? Ses adresses ne serviront plus.', { title: 'Supprimer une liste' }))) return;
+            if (!(await askConfirm('Supprimer la liste « ' + cfgNomListe(c) + ' » ? Ses adresses ne serviront plus.', { title: 'Supprimer une liste' }))) return;
             showLoading();
             google.script.run.withSuccessHandler(res => { cfgRetourSite_(res, 'envoi'); if (res && res.success) cfgChargerAccueil(true); }).withFailureHandler(cfgEchec_).cfgSupprimerListe(cfgMdpSession, c);
         };
@@ -12405,11 +12501,11 @@ function cfgAfficherListes() {
     const cibles = (cfgSiteDonnees.listesMails || []);
     document.getElementById('cfgListesAppli').innerHTML = Object.keys(appli).map(c => {
         const o = conf[c] || {};
-        return '<div class="cfg-liste-a' + (o.supprimee ? ' off' : '') + '" data-c="' + dbEsc(c) + '"><div class="cfg-liste-a-tete"><b>' + dbEsc(c) + '</b>'
-            + (o.supprimee ? '<span class="cfg-fa-tag">Supprimée sur ce site</span>' : o.renvoi ? '<span class="cfg-fa-tag">→ ' + dbEsc(o.renvoi) + '</span>' : Object.keys(o).length ? '<span class="cfg-fa-tag">Modifiée</span>' : '') + '</div>'
+        return '<div class="cfg-liste-a' + (o.supprimee ? ' off' : '') + '" data-c="' + dbEsc(c) + '"><div class="cfg-liste-a-tete"><b>' + dbEsc(cfgNomListe(c)) + '</b>'
+            + (o.supprimee ? '<span class="cfg-fa-tag">Supprimée sur ce site</span>' : o.renvoi ? '<span class="cfg-fa-tag">→ ' + dbEsc(cfgNomListe(o.renvoi)) + '</span>' : Object.keys(o).length ? '<span class="cfg-fa-tag">Modifiée</span>' : '') + '</div>'
             + '<input type="text" class="op-input" data-k="desc" maxlength="200" value="' + dbEsc(o.description || appli[c]) + '" aria-label="Description de ' + dbEsc(c) + '">'
             + '<div class="cfg-barre"><select class="op-input" data-k="renvoi" aria-label="Destinataires"><option value="">Ses propres adresses</option>'
-            + cibles.filter(x => x !== c).map(x => '<option value="' + dbEsc(x) + '"' + (o.renvoi === x ? ' selected' : '') + '>Envoyer aux adresses de « ' + dbEsc(x) + ' »</option>').join('') + '</select></div>'
+            + cibles.filter(x => x !== c).map(x => '<option value="' + dbEsc(x) + '"' + (o.renvoi === x ? ' selected' : '') + '>Envoyer aux adresses de « ' + dbEsc(cfgNomListe(x)) + ' »</option>').join('') + '</select></div>'
             + '<div class="cfg-liste-act"><button type="button" class="btn-reset" data-a="retab">↩️ Rétablir</button>'
             + '<button type="button" class="btn-reset" data-a="sup">' + (o.supprimee ? '♻️ Réactiver' : '🗑️ Supprimer') + '</button><button type="button" class="btn-submit" data-a="enr">💾 Enregistrer</button></div></div>';
     }).join('');
@@ -12419,7 +12515,7 @@ function cfgAfficherListes() {
         div.querySelector('[data-a=enr]').onclick = () => envoyer({ description: div.querySelector('[data-k=desc]').value.trim(), renvoi: div.querySelector('[data-k=renvoi]').value, supprimee: !!o.supprimee });
         div.querySelector('[data-a=retab]').onclick = () => envoyer({});
         div.querySelector('[data-a=sup]').onclick = async () => {
-            if (!o.supprimee && !(await askConfirm('Supprimer la liste « ' + c + ' » pour ce site ? Plus aucun mail de ce type ne partira.', { title: 'Supprimer une liste' }))) return;
+            if (!o.supprimee && !(await askConfirm('Supprimer la liste « ' + cfgNomListe(c) + ' » pour ce site ? Plus aucun mail de ce type ne partira.', { title: 'Supprimer une liste' }))) return;
             envoyer(Object.assign({}, o, { supprimee: !o.supprimee }));
         };
     });
