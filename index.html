@@ -77,7 +77,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     // [CHARGEMENT] synthèses de chargement : lecture / écriture directes (import, bilan mail et trame suivi : Apps Script)
     chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares', chgHorsPlan: 'chg_hors_plan' },
     // [EXPORTS] lecture directe ; import, saisie et tournées : Apps Script (mot de passe Transport, mail + notification)
-    exports: { expLire: 'exp_lire', expHistorique: 'exp_historique' },
+    exports: { expLire: 'exp_lire', expHistorique: 'exp_historique', expGares: 'exp_gares' },
     // [INDICATEURS] chiffres des briefs lus dans les fichiers Excel par le navigateur du poste
     indicateurs: { indLire: 'ind_lire', indEnregistrer: 'ind_enregistrer', indEnregistrerLot: 'ind_enregistrer_lot' }
   };
@@ -3476,6 +3476,7 @@ html.mc-sombre .rem-filtre button { background: #26231f; }
 .ga-bloc td.t-multi { padding: 0 1px; vertical-align: middle; height: auto; }
 .ga-plein .ga-bloc .ga-tt { font-size: 14px; }
 /* [GROUPAGES] pastilles sur les gares + liste dans la fenêtre d'une gare */
+.ga-bloc .ga-gerb { font-style: normal; font-size: 11px; margin-left: 2px; vertical-align: top; cursor: help; } /* [GERBÉES] */
 .ga-bloc .ga-grp { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin-top: 2px; }
 .ga-grp b { display: inline-block; min-width: 18px; padding: 0 3px; border-radius: 5px; font-size: 10px; font-weight: 800; line-height: 14px; text-align: center; }
 .ga-plein .ga-grp b { font-size: 12px; line-height: 16px; }
@@ -3781,6 +3782,9 @@ html.mc-sombre .sc .lien-gares{background:#2b1840;color:#d6c4f2}
 .sc .champ.large input{font-size:17px;letter-spacing:.5px}
 @media(max-width:900px){.sc .champs.c4{grid-template-columns:repeat(2,1fr)}}
 .sc .gare-chip.porte{border-color:#c0392b;color:#c0392b}
+.sc .gare-chip.gerb{border-color:#8c7a5a;color:#6b5a3e;background:#f3ede1;font-family:inherit;font-weight:700}
+.sc .gare-chip.gerb small{font-weight:600;opacity:.75}
+html.mc-sombre .sc .gare-chip.gerb{border-color:#b8a57a;color:#e0cfa6;background:#2f2a20}
 .sc .chg-jour{min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 12px;font-weight:800;font-size:15px}
 .sc .chg-qui{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:-6px 0 12px}
 .sc .modal{z-index:3000}
@@ -4101,7 +4105,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.16.0</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.17.0</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -8006,12 +8010,55 @@ function loadTourneesData(silencieux) {
                     if (!cache.tournees.rows) cache.tournees.rows = [];
                     if (!cache.tournees.rows_quai) cache.tournees.rows_quai = [];
                 }
+                cache.tournees.rows_quai = cache.tournees.rows_quai.map(tgQuaiNormal);
                 resolve(cache.tournees);
             })
             .withFailureHandler(() => { if (!silencieux) hideLoading(); cache.tournees = { rows: [], rows_quai: [], lastUpdate: null }; resolve(cache.tournees); })
             .loadData('tourneesData');
     });
 }
+// Caisse à quai enregistrée avant le 07/12/2026 : colonnes décalées (tournée dans totalPlaces, supports dans tourneeMise)
+function tgQuaiNormal(q) {
+    if (!q || q.nombreSupports !== undefined || q.totalPlaces === undefined) return q;
+    return { quai: q.quai, tourneeMise: q.totalPlaces, nombreSupports: q.tourneeMise };
+}
+
+// ===== [GERBÉES] tournées gerbées vues depuis les synthèses, le plan des gares et les exports =====
+// tgDonnees = { tournée: [{ txt: 'Allée 12 · niv. 10 · Pair', court: 'A12 · 10', s: '5' }] }, relu à chaque chargement de ces écrans
+let tgDonnees = {};
+function tgCharger() {
+    return new Promise(resolve => {
+        if (typeof google === 'undefined' || !google.script || !google.script.run) { resolve(tgDonnees); return; }
+        google.script.run
+            .withSuccessHandler(d => {
+                const m = {};
+                const ajouter = (txt, court, tournees, s) => String(tournees || '').split(/[^0-9]+/).filter(t => /^\d{3,6}$/.test(t))
+                    .forEach(t => { (m[t] = m[t] || []).push({ txt: txt, court: court, s: String(s || '').trim() }); });
+                const rows = d && !Array.isArray(d) ? (d.rows || []) : (Array.isArray(d) ? d : []);
+                rows.forEach(r => {
+                    if (!r || r.allee === '' || r.allee == null) return;
+                    ajouter('Allée ' + r.allee + (r.niveau ? ' · niv. ' + r.niveau : '') + (r.cote ? ' · ' + r.cote : ''),
+                        'A' + r.allee + (r.niveau ? ' · ' + r.niveau : ''), r.tourneeMise, r.nombreSupports);
+                });
+                ((d && d.rows_quai) || []).map(tgQuaiNormal).forEach(q => {
+                    if (!q || q.quai === '' || q.quai == null) return;
+                    ajouter('Caisse quai ' + q.quai, 'Quai ' + q.quai, q.tourneeMise, q.nombreSupports);
+                });
+                tgDonnees = m;
+                resolve(m);
+            })
+            .withFailureHandler(() => resolve(tgDonnees)) // module absent / hors ligne : on garde la dernière lecture
+            .loadData('tourneesData');
+    });
+}
+function tgEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function tgDe(tournees) { return [].concat(tournees || []).reduce((a, t) => a.concat(tgDonnees[String(t)] || []), []); }
+function tgTexte(tournees) { return tgDe(tournees).map(x => x.txt + (x.s ? ' (' + x.s + ' sup.)' : '')).join(' · '); }
+function tgChips(tournees) {
+    return tgDe(tournees).map(x => '<span class="gare-chip gerb" title="Tournée gerbée : ' + tgEsc(x.txt) + (x.s ? ' · ' + tgEsc(x.s) + ' supports' : '') + '">📦 '
+        + tgEsc(x.court) + (x.s ? ' <small>' + tgEsc(x.s) + '</small>' : '') + '</span>').join('');
+}
+
 async function saveTourneesData() {
     const rowsAllee = document.querySelectorAll('#tourneesTableBody tr');
     const dataAllee = [];
@@ -8031,10 +8078,10 @@ async function saveTourneesData() {
     const dataQuai = [];
     rowsQuai.forEach(row => {
         const cells = row.querySelectorAll('td');
-        dataQuai.push({
+        dataQuai.push({ // colonnes : N° quai | Tournée | Supports
             quai: parseInt(cells[0].querySelector('input').value) || '',
-            totalPlaces: cells[1].querySelector('input').value,
-            tourneeMise: cells[2].querySelector('input').value,
+            tourneeMise: cells[1].querySelector('input').value,
+            nombreSupports: cells[2].querySelector('input').value
         });
     });
     const payload = { rows: dataAllee, rows_quai: dataQuai, lastUpdate: new Date().toLocaleString('fr-FR') };
@@ -15940,7 +15987,7 @@ const SY_DELAI_VEILLE = 15000; // tablette posée (personne n'a touché l'écran
 const SY_VEILLE = 300000;
 const SY_INACTIF = 30000;   // champ sélectionné mais plus touché depuis 30 s → mise à jour quand même
 const SY_ECRANS = {
-    formGares:         { modules: ['gares'],      relire: () => gaCharger(true),
+    formGares:         { modules: ['gares', 'tournees'],      relire: () => gaCharger(true),
                          occupe: () => gaEnvoi > 0 || !!gaTrace || document.getElementById('gaOv').classList.contains('show') || document.getElementById('gaOvLib').classList.contains('show') },
     formVetements:     { modules: ['vetements'],  relire: () => vetCharger(true),
                          modifie: () => Array.from(document.querySelectorAll('#vetListe input[data-id]')).some(i => i.value !== i.defaultValue) },
@@ -15962,10 +16009,10 @@ const SY_ECRANS = {
     formColisFragiles: { modules: ['colis'],      relire: () => cfRecharger_(), tableau: '#cfBody',
                          message: 'L\'enregistrement sera refusé pour ne rien écraser : notez vos changements, rechargez, puis ressaisissez-les.' },
     formEntretien:     { modules: ['entretien'],  relire: () => entRecharger_(), occupe: () => entEnvoi > 0 || entJustif !== null }, // [ENTRETIEN]
-    formChgBureau:     { modules: ['chargement'], relire: () => chgRelire(), occupe: () => chgOccupe() }, // [CHARGEMENT]
-    formChgAgent:      { modules: ['chargement'], relire: () => chgRelire(), occupe: () => chgOccupe() },
+    formChgBureau:     { modules: ['chargement', 'tournees'], relire: () => chgRelire(), occupe: () => chgOccupe() }, // [CHARGEMENT]
+    formChgAgent:      { modules: ['chargement', 'tournees'], relire: () => chgRelire(), occupe: () => chgOccupe() },
     formChgSemaine:    { modules: ['chargement'], relire: () => chgRelireSemaine() },
-    formExports:       { modules: ['exports'], relire: () => expRelire(), occupe: () => expOccupe() }, // [EXPORTS]
+    formExports:       { modules: ['exports', 'tournees'], relire: () => expRelire(), occupe: () => expOccupe() }, // [EXPORTS]
     formIndicateurs:   { modules: ['indicateurs'], relire: () => indRelire() } // [INDICATEURS]
 };
 let syVu = null;              // dernières heures de modification connues { module: version }
@@ -16257,13 +16304,14 @@ function gaCharger(silencieux, fin) {
     champ.textContent = date.split('-').reverse().join('/');
     const num = ++gaNumLecture, ecr = gaNumEcriture;
     if (!silencieux) showLoading();
+    const gerbees = tgCharger(); // [GERBÉES] lu en même temps, un seul rendu
     google.script.run
-        .withSuccessHandler(r => {
+        .withSuccessHandler(r => gerbees.then(() => {
             if (!silencieux) hideLoading();
             const aJour = num === gaNumLecture && ecr === gaNumEcriture; // sinon réponse dépassée
             const ok = aJour ? gaRecevoir(r) : false;
             if (fin) fin(ok);
-        })
+        }))
         .withFailureHandler(e => {
             if (!silencieux || fin) { if (!silencieux) hideLoading(); showError('Plan des gares : ' + e.message); }
             if (fin) fin(false);
@@ -16385,8 +16433,8 @@ function gaRendu() {
             else if (sg) rows.tou.push(gaTd('ga-sug' + bord + clic + etatCls, gaEsc(sg.t), on + ' title="Suggestion (non enregistrée)"'));
             else if (liste.length > 1) rows.tou.push(gaTd('t-attr t-multi' + bord + clic + etatCls, // [MULTI] tournées empilées
                 liste.map(o => '<span class="ga-tt" style="background:' + gaCouleur(o.t) + '">' + gaEsc(o.t) + '</span>').join('')
-                + gaGrpPastilles(g, liste.map(o => o.t)), on));
-            else rows.tou.push(gaTd((a ? 't-attr' : (ref.occasionnelle ? 'occ' : '')) + bord + clic + etatCls, a ? gaEsc(a.t) + gaGrpPastilles(g, [a.t]) : '',
+                + gaGrpPastilles(g, liste.map(o => o.t)) + gaGerbMarque(g, liste.map(o => o.t)), on));
+            else rows.tou.push(gaTd((a ? 't-attr' : (ref.occasionnelle ? 'occ' : '')) + bord + clic + etatCls, a ? gaEsc(a.t) + gaGrpPastilles(g, [a.t]) + gaGerbMarque(g, [a.t]) : '',
                 on + (a ? ' style="background:' + gaCouleur(a.t) + '"' : '')));
             // 9 cases supports
             const debutRun = (() => { let d = g; while (gaRef(d - 1).indispo === 'Filmeuse' && d > 1) d--; return d; })();
@@ -16636,23 +16684,45 @@ function gaGrpCharger() {
             if (!r || !r.success || !Array.isArray(r.voyages)) return;
             const m = {};
             r.voyages.forEach(v => {
-                if (!v.tournee || m[v.tournee] || !Array.isArray(v.lignes) || !v.lignes.length) return; // journée la plus récente d'abord
-                const L = window.chgLabelsLignes(v.lignes), O = window.chgOrdresLignes(v.lignes, L, v.ordres), groupes = [];
-                v.lignes.forEach((l, i) => {
-                    if (!i || L[i] !== L[i - 1] || L[i] === 'dédié') groupes.push({ lab: L[i], ordre: O[i], idx: [], noms: [], gares: [], eut: 0 });
-                    const gr = groupes[groupes.length - 1];
-                    gr.idx.push(i);
-                    gr.noms.push(l.nom || l.code || '');
-                    gr.eut += Number(l.eut) || 0; // [SUPPORTS] EUT du plan détaillé
-                    gaGrpLire((v.gares || [])[i]).forEach(x => { if (gr.gares.indexOf(x) === -1) gr.gares.push(x); });
+                if (!v.tournee || !Array.isArray(v.lignes) || !v.lignes.length) return;
+                const L = window.chgLabelsLignes(v.lignes), O = window.chgOrdresLignes(v.lignes, L, v.ordres);
+                // [EXPORTS] voyage à plusieurs tournées : chaque tournée ne gère que les ordres de ses clients
+                // (sinon la fenêtre d'une gare de la 2e tournée effacerait les gares notées pour la 1re)
+                const ts = (Array.isArray(v.tournees) && v.tournees.length ? v.tournees : [v.tournee]).filter(Boolean);
+                const tLigne = l => {
+                    if (ts.length < 2 || !v.tourneesMag) return ts[0];
+                    const c = String(l.code || ''), mg = v.tourneesMag;
+                    if (mg[c]) return mg[c];
+                    const k = Object.keys(mg).find(x => x.length >= 4 && c.length >= 4 && (c.endsWith(x) || x.endsWith(c)));
+                    return k ? mg[k] : ts[0]; // client sans tournée connue : rattaché à la 1re tournée
+                };
+                ts.forEach(t => {
+                    if (m[t]) return; // journée la plus récente d'abord
+                    const groupes = [];
+                    let prec = null;
+                    v.lignes.forEach((l, i) => {
+                        if (tLigne(l) !== t) return;
+                        if (prec === null || L[i] !== L[prec] || L[i] === 'dédié') groupes.push({ lab: L[i], ordre: O[i], idx: [], noms: [], gares: [], eut: 0 });
+                        prec = i;
+                        const gr = groupes[groupes.length - 1];
+                        gr.idx.push(i);
+                        gr.noms.push(l.nom || l.code || '');
+                        gr.eut += Number(l.eut) || 0; // [SUPPORTS] EUT du plan détaillé
+                        gaGrpLire((v.gares || [])[i]).forEach(x => { if (gr.gares.indexOf(x) === -1) gr.gares.push(x); });
+                    });
+                    if (groupes.length > 1) m[t] = { voyage: v.voyage, groupes: groupes }; // un seul groupe : pas d'ordres à gérer
                 });
-                if (groupes.length > 1) m[v.tournee] = { voyage: v.voyage, groupes: groupes }; // un seul groupe : pas d'ordres à gérer
             });
             gaGrp = m;
             gaRendu();
         })
         .withFailureHandler(() => {}) // module Chargement absent : pas de pastilles
         .chgGroupages();
+}
+// [GERBÉES] 📦 sur la 1re gare d'une tournée dont une partie est gerbée (allée ou caisse à quai) ; détail au survol
+function gaGerbMarque(g, tournees) {
+    const ts = tournees.filter(t => tgDe(t).length && gaGaresDeTournee(t)[0] === g);
+    return ts.length ? '<i class="ga-gerb" title="' + gaEsc(ts.map(t => t + ' gerbée : ' + tgTexte(t)).join(' / ')) + '">📦</i>' : '';
 }
 // Pastilles sous le n° de tournée d'une gare (ou d'une porte rouge : cle = 'P' + n°)
 function gaGrpPastilles(cle, tournees) {
@@ -16855,7 +16925,8 @@ function gaMajTournee() {
     document.getElementById('gaTourneeInfo').textContent = [
         gs.length ? 'Tournée aussi en gare ' + gs.join(', ') + ' (' + gs.reduce((x, g) => x + gaSupTourneeGare(g, t), 0) + ' sup.)' : '',
         ps.length ? 'notée à la porte rouge ' + ps.join(', ') : '',
-        (x => x ? 'plan de chargement : ' + gaImpHhmm(x.min) + ', ' + x.sup + ' sup.' + (x.tr ? ', ' + x.tr : '') : '')(t && gaImpTournees().find(y => y.t === t)) // [IMPORT]
+        (x => x ? 'plan de chargement : ' + gaImpHhmm(x.min) + ', ' + x.sup + ' sup.' + (x.tr ? ', ' + x.tr : '') : '')(t && gaImpTournees().find(y => y.t === t)), // [IMPORT]
+        t && tgTexte(t) ? '📦 gerbée : ' + tgTexte(t) : '' // [GERBÉES]
     ].filter(Boolean).join(' · ');
     gaRendreGroupe();
     gaMajTotalGare();
@@ -17416,16 +17487,50 @@ function gaImpAuto(silencieux) {
                         recu: p.recu, datePlan: a.date, serie: a.serie, tournees: a.tournees });
                 } catch (e) { console.warn('Plan ' + p.onglet + ' illisible : ' + e.message); }
             });
-            gaImpFusionner(lus, true, r.maj);
-            gaImpPoserParties(r.parties);
-            gaRendu();
-            if (silencieux) { gaImpRendreListe(); return; }
-            gaImpOuvrir();
-            const n = gaImpTournees().length;
-            if (n) showToast(gaImp.plans.length + ' plan(s) · ' + n + ' tournées — suggestions à valider', 'success');
+            gaImpLireExports(lus, exps => {
+                gaImpFusionner(lus.concat(exps), true, r.maj);
+                // [EXPORTS] plus d'export à venir pour une date : son ancien « plan » exports disparaît
+                gaImp.plans = gaImp.plans.filter(p => p.source !== 'exports' || exps.indexOf(p) !== -1);
+                gaImpPoserParties(r.parties);
+                gaRendu();
+                if (silencieux) { gaImpRendreListe(); return; }
+                gaImpOuvrir();
+                const n = gaImpTournees().length;
+                if (n) showToast(gaImp.plans.length + ' plan(s) · ' + n + ' tournées — suggestions à valider', 'success');
+            });
         })
         .withFailureHandler(e => { gaImpChargement = false; if (!silencieux) { hideLoading(); showError('Plan de chargement : ' + e.message); } })
         .getPlansChargement(gaPlan.date);
+}
+// [EXPORTS] tournées export (module Exports, du jour au surlendemain) absentes des plans Excel lus :
+// un « plan » de suggestions par journée, placé après les plans Excel de la même date.
+// Module Exports absent ou en erreur : aucune suggestion export, le reste fonctionne comme avant.
+function gaImpLireExports(lus, fin) {
+    if (typeof google === 'undefined' || !google.script || !google.script.run) { fin([]); return; }
+    google.script.run
+        .withSuccessHandler(r => {
+            if (!r || !r.success || !Array.isArray(r.tournees)) { fin([]); return; }
+            const connues = {};
+            lus.forEach(p => p.tournees.forEach(t => { connues[t.t] = true; }));
+            const parJour = {};
+            r.tournees.forEach((x, rang) => {
+                const t = String(x.t || ''), m = /^(\d{2}):(\d{2})$/.exec(String(x.heure || ''));
+                const total = Number(x.palettes) || 0;
+                if (!/^\d{1,6}$/.test(t) || connues[t] || !m || !(total > 0)) return;
+                const min = +m[1] * 60 + +m[2], j = String(x.journee || '').slice(0, 10);
+                const liste = parJour[j] = parJour[j] || {};
+                if (liste[t]) { liste[t].total += total; liste[t].fusion = true; return; } // même tournée sur 2 voyages
+                liste[t] = { t: t, tr: String(x.tr || 'Export').slice(0, 40), min: min,
+                    cleJour: min < GA_IMP_NUIT_AVANT ? min + 1440 : min, rang: rang, total: total, fusion: false };
+            });
+            fin(Object.keys(parJour).sort().map(j => ({
+                cle: 'exports|' + j, source: 'exports', nom: 'Exports', recu: '', datePlan: j, serie: '9999',
+                tournees: Object.values(parJour[j]).map(x => Object.assign(x, { sup: Math.ceil(Math.round(x.total * 1000) / 1000) }))
+                    .sort((a, b) => a.cleJour - b.cleJour || a.rang - b.rang)
+            })));
+        })
+        .withFailureHandler(() => fin([]))
+        .expGares();
 }
 // [PARTIES] liste partagée (serveur) → gaImp.parties
 function gaImpPoserParties(liste) {
@@ -17687,7 +17792,8 @@ function gaImpRendreListe() {
     r.deja.forEach(t => { etat[t.t] = { d: t }; });
     r.sugg.forEach(t => { etat[t.t] = { s: t }; });
     const heure = t => '<div class="h">' + gaImpHhmm(t.min) + (t.min < GA_IMP_NUIT_AVANT ? '<span class="ga-imp-nuit">nuit</span>' : '') + '</div>';
-    const tour = t => '<div class="t"><b>' + gaEsc(t.t) + '</b><small>' + gaEsc(t.tr) + (t.fusion ? ' · 2 lignes fusionnées' : '') + '</small></div>';
+    const tour = t => '<div class="t"><b>' + gaEsc(t.t) + '</b><small>' + gaEsc(t.tr) + (t.fusion ? ' · 2 lignes fusionnées' : '')
+        + (tgTexte(t.t) ? ' · 📦 ' + gaEsc(tgTexte(t.t)) : '') + '</small></div>'; // [GERBÉES]
     const sup = t => '<div class="s">' + (t.sup !== t.total ? '<s>' + gaImpNombre(t.total) + '</s> → ' : '') + '<b>' + t.sup + '</b> sup.</div>';
     const lignes = [];
     let planCourant = -1;
@@ -17695,6 +17801,10 @@ function gaImpRendreListe() {
         if (t0.plan !== planCourant) {
             planCourant = t0.plan;
             const p = gaImp.plans[planCourant];
+            if (p.source === 'exports') { // [EXPORTS] tournées export absentes du plan Excel
+                lignes.push('<div class="ga-imp-plan"><b>🌍 Exports</b> · chargement du ' + gaImpDateTxt(p.datePlan)
+                    + '<small>module Exports · tournées absentes du plan de chargement</small></div>');
+            } else
             lignes.push('<div class="ga-imp-plan"><b>' + (planCourant ? '⏩ Avance · ' : '📄 ') + 'Tournées ' + gaEsc(p.serie) + '</b>'
                 + (p.datePlan ? ' · plan du ' + gaImpDateTxt(p.datePlan) : '')
                 + '<small>' + (p.source === 'auto' ? '🔄 reçu automatiquement le ' + heureRecu(p.recu) : '📂 fichier choisi') + ' · ' + gaEsc(p.nom) + '</small></div>');
@@ -18326,7 +18436,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const garesDe = v => (v.fige && v.fige.gares) || toutesT(v).reduce((a, t) => a.concat(S.gares[t] || []), []);
     const portesDe = v => toutesT(v).reduce((a, t) => a.concat(S.portes[t] || []), []);
     const garesTxt = v => garesDe(v).map(x => x.g).concat(portesDe(v).map(x => 'P' + x.p)).join(' · ');
-    const garesChips = v => garesDe(v).map(x => '<span class="gare-chip">' + x.g + '</span>').join('') + portesDe(v).map(x => '<span class="gare-chip porte">P' + x.p + '</span>').join('');
+    const garesChips = v => garesDe(v).map(x => '<span class="gare-chip">' + x.g + '</span>').join('') + portesDe(v).map(x => '<span class="gare-chip porte">P' + x.p + '</span>').join('')
+        + (v.valideLe ? '' : tgChips(toutesT(v))); // [GERBÉES] partie de la tournée gerbée en allée / caisse à quai
+    const gerbTxt = v => v.valideLe ? '' : tgTexte(toutesT(v)); // [GERBÉES]
     const supGares = v => garesDe(v).reduce((s, x) => s + (+x.s || 0), 0) + portesDe(v).reduce((s, x) => s + (+x.s || 0), 0);
     const nbSup = v => (v.saisie.nbSup !== undefined && v.saisie.nbSup !== '') ? v.saisie.nbSup : (supGares(v) || '');
     const agentData = v => (T.voyage === v.voyage && brouillon) ? brouillon : (v.agentData || {});
@@ -18371,14 +18483,15 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         if (chargement) return;
         chargement = true;
         if (!silencieux) showLoading();
+        const gerbees = tgCharger(); // [GERBÉES] lu en même temps, un seul rendu
         google.script.run
-            .withSuccessHandler(r => {
+            .withSuccessHandler(r => gerbees.then(() => {
                 chargement = false;
                 if (!silencieux) hideLoading();
                 if (!r || !r.success) { if (!silencieux) err((r && r.error) || 'Synthèses indisponibles.'); return; }
                 recevoir(r);
                 if (apres) apres();
-            })
+            }))
             .withFailureHandler(e => { chargement = false; if (!silencieux) { hideLoading(); err('Synthèses : ' + e.message); } })
             .chgLire(vueJour);
     }
@@ -18675,7 +18788,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<tr><td>Numéro voyage</td><td>' + val(numV(v)) + '</td><td>N° de tournée</td><td>' + val(toutesT(v).join(' / ')) + '</td><td>Transporteur affrété</td><td>' + val(s.affrete) + '</td></tr>'
             + '<tr><td>Contrôle 10 %</td><td>' + box(v.controle10) + ' oui ' + box(!v.controle10) + ' non</td><td>T°c d\'arrivée</td><td>' + val(s.tArrivee) + '</td><td>FRC (MM/AA)</td><td>' + val(s.frc) + '</td></tr>'
             + '<tr><td>N° quai</td><td>' + val(s.quai) + '</td><td>Nbr total de supports</td><td>' + val(nbSup(v)) + '</td><td>Plomb</td><td>' + val(s.plomb) + '</td></tr>'
-            + '<tr><td>Gares de la tournée</td><td colspan="5">' + val(garesTxt(v)) + ' <i style="font-size:9px">(plan des gares, à titre indicatif)</i></td></tr></table>'
+            + '<tr><td>Gares de la tournée</td><td colspan="5">' + val(garesTxt(v)) + ' <i style="font-size:9px">(plan des gares, à titre indicatif)</i></td></tr>'
+            + (gerbTxt(v) ? '<tr><td>Tournée gerbée</td><td colspan="5">' + esc(gerbTxt(v)) + '</td></tr>' : '') + '</table>'
             + '<table style="margin-top:4px"><tr><th style="width:62px">Dédié</th><th style="width:48px">Code client</th><th colspan="3">Nom client</th><th>Gares</th><th>Nb sup. par tournée</th><th>Nb sup. à charger</th><th>Reste à quai</th><th>Pal. CHEP</th><th>Pal. ½ CHEP</th><th>Autres</th></tr>' + rows.join('') + '</table>'
             + '<table style="margin-top:4px"><tr><th colspan="3" style="text-align:left">Traçabilité du chargement</th><th colspan="2">Total supports chargés par emballages : ' + val(c.totSup || '') + '</th></tr>'
             + '<tr><td style="width:34%;vertical-align:top"><b>TEMPÉRATURE</b><br>T°c du groupe au chargement : ' + val(a.tGroupe) + '<br><i style="font-size:9px">Conforme si &lt; −18 °C</i><br>T°c de la paroi : ' + val(a.tParoi) + '<br><i style="font-size:9px">Conforme si &lt; −10 °C</i><br><br>Propreté semi : ' + ouinon(a.proprete) + '<br>Présence de nuisibles : ' + ouinon(a.nuisibles) + '</td>'
@@ -18786,6 +18900,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="champ"><label>Prévu</label><input disabled value="' + heure(v) + '"></div>'
             + '<div class="champ"><label>Arrivée chauffeur</label><input disabled value="' + esc(s.arrivee || '') + (c.retardCamion ? ' (retard)' : '') + '"></div>'
             + '<div class="champ"><label>Gares <span class="src g">plan des gares, indicatif</span></label><input disabled value="' + esc(garesTxt(v) || '—') + '"></div>'
+            + (gerbTxt(v) ? '<div class="champ"><label>📦 Tournée gerbée <span class="src g">tableau des tournées gerbées</span></label><input disabled value="' + esc(gerbTxt(v)) + '"></div>' : '')
             + [['quai', 'N° quai'], ['tArrivee', 'T° arrivée (°C)'], ['plomb', 'Plomb'], ['nbSup', 'Nb supports prévu'], ['affrete', 'Transporteur affrété']]
                 .map(([k, l]) => '<div class="champ' + (k === 'plomb' ? ' large' : '') + '"><label>' + l + '</label><input data-sk="' + k + '" value="' + esc(k === 'nbSup' ? nbSup(v) : (s[k] || '')) + '"' + (k === 'nbSup' || k === 'tArrivee' ? ' inputmode="decimal"' : '') + '></div>').join('')
             + '<div class="champ"><label>FRC (MM/AA)</label><input data-sk="frc" class="frc" inputmode="numeric" placeholder="12/26" value="' + esc(s.frc || '') + '"></div>'
@@ -19260,14 +19375,15 @@ function expAnalyserFichier(rows, auj) {
         if (chargement) return;
         chargement = true;
         if (!silencieux) showLoading();
+        const gerbees = tgCharger(); // [GERBÉES] lu en même temps, un seul rendu
         google.script.run
-            .withSuccessHandler(r => {
+            .withSuccessHandler(r => gerbees.then(() => {
                 chargement = false; if (!silencieux) hideLoading();
                 if (!r || !r.success) { if (!silencieux) err((r && r.error) || 'Lecture impossible.'); return; }
                 D = r; jour = String(r.date);
                 rendre();
                 syMemoriser('formExports');
-            })
+            }))
             .withFailureHandler(e => { chargement = false; if (!silencieux) { hideLoading(); err('Lecture impossible : ' + e.message); } })
             .expLire(jour);
     }
@@ -19316,7 +19432,7 @@ function expAnalyserFichier(rows, auj) {
                 + '<td>' + esc(l.heureDep || '—') + '</td><td>' + esc(l.ordre ?? '—') + '</td>'
                 + '<td>' + (saisie && !l.retiree ? '<input data-t="' + esc(l.cle) + '" inputmode="numeric" maxlength="6" placeholder="76.." value="' + esc(l.tournee) + '" style="width:70px">'
                     : esc(l.tournee || '—')) + '</td>'
-                + '<td>' + esc(garesTxt(l.tournee)) + '</td></tr>').join('')
+                + '<td>' + esc(garesTxt(l.tournee)) + (tgTexte(l.tournee) ? '<div class="note">📦 ' + esc(tgTexte(l.tournee)) + '</div>' : '') + '</td></tr>').join('')
             + '<tr><td><b>Total palettes</b></td><td></td><td></td><td><b>' + tot + '</b></td><td colspan="6"></td></tr></table></div>'
             + (saisie ? '<div class="barre" style="margin:10px 0 0"><span class="note">Tournée saisie = mail + notification à l\'exploitation, et remontée dans la synthèse de chargement.</span><span style="flex:1"></span>'
                 + '<button type="button" class="btn s" data-tsave hidden>💾 Enregistrer les tournées</button></div>' : '')
