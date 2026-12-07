@@ -15,6 +15,7 @@
 window.MC_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxbm1vLfINpV-_amVyCflk6pdR5A7LhXDJjoWTR2U13H6ywkLq718pEZ7n_N31EZWRp/exec';
 // Modules passés sur Supabase (les autres restent sur Apps Script). Clé publique : lecture et fonctions contrôlées seulement.
 window.MC_SUPABASE = {"url": "https://qrxdmibqzycumbzdxgyd.supabase.co", "cle": "sb_publishable_VFoLXNLumDvr6U3UF-DqRQ_Ww5EAlnj", "site": "allonnes", "modules": {"gares": true, "remontees": true, "stockage": true, "colis": true, "entretien": true, "chargement": true, "indicateurs": true, "exports": true}};
+window.MC_MASQUES = {}; // écrans gardés en test (vide en test)
 // [MULTI-SITE] Site de l'appareil : lien d'installation « ?site=code » (gardé ensuite dans le navigateur),
 // sinon le site par défaut. Changé depuis Configuration (mcChangerSite), puis la page est rechargée.
 (function () {
@@ -4105,7 +4106,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.18.0</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.5.1</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -6558,6 +6559,29 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
 <div class="sc"><div class="modal" id="chgModal" hidden><div id="chgModalC"></div></div></div>
 <div id="chgImpression"></div>
 <script>
+// ===== [ENV] MODULES GARDÉS EN TEST =====
+// outils/construire_front.py pose window.MC_MASQUES par environnement (vide en test).
+// En prod : écrans encore en test retirés de la page avant tout le reste (accueil, sous-menus,
+// catalogue de Configuration, notifications), pour qu'ils ne puissent pas être réactivés par site.
+const MC_MASQUES = (function () {
+    const m = window.MC_MASQUES || {};
+    return { formulaires: m.formulaires || [], notifs: m.notifs || [], config: m.config || [], fonctions: m.fonctions || [] };
+})();
+function mcFormMasque(formId) { return MC_MASQUES.formulaires.indexOf(formId) !== -1; }
+// Fonctions d'un écran gardées en test (ex. « ordresChargement » : ordres de chargement du plan des gares)
+function mcFonctionMasquee(id) { return MC_MASQUES.fonctions.indexOf(id) !== -1; }
+(function mcRetirerMasques() {
+    MC_MASQUES.formulaires.forEach(f => {
+        document.querySelectorAll('[onclick*="showForm(\'' + f + '\')"]').forEach(el => {
+            if (el.classList.contains('db-mod') || el.classList.contains('menu-card')) el.remove();
+        });
+    });
+    if (mcFonctionMasquee('ordresChargement')) { const b = document.getElementById('gaBtnGrp'); if (b) b.remove(); }
+    MC_MASQUES.config.forEach(v => {
+        document.querySelectorAll('[onclick="cfgOuvrirVue(\'' + v + '\')"]').forEach(el => el.remove());
+    });
+})();
+
 // ===== CONFIGURATION =====
 let issueToDelete = null;
 let currentFilter = 'all';
@@ -10155,6 +10179,7 @@ function backToAccueil() {
 }
 
 function showForm(formId) {
+    if (mcFormMasque(formId)) { showToast('Écran pas encore disponible.', 'info'); return; } // [ENV]
     if (window.chgQuitter) chgQuitter(); // [CHARGEMENT] synthèse en cours enregistrée avant de changer d'écran
     bcFermer(); // [BORNE CHAUFFEUR]
     document.getElementById('menuPrincipal').style.display = 'none';
@@ -15898,7 +15923,7 @@ const NOTIF_BLOCS = [
       evenements: ['chauffeurs'] },
     { id: 'exports', titre: 'Exports', detail: 'Voyage export validé ou modifié par le transport, tournée saisie par le pilotage',
       evenements: ['exports'] } // [EXPORTS]
-];
+].filter(b => MC_MASQUES.notifs.indexOf(b.id) === -1); // [ENV] notifications des écrans gardés en test
 
 (function construireNotifBlocs() {
     document.getElementById('notifGroupes').innerHTML = NOTIF_BLOCS.map(b =>
@@ -16774,6 +16799,7 @@ function gaGrpTri(a, b) {
 }
 function gaGrpTexte(gares) { return gares.slice().sort(gaGrpTri).join(' · '); }
 function gaGrpCharger() {
+    if (mcFonctionMasquee('ordresChargement')) return; // [ENV] gardé en test : pas d'ordres, pas de pastilles
     if (typeof window.chgLabelsLignes !== 'function') return;
     google.script.run
         .withSuccessHandler(r => {
@@ -18443,7 +18469,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const err = m => showError(esc(m));
     const EMB = [['055', 'Palettes EUR'], ['052', 'Palettes CHEP'], ['026', 'Palettes Demi-CHEP'], ['1450', 'Palettes ISO'], ['340', 'Roll classique'], ['243', 'Palette LPR'], ['058', 'Palette PERDUE'], ['888', 'Palette EUR CASSÉE']];
     const TRANSP = ['CARREFOUR', 'STEF', 'MUTUAL', 'SOFRILOG', 'PERRENOT', 'BESNIER', 'FIRST', 'BERTO'];
-    const MOTIFS = [['DEMI', 'Pas assez de ½ palettes dans la cde'], ['AUTRE', 'Autre (précisez)']];
+    const MOTIFS = [['DEMI', 'Pas assez de ½ palettes dans la cde'], ['VOLUME', 'Volume ½ CHEP trop grand'], ['AUTRE', 'Autre (précisez)']];
     const motifTxt = r => r.motif === 'AUTRE' ? r.precision : r.motif === 'EUROPE' ? 'Palettes Europe dans le camion' : ((MOTIFS.find(m => m[0] === r.motif) || [])[1] || ''); // EUROPE : anciens restes
     const CLE_AGENT = 'mc_chg_agent';
     const RENFORTS = ['Après-midi', 'Matin', 'Nuit'];
