@@ -75,7 +75,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     colis: { listerColisFragiles: 'cf_lister', enregistrerColisFragiles: 'cf_enregistrer' },
     // [ENTRETIEN] tâches des agents d'entretien : tout en direct (pas de version Apps Script)
     entretien: { entTableau: 'ent_tableau', entSuivi: 'ent_suivi', entDebuter: 'ent_debuter', entTerminer: 'ent_terminer', entAnnuler: 'ent_annuler', entNonFait: 'ent_non_fait', entIdentifier: 'ent_identifier',
-                 entPause: 'ent_pause', entReprendre: 'ent_reprendre', entCatalogue: 'ent_catalogue' }, // [ENTRETIEN GESTION]
+                 entPause: 'ent_pause', entReprendre: 'ent_reprendre', entCatalogue: 'ent_catalogue', entAutre: 'ent_autre' }, // [ENTRETIEN GESTION]
     // [CHARGEMENT] synthèses de chargement : lecture / écriture directes (import, bilan mail et trame suivi : Apps Script)
     chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares', chgHorsPlan: 'chg_hors_plan' },
     // [EXPORTS] lecture directe ; import, saisie et tournées : Apps Script (mot de passe Transport, mail + notification)
@@ -4177,7 +4177,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.5.2</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.5.3</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -9827,7 +9827,8 @@ function entExec_(t, agents) {
 function entBoutons_(t, statut) {
     const d = 'data-t="' + dbEsc(t.tache) + '" data-o="' + dbEsc(t.occurrence) + '"';
     const urgence = String(t.tache).indexOf('rem:') === 0;
-    const nonFait = urgence ? '' : '<button type="button" class="ent-btn nonfait" data-a="nonfait" ' + d + '>✗ Non fait</button>';
+    const autre = String(t.tache).indexOf('aut:') === 0; // [ENTRETIEN AUTRE] tâche non prévue : pas de « non fait » (Annuler la retire)
+    const nonFait = urgence || autre ? '' : '<button type="button" class="ent-btn nonfait" data-a="nonfait" ' + d + '>✗ Non fait</button>';
     const finLib = t.quantite_libelle ? '⏹ Clôturer' : '⏹ Fin'; // [ENTRETIEN LOTS] la fin clôture la journée
     if (statut === 'en_cours') return '<button type="button" class="ent-btn fin" data-a="fin" ' + d + '>' + finLib + '</button>'
         + (urgence ? '' : '<button type="button" class="ent-btn pause" data-a="pause" ' + d + '>⏸ Pause</button>') + nonFait
@@ -9890,6 +9891,16 @@ function entLigneUrgence_(u) {
         + (exec ? '<div class="ent-exec">' + exec + '</div>' : '')
         + '</div><div class="ent-act">' + entBoutons_(u, st) + '</div></div>';
 }
+// [ENTRETIEN AUTRE] ligne d'une tâche « Autre »
+function entLigneAutre_(u) {
+    const st = u.statut;
+    const exec = entExec_(u);
+    return '<div class="ent-row s-' + st + '"><div class="ent-txt">'
+        + '<div class="ent-lib">📝 ' + dbEsc(String(u.libelle || '').replace(/^Autre : /, '')) + '</div>'
+        + '<div class="ent-meta"><span class="ent-pill s-' + st + '">' + ENT_STATUTS[st] + '</span> Autre tâche · ' + dbEsc(entNomAgent_(u.fait_par)) + '</div>'
+        + (exec ? '<div class="ent-exec">' + exec + '</div>' : '')
+        + '</div><div class="ent-act">' + entBoutons_(u, st) + '</div></div>';
+}
 function entTrier_(a, b) {
     const ra = ENT_RANG[entStatut_(a)], rb = ENT_RANG[entStatut_(b)];
     if (ra !== rb) return ra - rb;
@@ -9920,6 +9931,10 @@ function entRendre_() {
     if (!entAgent) h += '<div class="ent-aide">👆 ' + (modePin ? 'Saisissez votre code PIN' : 'Choisissez d\'abord qui vous êtes') + ' pour commencer une tâche. Répartition des tâches ci-dessous.</div>';
     const urg = r.urgences || [];
     if (urg.length) h += '<div class="ent-titre">Urgences (' + urg.length + ')</div><div class="ent-liste">' + urg.map(entLigneUrgence_).join('') + '</div>';
+    // [ENTRETIEN AUTRE] tâches non prévues, créées sur le moment
+    const autres = r.autres || [];
+    if (autres.length) h += '<div class="ent-titre">Autres tâches (' + autres.length + ')</div><div class="ent-liste">' + autres.map(entLigneAutre_).join('') + '</div>';
+    h += '<button type="button" class="ent-relais" data-autre="1">＋ Autre tâche (non prévue)</button>';
 
     const taches = (r.taches || []).slice().sort(entTrier_);
     // [ENTRETIEN DISPATCH] Bloc « Lilian · Brigitte · Toutes les tâches », avec ou sans PIN.
@@ -9962,6 +9977,8 @@ function entRendre_() {
         if (b.classList.contains('ent-relais')) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }; });
     box.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => entAction_(b.dataset.a, b.dataset.t, b.dataset.o); });
+    const btAutre = box.querySelector('[data-autre]');
+    if (btAutre) btAutre.onclick = () => entAction_('autre', '', ''); // [ENTRETIEN AUTRE]
     const zone = document.getElementById('entJustifTexte');
     if (zone) {
         zone.value = entJustifBrouillon;
@@ -9985,7 +10002,9 @@ function entAction_(action, tache, occ, extra) {
     }
     if (action === 'nonfait') { entJustif = tache + '|' + occ; entJustifBrouillon = ''; entRendre_(); return; }
     // [ENTRETIEN PAUSE] pause : motif facultatif ; fin d'une tâche à quantité : le nombre est demandé
-    const ligneT = (entDonnees && entDonnees.taches || []).find(x => x.tache === tache && x.occurrence === occ);
+    const ligneT = (entDonnees && entDonnees.taches || []).concat(entDonnees && entDonnees.autres || []).find(x => x.tache === tache && x.occurrence === occ);
+    // [ENTRETIEN AUTRE] tâche non prévue : description, puis elle démarre tout de suite
+    if (action === 'autre' && !extra) { entFenAutre_(lib => entAction_('autre', '', '', { lib: lib })); return; }
     if (action === 'pause' && !extra) { entFenPause_(ligneT, (motif, qte) => entAction_('pause', tache, occ, { motif: motif, qte: qte })); return; }
     if (action === 'fin' && !extra && ligneT && ligneT.quantite_libelle) { entFenQte_(ligneT, n => entAction_('fin', tache, occ, { qte: n })); return; }
     let justif = '';
@@ -9993,7 +10012,7 @@ function entAction_(action, tache, occ, extra) {
         justif = entJustifBrouillon.trim();
         if (justif.length < 3) { document.getElementById('entJustifErr').textContent = 'La justification est obligatoire.'; return; }
     }
-    const fn = { debut: 'entDebuter', fin: 'entTerminer', annuler: 'entAnnuler', nonfait_ok: 'entNonFait', pause: 'entPause', reprise: 'entReprendre' }[action];
+    const fn = { debut: 'entDebuter', fin: 'entTerminer', annuler: 'entAnnuler', nonfait_ok: 'entNonFait', pause: 'entPause', reprise: 'entReprendre', autre: 'entAutre' }[action];
     if (!fn) return;
     const urgence = tache.indexOf('rem:') === 0;
     const avant = urgence ? (entDonnees.urgences || []).find(u => u.tache === tache) : null;
@@ -10021,11 +10040,13 @@ function entAction_(action, tache, occ, extra) {
             }
             if (action === 'pause') showInfo('⏸ Tâche en pause. Rappel dans ' + entDuree_(r.rappel_min || 30) + '. Elle doit être terminée aujourd\'hui.');
             if (action === 'reprise') showInfo('▶ Tâche reprise.');
+            if (action === 'autre') showInfo('▶ Tâche commencée. Appuyez sur « Fin » quand elle est faite.');
             if (action === 'fin' && urgence) entTraiterUrgence_(occ, avant, ident);
         })
         .withFailureHandler(err => { hideLoading(); entEnvoi--; showError('Connexion impossible : ' + dbEsc(err.message)); });
     if (action === 'nonfait_ok') run[fn](tache, occ, ident, justif);
     else if (action === 'pause') run[fn](tache, occ, ident, (extra && extra.motif) || '', extra && extra.qte !== undefined ? extra.qte : null);
+    else if (action === 'autre') run[fn](ident, extra.lib);
     else if (action === 'fin' && extra && extra.qte !== undefined) run[fn](tache, occ, ident, extra.qte);
     else run[fn](tache, occ, ident);
 }
@@ -10049,6 +10070,18 @@ function entChoixUnique_(box) {
     box.querySelectorAll('button').forEach(b => { b.onclick = () => { box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b && !b.classList.contains('on'))); }; });
 }
 const ENT_MOTIFS_PAUSE = ['Urgence', 'Autre tâche', 'Pause', 'Autre'];
+function entFenAutre_(suite) { // [ENTRETIEN AUTRE]
+    const fond = entFenetre_('＋ Autre tâche',
+        '<div><label class="ent-l">Que faites-vous ? <span class="required">*</span></label>'
+        + '<input type="text" id="entAutreLib" maxlength="200" placeholder="Ex. : nettoyer une flaque d\'huile quai 4"></div>'
+        + '<div class="ent-fen-aide">La tâche démarre tout de suite (horodatage). Appuyez sur « Fin » quand elle est faite.</div>',
+        [['Annuler', 'annuler'], ['▶ Commencer', 'debut', () => {
+            const v = fond.querySelector('#entAutreLib').value.trim();
+            if (v.length < 3) { showError('Décrivez la tâche (3 caractères minimum).'); return false; }
+            suite(v);
+        }]]);
+    fond.querySelector('#entAutreLib').focus();
+}
 function entFenPause_(t, suite) {
     const fond = entFenetre_('⏸ Mettre en pause',
         '<div class="ent-fen-encart">' + dbEsc(t ? t.libelle : '') + '</div>'
@@ -10181,6 +10214,7 @@ function entRendreSuivi_() {
 
     const taches = (r.taches || []).filter(t => !entSuiviAgent || t.agent === entSuiviAgent);
     const urg = (r.urgences || []).filter(u => !entSuiviAgent || u.fait_par === entSuiviAgent);
+    const autres = (r.autres || []).filter(u => !entSuiviAgent || u.fait_par === entSuiviAgent); // [ENTRETIEN AUTRE]
     const n = { total: taches.length, fait: 0, en_cours: 0, retard: 0, a_faire: 0, non_fait: 0 };
     taches.forEach(t => {
         const s = entStatut_(t);
@@ -10192,11 +10226,12 @@ function entRendreSuivi_() {
         + '<div class="ent-kpi"><span>En cours</span><b>' + n.en_cours + '</b></div>'
         + '<div class="ent-kpi rouge"><span>En retard</span><b>' + n.retard + '</b></div>'
         + '<div class="ent-kpi rouge"><span>Non faites</span><b>' + n.non_fait + '</b></div>'
-        + '<div class="ent-kpi"><span>Urgences traitées</span><b>' + urg.filter(u => u.fin).length + '</b></div>';
+        + '<div class="ent-kpi"><span>Urgences traitées</span><b>' + urg.filter(u => u.fin).length + '</b></div>'
+        + '<div class="ent-kpi"><span>Autres tâches</span><b>' + autres.length + '</b></div>';
 
     // Temps passé par agent (qui a commencé la tâche), urgences comprises
     const temps = {};
-    taches.concat(urg).forEach(t => { if (t.fin && t.fait_par) temps[t.fait_par] = (temps[t.fait_par] || 0) + (Number(t.duree_min) || 0); });
+    taches.concat(urg, autres).forEach(t => { if (t.fin && t.fait_par) temps[t.fait_par] = (temps[t.fait_par] || 0) + (Number(t.duree_min) || 0); });
     const lignesTemps = agents.filter(a => temps[a.num] !== undefined).map(a => dbEsc(a.nom) + ' : ' + entDuree_(temps[a.num]));
     document.getElementById('entSuiviTemps').innerHTML = '⏱ Temps passé (horodatage) : ' + (lignesTemps.length ? lignesTemps.join(' · ') : 'aucune tâche terminée');
 
@@ -10216,6 +10251,12 @@ function entRendreSuivi_() {
             '<div class="ent-row urg s-' + u.statut + '"><div class="ent-txt"><div class="ent-lib">🚨 ' + dbEsc(u.libelle) + '</div>'
             + '<div class="ent-exec">' + entExec_(u, agents) + '</div></div></div>').join('') + '</div>';
     }
+    if (autres.length && (entSuiviStatut === 'tous' || entSuiviStatut === 'fait' || entSuiviStatut === 'en_cours')) {
+        const la = autres.filter(u => entSuiviStatut === 'tous' || (entSuiviStatut === 'fait' ? !!u.fin : !u.fin));
+        if (la.length) h += '<div class="ent-titre">Autres tâches</div><div class="ent-liste">' + la.map(u =>
+            '<div class="ent-row s-' + u.statut + '"><div class="ent-txt"><div class="ent-lib">📝 ' + dbEsc(String(u.libelle || '').replace(/^Autre : /, '')) + '</div>'
+            + '<div class="ent-exec">' + entExec_(u, agents) + '</div></div></div>').join('') + '</div>';
+    }
     document.getElementById('entSuiviListe').innerHTML = h;
 }
 
@@ -10230,7 +10271,7 @@ async function entExporterExcel() {
     try {
         await beChargerLib(ENT_XLSX_LIB);
         const agents = r.agents || [];
-        const taches = r.taches || [], urg = r.urgences || [];
+        const taches = r.taches || [], urg = r.urgences || [], autres = r.autres || [];
         const nom = n => entNomAgent_(n, agents);
         const fr = iso => { const p = String(iso).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
         const duree = t => (t.duree_min === null || t.duree_min === undefined) ? '' : Number(t.duree_min);
@@ -10266,6 +10307,8 @@ async function entExporterExcel() {
         synth.push(['Tous les agents', 'Total', ct.prevues, ct.faites, ct.faites_retard, ct.non_faites, ct.retard, ct.en_cours, ct.a_faire, ct.taux, ct.minutes]);
         synth.push([], ['Urgences (chambre, mouchoirs)', '', urg.length, urg.filter(u => u.fin).length, '', '', '', urg.filter(u => !u.fin).length, '', '',
             urg.reduce((m, u) => m + (Number(u.duree_min) || 0), 0)]);
+        synth.push(['Autres tâches (non prévues)', '', autres.length, autres.filter(u => u.fin).length, '', '', '', autres.filter(u => !u.fin).length, '', '',
+            autres.reduce((m, u) => m + (Number(u.duree_min) || 0), 0)]);
         const ws1 = XLSX.utils.aoa_to_sheet(synth);
         ws1['!cols'] = [{ wch: 26 }, { wch: 14 }].concat(Array(9).fill({ wch: 14 }));
         XLSX.utils.book_append_sheet(wb, ws1, 'Synthèse');
@@ -10299,6 +10342,9 @@ async function entExporterExcel() {
         urg.forEach(u => detail.push([entDateCellule_(u.debut), 'Urgence', (/^Urgence toilettes/.test(u.libelle || '') ? 'Toilettes' : 'Chambre'), u.libelle, '', u.fin ? 'Fait' : 'En cours',
             entDateCellule_(u.debut), entDateCellule_(u.fin), duree(u),
             u.fait_par ? nom(u.fait_par) : '', u.termine_par ? nom(u.termine_par) : '', '', '', '', '', '']));
+        autres.forEach(u => detail.push([entDateCellule_(u.debut), 'Autre', '', String(u.libelle || '').replace(/^Autre : /, ''), '', ENT_STATUTS[u.statut] || '',
+            entDateCellule_(u.debut), entDateCellule_(u.fin), duree(u),
+            u.fait_par ? nom(u.fait_par) : '', u.termine_par ? nom(u.termine_par) : '', '', Number(u.pause_min) || '', Number(u.nb_pauses) || '', '', '']));
         const ws3 = XLSX.utils.aoa_to_sheet(detail, { cellDates: true, dateNF: 'dd/mm/yyyy hh:mm' });
         ws3['!cols'] = [{ wch: 17 }, { wch: 13 }, { wch: 22 }, { wch: 60 }, { wch: 14 }, { wch: 14 }, { wch: 17 }, { wch: 17 }, { wch: 11 }, { wch: 14 }, { wch: 14 }, { wch: 50 },
             { wch: 11 }, { wch: 11 }, { wch: 30 }, { wch: 10 }];
