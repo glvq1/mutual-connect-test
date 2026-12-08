@@ -9797,17 +9797,22 @@ function entTravailMin_(t) {
     const bout = t.pause_debut ? new Date(t.pause_debut).getTime() : Date.now();
     return Math.max(0, Math.round((bout - new Date(t.debut).getTime()) / 60000) - (Number(t.pause_min) || 0));
 }
-function entQte_(t) { return t.quantite_libelle && t.quantite !== null && t.quantite !== undefined ? ' · ' + dbEsc(t.quantite_libelle) + ' : ' + Number(t.quantite) : ''; }
+// [ENTRETIEN LOTS] quantité saisie par lots (à chaque pause, puis à la clôture) : total + nombre de lots
+function entQte_(t) {
+    if (!t.quantite_libelle || t.quantite === null || t.quantite === undefined) return '';
+    const n = Array.isArray(t.lots) ? t.lots.length : 0;
+    return ' · ' + dbEsc(t.quantite_libelle) + ' : ' + Number(t.quantite) + (n > 1 ? ' (' + n + ' lots)' : '');
+}
 function entExec_(t, agents) {
     if (t.debut && !t.fin && t.pause_debut) {
         const veille = entJourCle_(new Date(t.pause_debut)) !== entJourCle_(new Date());
         return '⏸ En pause depuis ' + (veille ? entQuand_(t.pause_debut) : entHeure_(t.pause_debut)) + (t.pause_motif ? ' (' + dbEsc(t.pause_motif) + ')' : '')
             + ' · ' + entDuree_(entTravailMin_(t)) + ' de travail · ' + dbEsc(entNomAgent_(t.fait_par, agents))
             + (t.pause_rappel && !veille ? ' · rappel à ' + entHeure_(t.pause_rappel) : '')
-            + (veille ? ' · à clore' : ' · à terminer aujourd\'hui');
+            + (veille ? ' · à clore' : ' · à terminer aujourd\'hui') + (t.quantite_libelle ? entQte_(t).replace(' : ', ' déjà saisis : ') : '');
     }
     if (t.debut && !t.fin) return '▶ Commencé à ' + entHeure_(t.debut) + ' par ' + dbEsc(entNomAgent_(t.fait_par, agents))
-        + (Number(t.pause_min) ? ' · ' + entDuree_(t.pause_min) + ' de pause' : '');
+        + (Number(t.pause_min) ? ' · ' + entDuree_(t.pause_min) + ' de pause' : '') + (t.quantite_libelle ? entQte_(t).replace(' : ', ' déjà saisis : ') : '');
     if (t.statut === 'non_fait') {
         return '✗ Non fait' + (t.non_fait_le ? ' (' + entHeure_(t.non_fait_le) + ')' : '') + ' par ' + dbEsc(entNomAgent_(t.termine_par || t.fait_par, agents))
             + ' · motif : ' + dbEsc(t.justification || '');
@@ -9823,11 +9828,13 @@ function entBoutons_(t, statut) {
     const d = 'data-t="' + dbEsc(t.tache) + '" data-o="' + dbEsc(t.occurrence) + '"';
     const urgence = String(t.tache).indexOf('rem:') === 0;
     const nonFait = urgence ? '' : '<button type="button" class="ent-btn nonfait" data-a="nonfait" ' + d + '>✗ Non fait</button>';
-    if (statut === 'en_cours') return '<button type="button" class="ent-btn fin" data-a="fin" ' + d + '>⏹ Fin</button>'
+    const finLib = t.quantite_libelle ? '⏹ Clôturer' : '⏹ Fin'; // [ENTRETIEN LOTS] la fin clôture la journée
+    if (statut === 'en_cours') return '<button type="button" class="ent-btn fin" data-a="fin" ' + d + '>' + finLib + '</button>'
         + (urgence ? '' : '<button type="button" class="ent-btn pause" data-a="pause" ' + d + '>⏸ Pause</button>') + nonFait
         + '<button type="button" class="ent-btn annuler" data-a="annuler" ' + d + '>Annuler</button>';
     // [ENTRETIEN PAUSE] tâche en pause : reprendre (ou la noter « non faite ») ; elle doit être close dans la journée
-    if (statut === 'pause') return '<button type="button" class="ent-btn reprise" data-a="reprise" ' + d + '>▶ Reprendre</button>' + nonFait
+    if (statut === 'pause') return '<button type="button" class="ent-btn reprise" data-a="reprise" ' + d + '>▶ Reprendre</button>'
+        + (t.quantite_libelle ? '<button type="button" class="ent-btn fin" data-a="fin" ' + d + '>' + finLib + '</button>' : '') + nonFait
         + '<button type="button" class="ent-btn annuler" data-a="annuler" ' + d + '>Annuler</button>';
     if (statut === 'a_faire' || statut === 'retard') return '<button type="button" class="ent-btn debut" data-a="debut" ' + d + '>▶ Début</button>' + nonFait;
     if (statut === 'non_fait') return '<button type="button" class="ent-btn annuler" data-a="annuler" ' + d + '>Annuler</button>';
@@ -9979,7 +9986,7 @@ function entAction_(action, tache, occ, extra) {
     if (action === 'nonfait') { entJustif = tache + '|' + occ; entJustifBrouillon = ''; entRendre_(); return; }
     // [ENTRETIEN PAUSE] pause : motif facultatif ; fin d'une tâche à quantité : le nombre est demandé
     const ligneT = (entDonnees && entDonnees.taches || []).find(x => x.tache === tache && x.occurrence === occ);
-    if (action === 'pause' && !extra) { entFenPause_(ligneT, motif => entAction_('pause', tache, occ, { motif: motif })); return; }
+    if (action === 'pause' && !extra) { entFenPause_(ligneT, (motif, qte) => entAction_('pause', tache, occ, { motif: motif, qte: qte })); return; }
     if (action === 'fin' && !extra && ligneT && ligneT.quantite_libelle) { entFenQte_(ligneT, n => entAction_('fin', tache, occ, { qte: n })); return; }
     let justif = '';
     if (action === 'nonfait_ok') {
@@ -10008,14 +10015,17 @@ function entAction_(action, tache, occ, extra) {
             if (typeof ident === 'string') entPinGarder_(ident, entAgent); // [ENTRETIEN PIN] 30 min de plus
             if (action === 'nonfait_ok') { entJustif = null; entJustifBrouillon = ''; showInfo('Tâche notée « non faite ».'); }
             entAppliquer_(r, true);
-            if (action === 'fin') showInfo('✅ Tâche terminée.' + (extra && extra.qte !== undefined ? ' ' + dbEsc(ligneT.quantite_libelle) + ' : ' + extra.qte + '.' : ''));
+            if (action === 'fin') {
+                const fini = extra && extra.qte !== undefined ? (r.taches || []).find(x => x.tache === tache && x.occurrence === occ) : null;
+                showInfo('✅ Tâche terminée.' + (fini ? ' ' + dbEsc(fini.quantite_libelle) + ' : ' + Number(fini.quantite || 0) + ' au total.' : ''));
+            }
             if (action === 'pause') showInfo('⏸ Tâche en pause. Rappel dans ' + entDuree_(r.rappel_min || 30) + '. Elle doit être terminée aujourd\'hui.');
             if (action === 'reprise') showInfo('▶ Tâche reprise.');
             if (action === 'fin' && urgence) entTraiterUrgence_(occ, avant, ident);
         })
         .withFailureHandler(err => { hideLoading(); entEnvoi--; showError('Connexion impossible : ' + dbEsc(err.message)); });
     if (action === 'nonfait_ok') run[fn](tache, occ, ident, justif);
-    else if (action === 'pause') run[fn](tache, occ, ident, (extra && extra.motif) || '');
+    else if (action === 'pause') run[fn](tache, occ, ident, (extra && extra.motif) || '', extra && extra.qte !== undefined ? extra.qte : null);
     else if (action === 'fin' && extra && extra.qte !== undefined) run[fn](tache, occ, ident, extra.qte);
     else run[fn](tache, occ, ident);
 }
@@ -10044,25 +10054,47 @@ function entFenPause_(t, suite) {
         '<div class="ent-fen-encart">' + dbEsc(t ? t.libelle : '') + '</div>'
         + '<div><label class="ent-l">Pourquoi ? (facultatif)</label><div class="ent-choix" id="entPauseMotif">'
         + ENT_MOTIFS_PAUSE.map(m => '<button type="button" data-v="' + dbEsc(m) + '">' + dbEsc(m) + '</button>').join('') + '</div></div>'
+        + (t && t.quantite_libelle ? entZoneQte_(t, 'ce lot') : '')
         + '<div class="ent-fen-aide">Le temps de pause ne compte pas dans la durée. La tâche doit être terminée (ou notée « non faite ») aujourd\'hui : '
         + 'un rappel part sur les téléphones de l\'entretien, puis 1 h avant la fin de poste.</div>',
-        [['Annuler', 'annuler'], ['⏸ Pause', 'pause', () => { const m = fond.querySelector('#entPauseMotif .on'); suite(m ? m.dataset.v : ''); }]]);
+        [['Annuler', 'annuler'], ['⏸ Pause', 'pause', () => {
+            const m = fond.querySelector('#entPauseMotif .on');
+            let qte;
+            if (t && t.quantite_libelle) { qte = entLireQte_(fond); if (qte === null) return false; }
+            suite(m ? m.dataset.v : '', qte);
+        }]]);
     entChoixUnique_(fond.querySelector('#entPauseMotif'));
+    if (t && t.quantite_libelle) entBrancherQte_(fond);
 }
-function entFenQte_(t, suite) {
-    const fond = entFenetre_('⏹ Fin · ' + dbEsc(t.libelle),
-        '<label class="ent-l" style="text-align:center;font-size:17px">' + dbEsc(t.quantite_libelle) + ' <span class="required">*</span></label>'
+// [ENTRETIEN LOTS] saisie de la quantité d'un lot (pause) ou du dernier lot (clôture)
+function entZoneQte_(t, quoi) {
+    const deja = Number(t.quantite) || 0, n = Array.isArray(t.lots) ? t.lots.length : 0;
+    return '<div><label class="ent-l" style="text-align:center;font-size:17px">' + dbEsc(t.quantite_libelle) + ' : ' + quoi + ' <span class="required">*</span></label>'
         + '<div class="ent-qte-saisie"><button type="button" data-d="-1">−</button>'
         + '<input type="number" id="entQteSaisie" inputmode="numeric" min="0" max="100000" value="0"><button type="button" data-d="1">+</button></div>'
-        + '<div class="ent-fen-aide" style="text-align:center">0 accepté.</div>',
-        [['Retour', 'annuler'], ['✓ Terminer', 'debut', () => {
-            const n = Number(fond.querySelector('#entQteSaisie').value);
-            if (!Number.isInteger(n) || n < 0 || n > 100000) { showError('Saisissez un nombre entier.'); return false; }
-            suite(n);
-        }]]);
+        + '<div class="ent-fen-aide" style="text-align:center">' + (n ? 'Déjà saisi : ' + deja + ' en ' + n + ' lot' + (n > 1 ? 's' : '') + '. ' : '') + '0 accepté.</div></div>';
+}
+function entBrancherQte_(fond) {
     const champ = fond.querySelector('#entQteSaisie');
     fond.querySelectorAll('[data-d]').forEach(b => { b.onclick = () => { champ.value = Math.max(0, (Number(champ.value) || 0) + Number(b.dataset.d)); }; });
     champ.select();
+}
+function entLireQte_(fond) {
+    const n = Number(fond.querySelector('#entQteSaisie').value);
+    if (!Number.isInteger(n) || n < 0 || n > 100000) { showError('Saisissez un nombre entier.'); return null; }
+    return n;
+}
+function entFenQte_(t, suite) {
+    const n = Array.isArray(t.lots) ? t.lots.length : 0;
+    const fond = entFenetre_('⏹ Clôturer · ' + dbEsc(t.libelle),
+        entZoneQte_(t, n ? 'dernier lot' : 'total')
+        + '<div class="ent-fen-aide">La tâche est terminée pour aujourd\'hui. Pour continuer plus tard, utilisez plutôt « Pause ».</div>',
+        [['Retour', 'annuler'], ['✓ Clôturer', 'debut', () => {
+            const q = entLireQte_(fond);
+            if (q === null) return false;
+            suite(q);
+        }]]);
+    entBrancherQte_(fond);
 }
 
 // Fin d'une urgence : la remontée (Chambre, mouchoirs) passe en « traitée » (Apps Script : archive, push « traitée »)
@@ -10261,7 +10293,7 @@ async function entExporterExcel() {
             detail.push([entDateCellule_(t.echeance), entGroupe_(t), t.zone, t.libelle, nom(t.agent), ENT_STATUTS[entStatut_(t)],
                 entDateCellule_(t.debut), entDateCellule_(t.fin || t.non_fait_le), duree(t),
                 t.fait_par ? nom(t.fait_par) : '', t.termine_par ? nom(t.termine_par) : '', t.justification || '',
-                Number(t.pause_min) || '', Number(t.nb_pauses) || '', t.quantite_libelle || '',
+                Number(t.pause_min) || '', Number(t.nb_pauses) || '', t.quantite_libelle ? t.quantite_libelle + (Array.isArray(t.lots) && t.lots.length > 1 ? ' (' + t.lots.length + ' lots)' : '') : '',
                 t.quantite === null || t.quantite === undefined ? '' : Number(t.quantite)]);
         });
         urg.forEach(u => detail.push([entDateCellule_(u.debut), 'Urgence', (/^Urgence toilettes/.test(u.libelle || '') ? 'Toilettes' : 'Chambre'), u.libelle, '', u.fin ? 'Fait' : 'En cours',
