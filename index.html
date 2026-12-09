@@ -21199,7 +21199,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<td class="exp-rdv"><label><input data-f="rdv" type="checkbox"' + (l.rdv ? ' checked' : '') + '> OK</label></td>'
             + '<td class="exp-stw"><label><input data-f="saisieStw" type="checkbox"' + (l.saisieStw ? ' checked' : '') + '> SAISIE</label></td>'
             + '<td><input data-f="observation" maxlength="200" value="' + esc(l.observation || '') + '" style="width:160px"></td>'
-            + '<td class="exp-mail"><input data-f="tournee" inputmode="numeric" maxlength="6" placeholder="76.." value="' + esc(l.tournee || '') + '" style="width:70px"></td>'
+            + '<td class="exp-mail"><input data-f="tournee" readonly tabindex="-1" title="Saisie par le pilotage (Planning pilotage)" placeholder="pilotage" value="' + esc(l.tournee || '') + '" style="width:70px;background:#f3f1fb"></td>'
             + '<td class="exp-mail"><input data-f="heureDep" type="time" value="' + esc(l.heureDep || '') + '" style="width:92px"></td>'
             + '<td class="exp-mail"><input data-f="ordre" type="number" min="0" max="990" step="10" inputmode="numeric" value="' + esc(l.ordre ?? (n === 1 ? 10 : '')) + '" style="width:64px"></td>'
             + '<td><button type="button" class="btn s" data-suppr style="min-height:32px;padding:0 10px" aria-label="Retirer le client">✕</button></td></tr>';
@@ -21254,7 +21254,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const th = (t, c) => '<th' + (c ? ' class="' + c + '"' : '') + '>' + t + '</th>';
         tab.innerHTML = '<tr>' + th('NOM DU CLIENT *') + th('CODE CLIENT') + th('N° DE COMMANDE') + th('NBRE DE PALETTES *') + th('DATE LIVRAISON INITIALE')
             + th('DATE DE CHARGEMENT *') + th('DATE DE PLAN') + th('JOUR DE LIVRAISON') + th('TRANSITAIRE') + th('TRACTION') + th('VOYAGE *')
-            + th('RDV') + th('SAISIE STW') + th('REMARQUE') + th('TOURNEE', 'exp-mail') + th('HEURE DE DEPART *', 'exp-mail') + th('ORDRE DE CHARGEMENT *', 'exp-mail') + th('') + '</tr>'
+            + th('RDV') + th('SAISIE STW') + th('REMARQUE') + th('TOURNEE (pilotage)', 'exp-mail') + th('HEURE DE DEPART *', 'exp-mail') + th('ORDRE DE CHARGEMENT *', 'exp-mail') + th('') + '</tr>'
             + ls.map((l, i) => ligneEd(l, i, ls.length, tete)).join('')
             + '<tr class="exp-total"><td></td><td></td><td class="exp-tot">TOTAL PALETTES</td><td class="exp-tot" id="expEdTotal"></td><td colspan="14"></td></tr>';
         const total = () => { $('#expEdTotal').textContent = Array.from(tab.querySelectorAll('[data-f="palettes"]')).reduce((s, i) => s + (Number(i.value.replace(',', '.')) || 0), 0); };
@@ -21352,7 +21352,6 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const colisCl = c => nb(c.colisHetero) + nb(c.colisHomo);
     const palTr = c => (c.transport || []).reduce((s, t) => s + nb(t.palettes), 0);
     const voyTxt = t => (/^SV/.test(t.voyage) ? '(sans n°)' : t.voyage) + ' · ' + t.camion + '-CAMION' + (t.statut === 'valide' ? '' : ' (à compléter)');
-    const tourneesCl = c => [...new Set((c.transport || []).map(t => t.tournee).filter(Boolean))].join(', ');
 
     function planCharger(silencieux) {
         if (P.chargement) return;
@@ -21378,8 +21377,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         if (!ds.length) { $('#expPlanListe').innerHTML = '<div class="carte"><p class="note" style="margin:0">Aucun dossier export pour ce mois.</p></div>'; return; }
         const th = (t, c) => '<th' + (c ? ' class="' + c + '"' : '') + '>' + t + '</th>';
         let h = '<div class="tab"><table class="mini exp-plan"><tr>' + th('CLIENTS') + th('DATE EXTRACTION') + th('DATE FIN DE PREP')
-            + th('DATE DE CHARGEMENT') + th('N° CLIENT') + th('PAL. HÉTÉRO') + th('COLIS HÉTÉRO') + th('PAL. HOMO') + th('COLIS HOMO')
-            + th('TOTAL PALETTES') + th('TOTAL COLIS') + th('VOYAGE TRANSPORT', 'exp-mail') + th('PAL. TRANSPORT', 'exp-mail') + th('TOURNÉE', 'exp-mail') + '</tr>';
+            + th('DATE DE CHARGEMENT') + th('N° CLIENT') + th('TOURNÉE') + th('PAL. HÉTÉRO') + th('COLIS HÉTÉRO') + th('PAL. HOMO') + th('COLIS HOMO')
+            + th('TOTAL PALETTES') + th('TOTAL COLIS') + th('VOYAGE TRANSPORT', 'exp-mail') + th('PAL. TRANSPORT', 'exp-mail') + '</tr>';
         ds.forEach(d => {
             const cl = d.clients.length ? d.clients : [{ client: '', transport: [] }];
             const n = cl.length, fus = ' rowspan="' + n + '"';
@@ -21395,19 +21394,18 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                     + (i === 0 ? '<td' + fus + '>' + esc(d.crossDock && !d.dateExtraction ? 'CROSS DOCK' : fr(d.dateExtraction || '')) + '</td>' : '')
                     + '<td>' + esc(fr(c.dateFinPrep || '')) + '</td>'
                     + (i === 0 ? '<td' + fus + '>' + esc(fr(d.dateChg || '')) + '</td>' : '')
-                    + '<td>' + esc(c.nClient || '') + '</td>'
+                    + '<td>' + esc(c.nClient || '') + '</td><td><b>' + esc(c.tournee || '') + '</b></td>'
                     + '<td class="num">' + esc(c.palHetero ?? '') + '</td><td class="num">' + esc(c.colisHetero ?? '') + '</td>'
                     + '<td class="num">' + esc(c.palHomo ?? '') + '</td><td class="num">' + esc(c.colisHomo ?? '') + '</td>'
                     + '<td class="num"><b>' + (c.client ? palCl(c) : '') + '</b></td><td class="num"><b>' + (c.client ? colisCl(c) : '') + '</b></td>'
                     + '<td class="exp-mail">' + ((c.transport || []).map(t => esc(voyTxt(t))).join('<br>') || '<span class="note">—</span>') + '</td>'
                     + '<td class="exp-mail num' + (ecart ? ' ecart' : '') + '"' + (ecart ? ' title="Écart avec le planning (' + palCl(c) + ' pal.)"' : '') + '>'
-                    + ((c.transport || []).length ? pt + (ecart ? ' ⚠' : '') : '') + '</td>'
-                    + '<td class="exp-mail">' + esc(tourneesCl(c)) + '</td></tr>';
+                    + ((c.transport || []).length ? pt + (ecart ? ' ⚠' : '') : '') + '</td></tr>';
             });
             const s = k => d.clients.reduce((a, c) => a + nb(c[k]), 0);
-            h += '<tr class="exp-total"><td colspan="4"></td><td>TOTAL</td><td class="num">' + s('palHetero') + '</td><td class="num">' + s('colisHetero') + '</td>'
+            h += '<tr class="exp-total"><td colspan="5"></td><td>TOTAL</td><td class="num">' + s('palHetero') + '</td><td class="num">' + s('colisHetero') + '</td>'
                 + '<td class="num">' + s('palHomo') + '</td><td class="num">' + s('colisHomo') + '</td><td class="num">' + (s('palHetero') + s('palHomo')) + '</td>'
-                + '<td class="num">' + (s('colisHetero') + s('colisHomo')) + '</td><td colspan="3"></td></tr>';
+                + '<td class="num">' + (s('colisHetero') + s('colisHomo')) + '</td><td colspan="2"></td></tr>';
         });
         $('#expPlanListe').innerHTML = h + '</table></div>';
         $('#expPlanListe').querySelectorAll('[data-dos]').forEach(b => b.onclick = () => demanderPil(() => planEditer(Number(b.dataset.dos))));
@@ -21477,11 +21475,12 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     function planGrille(cl) {
         const th = t => '<th>' + t + '</th>';
         const tab = $('#expDosLignes');
-        tab.innerHTML = '<tr>' + th('CLIENTS *') + th('N° CLIENT') + th('DATE FIN DE PREP') + th('PAL. HÉTÉRO') + th('COLIS HÉTÉRO')
+        tab.innerHTML = '<tr>' + th('CLIENTS *') + th('N° CLIENT') + th('TOURNÉE') + th('DATE FIN DE PREP') + th('PAL. HÉTÉRO') + th('COLIS HÉTÉRO')
             + th('PAL. HOMO') + th('COLIS HOMO') + th('TOTAL PAL.') + th('TOTAL COLIS') + th('') + '</tr>'
             + cl.map(c => '<tr data-id="' + esc(c.id || '') + '">'
                 + '<td class="exp-cli"><input data-f="client" maxlength="80" value="' + esc(c.client || '') + '" style="width:220px"></td>'
                 + '<td><input data-f="nClient" maxlength="60" value="' + esc(c.nClient || '') + '" style="width:120px" placeholder="6402-10100"></td>'
+                + '<td><input data-f="tournee" inputmode="numeric" maxlength="6" value="' + esc(c.tournee || '') + '" style="width:70px" placeholder="76.."></td>'
                 + '<td><input data-f="dateFinPrep" type="date" value="' + esc(c.dateFinPrep || '') + '" style="width:132px"></td>'
                 + '<td><input data-f="palHetero" inputmode="decimal" value="' + esc(c.palHetero ?? '') + '" style="width:58px"></td>'
                 + '<td><input data-f="colisHetero" value="' + esc(c.colisHetero ?? '') + '" style="width:90px"></td>'
@@ -21489,7 +21488,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 + '<td><input data-f="colisHomo" value="' + esc(c.colisHomo ?? '') + '" style="width:90px"></td>'
                 + '<td data-tp style="text-align:right;font-weight:800"></td><td data-tc style="text-align:right;font-weight:800"></td>'
                 + '<td><button type="button" class="btn s" data-suppr style="min-height:32px;padding:0 10px" aria-label="Retirer le client">✕</button></td></tr>').join('')
-            + '<tr class="exp-total"><td colspan="3" style="text-align:right;font-weight:800">TOTAL</td><td colspan="4"></td><td class="exp-tot" id="expDosTp"></td><td class="exp-tot" id="expDosTc"></td><td></td></tr>';
+            + '<tr class="exp-total"><td colspan="4" style="text-align:right;font-weight:800">TOTAL</td><td colspan="4"></td><td class="exp-tot" id="expDosTp"></td><td class="exp-tot" id="expDosTc"></td><td></td></tr>';
         const totaux = () => {
             let tp = 0, tc = 0;
             tab.querySelectorAll('tr[data-id]').forEach(tr => {
@@ -21500,6 +21499,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             $('#expDosTp').textContent = tp; $('#expDosTc').textContent = tc;
         };
         tab.querySelectorAll('input').forEach(i => i.oninput = totaux);
+        tab.querySelectorAll('[data-f="tournee"]').forEach(i => i.oninput = () => { i.value = i.value.replace(/\D/g, ''); });
         tab.querySelectorAll('[data-f^="colis"]').forEach(i => i.onblur = () => { if (/\+/.test(i.value)) { i.value = sommeColis(i.value); totaux(); } });
         tab.querySelectorAll('[data-suppr]').forEach((b, i) => b.onclick = () => { const l = planLire(); l.splice(i, 1); planGrille(l.length ? l : [{}]); });
         totaux();
@@ -21508,7 +21508,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         return Array.from(document.querySelectorAll('#expDosLignes tr[data-id]')).map(tr => {
             const q = f => tr.querySelector('[data-f="' + f + '"]');
             const o = { id: tr.dataset.id ? Number(tr.dataset.id) : null };
-            ['client', 'nClient', 'dateFinPrep', 'palHetero', 'palHomo'].forEach(f => o[f] = q(f).value.trim());
+            ['client', 'nClient', 'tournee', 'dateFinPrep', 'palHetero', 'palHomo'].forEach(f => o[f] = q(f).value.trim());
             ['colisHetero', 'colisHomo'].forEach(f => { const v = q(f).value.trim(); o[f] = v === '' ? '' : String(sommeColis(v)); });
             return o;
         });
@@ -21526,7 +21526,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             .withSuccessHandler(r => {
                 envois--; hideLoading();
                 if (!r || !r.success) { refusPil(r); err((r && r.error) || 'Enregistrement impossible.'); return; }
-                ok(r.nouveau ? 'Dossier créé, transport prévenu' : ((r.changements || []).length ? 'Dossier enregistré, transport prévenu' : 'Dossier enregistré'));
+                ok((r.nouveau ? 'Dossier créé, transport prévenu' : ((r.changements || []).length ? 'Dossier enregistré, transport prévenu' : 'Dossier enregistré'))
+                    + (r.tourneesReportees ? ' · tournée reportée sur ' + r.tourneesReportees + ' voyage(s), exploitation prévenue' : ''));
                 P.edition = null; P.mois = moisDe(String(r.dossier.mois)); planCharger(true);
             })
             .withFailureHandler(e => { envois--; hideLoading(); err('Enregistrement impossible : ' + e.message); })
@@ -21550,9 +21551,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 const zone = $('#expEdPlanning');
                 if (!props.length) { zone.innerHTML = '<p class="note" style="margin-top:8px">Aucun client du planning à reprendre autour du ' + esc(fr(dch)) + ' (chargement prévu de 3 jours avant à 3 jours après, sans voyage).</p>'; return; }
                 zone.innerHTML = '<div class="carte" style="margin-top:10px;background:#eeecfb"><b>📅 Planning pilotage : chargements prévus autour du ' + esc(fr(dch)) + '</b>'
-                    + '<div class="tab"><table class="mini"><tr><th></th><th>Chargement prévu</th><th>Client</th><th>N° client → code client</th><th>Palettes</th><th>Colis</th></tr>'
+                    + '<div class="tab"><table class="mini"><tr><th></th><th>Chargement prévu</th><th>Client</th><th>N° client → code client</th><th>Tournée</th><th>Palettes</th><th>Colis</th></tr>'
                     + props.map((x, i) => '<tr><td><input type="checkbox" data-pi="' + i + '"' + (String(x.d.dateChg) === dch ? ' checked' : '') + '></td><td>' + esc(fr(String(x.d.dateChg)))
-                        + '</td><td>' + esc(x.c.client) + '</td><td>' + esc(x.c.nClient) + '</td><td>' + palCl(x.c) + '</td><td>' + colisCl(x.c) + '</td></tr>').join('')
+                        + '</td><td>' + esc(x.c.client) + '</td><td>' + esc(x.c.nClient) + '</td><td>' + esc(x.c.tournee || '') + '</td><td>' + palCl(x.c) + '</td><td>' + colisCl(x.c) + '</td></tr>').join('')
                     + '</table></div><div class="barre" style="margin:8px 0 0"><span style="flex:1"></span><button type="button" class="btn s" id="expEdPlanFermer">Fermer</button>'
                     + '<button type="button" class="btn p" id="expEdPlanAjout">Ajouter les clients cochés</button></div></div>';
                 $('#expEdPlanFermer').onclick = () => { zone.innerHTML = ''; };
@@ -21561,7 +21562,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                     if (!pris.length) { err('Cochez au moins un client.'); return; }
                     const g = lireGrille();
                     const lignes = g.lignes.filter(l => l.client || l.code || l.palettes);
-                    pris.forEach(x => lignes.push({ client: x.c.client, code: x.c.nClient, palettes: palCl(x.c) }));
+                    pris.forEach(x => lignes.push({ client: x.c.client, code: x.c.nClient, palettes: palCl(x.c), tournee: x.c.tournee || '' }));
                     dessinerGrille(Object.assign(tete, g.v), lignes);
                     zone.innerHTML = '';
                     ok(pris.length + ' client(s) repris du planning : complétez heure de départ et ordre.');
@@ -21580,9 +21581,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const parMois = {};
             (r.dossiers || []).forEach(d => (parMois[String(d.mois)] = parMois[String(d.mois)] || []).push(d));
             const N = t => ({ t, type: 'nombre', l: 11 }), D = t => ({ t, type: 'date', l: 13 }), T = (t, l) => ({ t, l: l || 6 });
-            const colsTab = [{ t: 'CLIENTS', l: 38 }, D('DATE EXTRACTION'), D('DATE FIN DE PREP'), D('DATE DE CHARGEMENT'), { t: 'N° CLIENT', l: 18 },
+            const colsTab = [{ t: 'CLIENTS', l: 38 }, D('DATE EXTRACTION'), D('DATE FIN DE PREP'), D('DATE DE CHARGEMENT'), { t: 'N° CLIENT', l: 18 }, { t: 'TOURNÉE', l: 10, agg: false },
                 N('Nombre de palettes Hétéro'), N('Nombre de colis Hétéro'), N('Nombre de palettes Homo'), N('Nombre de colis Homo'), N('TOTAL PALETTES'), N('TOTAL COLIS'),
-                { t: 'VOYAGE TRANSPORT', l: 26, agg: false }, N('PALETTES TRANSPORT'), { t: 'TOURNÉE', l: 12, agg: false }];
+                { t: 'VOYAGE TRANSPORT', l: 26, agg: false }, N('PALETTES TRANSPORT')];
             const colsFac = [D('Date chargmt'), { t: 'DESTINATION', l: 38 }, N("Nbre de colis à l'extraction"), T('Contrôle 100 %', 10), N('HÉTÉRO Palettes'), N('HÉTÉRO Colis'),
                 N('HOMOGÈNE Palettes'), N('HOMOGÈNE Colis'), N('Palettes chargées')];
             const tabs = [], facs = [], cross = [];
@@ -21593,15 +21594,15 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                     cl.forEach((c, i) => {
                         const pt = palTr(c), deb = i === 0;
                         lt.push([c.client, deb ? (d.dateExtraction || (d.crossDock ? 'CROSS DOCK' : '')) : '', c.dateFinPrep || '',
-                            deb ? d.dateChg || '' : '', c.nClient || '',
+                            deb ? d.dateChg || '' : '', c.nClient || '', c.tournee || '',
                             c.client ? nb(c.palHetero) : '', c.client ? nb(c.colisHetero) : '', c.client ? nb(c.palHomo) : '', c.client ? nb(c.colisHomo) : '',
-                            c.client ? palCl(c) : '', c.client ? colisCl(c) : '', (c.transport || []).map(voyTxt).join(' / '), (c.transport || []).length ? pt : '', tourneesCl(c)]);
+                            c.client ? palCl(c) : '', c.client ? colisCl(c) : '', (c.transport || []).map(voyTxt).join(' / '), (c.transport || []).length ? pt : '']);
                         if (c.client) lf.push([deb ? d.dateChg || '' : '', c.client, colisCl(c), '', nb(c.palHetero), nb(c.colisHetero), nb(c.palHomo), nb(c.colisHomo),
                             (c.transport || []).length ? pt : palCl(c)]);
                         if (c.client && d.crossDock) cross.push([c.client, c.nClient || '', nb(c.palHetero), nb(c.colisHetero), nb(c.palHomo), nb(c.colisHomo), palCl(c), colisCl(c), d.dateChg || '']);
                     });
                     const s = k => d.clients.reduce((a, c) => a + nb(c[k]), 0);
-                    lt.push({ s: 'total', v: ['', '', '', '', 'TOTAL', s('palHetero'), s('colisHetero'), s('palHomo'), s('colisHomo'),
+                    lt.push({ s: 'total', v: ['', '', '', '', '', 'TOTAL', s('palHetero'), s('colisHetero'), s('palHomo'), s('colisHomo'),
                         s('palHetero') + s('palHomo'), s('colisHetero') + s('colisHomo')] });
                 });
                 tabs.push({ titre: 'MOIS ' + moisTxt(m), colonnes: colsTab, lignes: lt, total: { libelle: 'Nombre total palettes/colis ' + moisTxt(m) } });
