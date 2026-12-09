@@ -16642,10 +16642,10 @@ const NOTIF_BLOCS = [
       modules: ['allee', 'picking'] },
     { id: 'borne', titre: 'Locaux (borne)',    detail: 'Salle de pause, chambre, toilettes, vestiaire, autre',
       modules: ['pause', 'chambre', 'toilettes', 'vestiaire', 'divers'] },
-    { id: 'suivi', titre: 'Suivi',             detail: 'Remontée traitée, demandes de vêtements',
-      evenements: ['traitee', 'vetements'] },
+    { id: 'suivi', titre: 'Suivi',             detail: 'Remontée traitée',
+      evenements: ['traitee'] },
     // [ENTRETIEN] appareils des agents d'entretien (Push.gs → prefs.entretien, Entretien.gs → rappels)
-    { id: 'entretien', titre: 'Entretien',     detail: 'Rappels et retards des tâches, urgences chambre et distributeurs de mouchoirs',
+    { id: 'entretien', titre: 'Entretien',     detail: 'Rappels et retards des tâches, urgences chambre et distributeurs de mouchoirs, demandes de vêtements et EPI',
       evenements: ['entretien'] },
     // [CHAUFFEUR] arrivées annoncées à la borne chauffeur (Chargement.gs → notifierChauffeur_)
     { id: 'chauffeurs', titre: 'Arrivées chauffeurs', detail: 'Chauffeur arrivé à la borne : tournée, T° du camion, FRC expiré',
@@ -16675,12 +16675,13 @@ function notifSync() {
 function prefsPushSaisies() {
     const blocs = notifCases().filter(c => c.checked).map(c => notifBloc(c.dataset.bloc));
     const suivi = blocs.some(b => b.id === 'suivi');
+    const entretien = blocs.some(b => b.id === 'entretien'); // [ENTRETIEN]
     return {
         toutes: document.getElementById('notifTout').checked,
         modules: blocs.reduce((acc, b) => acc.concat(b.modules || []), []),
         traitee: suivi,
-        vetements: suivi,
-        entretien: blocs.some(b => b.id === 'entretien'), // [ENTRETIEN]
+        vetements: entretien, // [VÊTEMENTS] demandes de vêtements / EPI rattachées au bloc Entretien
+        entretien: entretien,
         chauffeurs: blocs.some(b => b.id === 'chauffeurs'), // [CHAUFFEUR]
         exports: blocs.some(b => b.id === 'exports') // [EXPORTS]
     };
