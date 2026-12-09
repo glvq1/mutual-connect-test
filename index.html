@@ -79,7 +79,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     // [CHARGEMENT] synthèses de chargement : lecture / écriture directes (import, bilan mail et trame suivi : Apps Script)
     chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares', chgHorsPlan: 'chg_hors_plan' },
     // [EXPORTS] lecture directe ; import, saisie et tournées : Apps Script (mot de passe Transport, mail + notification)
-    exports: { expLire: 'exp_lire', expHistorique: 'exp_historique', expGares: 'exp_gares' },
+    exports: { expLire: 'exp_lire', expHistorique: 'exp_historique', expGares: 'exp_gares', expPlanning: 'exp_planning' },
     // [INDICATEURS] chiffres des briefs lus dans les fichiers Excel par le navigateur du poste
     indicateurs: { indLire: 'ind_lire', indEnregistrer: 'ind_enregistrer', indEnregistrerLot: 'ind_enregistrer_lot' }
   };
@@ -3576,6 +3576,17 @@ html.mc-sombre .ga-extra input.ga-autre-t, html.mc-sombre .ga-extra input.ga-po-
 .sc .tab .exp-grille .exp-dh { display: flex; gap: 4px; align-items: center; }
 .sc .tab .exp-grille .exp-dh small { font-weight: 800; }
 .sc .tab .exp-grille input.exp-ancien { background: #fff6d6; }
+/* [PLANNING] planning du pilotage = fichier « Planning Export 2026 » (colonnes du fichier, puis celles venant du transport en violet) */
+.sc .tab .exp-plan th { background: #445566; color: #fff; text-align: center; white-space: normal; font-size: 11px; line-height: 1.2; }
+.sc .tab .exp-plan th.exp-mail { background: #4a3fb0; }
+.sc .tab .exp-plan td { vertical-align: middle; }
+.sc .tab .exp-plan td.ok { background: var(--green-bg); color: var(--green); font-weight: 800; text-align: center; }
+.sc .tab .exp-plan td.ok-vide { text-align: center; color: #bbb; }
+.sc .tab .exp-plan td.exp-mail { background: #eeecfb; }
+.sc .tab .exp-plan td.ecart { background: #ffd9a8; font-weight: 800; }
+.sc .tab .exp-plan tr.dos td { background: var(--soft); font-weight: 700; }
+.sc .tab .exp-plan tr.exp-total td { background: #eee; font-weight: 800; }
+.sc .tab .exp-plan .num { text-align: right; }
 .sc .exp-tete { display: grid; grid-template-columns: auto minmax(180px, 320px) minmax(150px, 240px); gap: 10px; align-items: end; margin: 6px 0 12px; }
 .sc .exp-tete .exp-camion { font-size: 18px; font-weight: 800; padding-bottom: 10px; }
 .m-ent .db-mod-ico { background: #e8f6ee; color: #1e6b4f; }
@@ -4362,6 +4373,12 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                             <span class="db-mod-t">Exports</span>
                             <span class="db-mod-d">Voyages Le Havre et Rungis</span>
                         </div>
+                        <!-- [PLANNING] planning export du pilotage : tuile à part pour que pilotage et transport ne se gênent pas -->
+                        <div class="db-mod m-exp" role="button" tabindex="0" onclick="showForm('formPlanExport')">
+                            <span class="db-mod-top"><span class="db-mod-ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span></span>
+                            <span class="db-mod-t">Planning export</span>
+                            <span class="db-mod-d">Dossiers du pilotage, reliés aux voyages</span>
+                        </div>
                         <!-- [CONFIG] « Opérateurs borne » déplacé dans Configuration (engrenage de l'en-tête) -->
                         <div class="db-mod m-vet" role="button" tabindex="0" onclick="showBloc('menuVetements')">
                             <span class="db-mod-top"><span class="db-mod-ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.5 4 6l-1.5 4.5 3 1.2V20.5h13V11.7l3-1.2L20 6l-4.5-2.5"/><path d="M8.5 3.5c.6 1.6 1.9 2.5 3.5 2.5s2.9-.9 3.5-2.5"/></svg></span><span class="db-badge zero" id="dbBadgeVet">0</span></span>
@@ -5099,6 +5116,31 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
             </div>
             <datalist id="expListeTransitaires"></datalist>
             <datalist id="expListeTractions"></datalist>
+        </div>
+
+        <!-- ===== [PLANNING] PLANNING EXPORT DU PILOTAGE (tuile séparée des voyages du transport) ===== -->
+        <div id="formPlanExport" class="form-section sc">
+            <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
+            <div class="form-header"><div class="form-icon">📅</div><div class="form-title">Planning export</div></div>
+            <div class="info-box">
+                <div class="info-box-title">ℹ️ Information</div>
+                <div class="info-box-text">Remplace le fichier « Planning Export 2026 », saisi par le pilotage (mot de passe Pilotage). Les colonnes violettes viennent des voyages du transport (tuile Exports), reliés par le N° client (= code client) et la date de chargement. Le chargement passe en OK tout seul quand tous les voyages du dossier sont validés ; ⚠ = écart de palettes entre le planning et le transport.</div>
+            </div>
+            <div class="barre">
+                <button type="button" class="btn s" id="expPlanPrec" aria-label="Mois précédent">◀</button>
+                <b id="expPlanMois" style="font-size:17px;min-width:150px;text-align:center"></b>
+                <button type="button" class="btn s" id="expPlanSuiv" aria-label="Mois suivant">▶</button>
+                <span id="expPlanResume" class="note"></span>
+                <span style="flex:1"></span>
+                <button type="button" class="btn p" id="expPlanNouveau">🔒 ＋ Nouveau dossier</button>
+                <button type="button" class="btn-xls" id="expPlanExporter"><span class="ic-xls" aria-hidden="true"></span>Exporter</button>
+            </div>
+            <div class="carte" id="expPilVerrou" hidden>
+                <h2>Accès pilotage</h2>
+                <p class="note">Mot de passe « Pilotage » pour créer ou modifier les dossiers du planning (consultation libre).</p>
+                <div class="barre" style="margin:0"><input type="password" id="expPilMdp" autocomplete="off" placeholder="Mot de passe Pilotage" style="min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 12px;flex:1;max-width:320px"><button type="button" class="btn p" id="expPilOk">Déverrouiller</button><button type="button" class="btn s" id="expPilAnnuler">Annuler</button></div>
+            </div>
+            <div id="expPlanListe"></div>
         </div>
 
         <!-- ===== [CHARGEMENT] MES CHARGEMENTS : TABLEAU DE LA SEMAINE ===== -->
@@ -10821,6 +10863,7 @@ function showForm(formId) {
     if (formId === 'formChgAgent') chgOuvrirAgent();
     if (formId === 'formChgSemaine') chgOuvrirSemaine();
     if (formId === 'formExports') expOuvrir(); // [EXPORTS]
+    if (formId === 'formPlanExport') expPlanOuvrir(); // [PLANNING]
     if (formId === 'formBorneChauffeur') bcOuvrir(); // [BORNE CHAUFFEUR]
     if (formId === 'formIndicateurs') indOuvrir(); // [INDICATEURS]
     if (formId === 'formGares') gaOuvrirEcran();
@@ -17045,6 +17088,7 @@ const MC_ICONE_ECRAN = {
     formRollsIso: 'neige', formRollsIsoHisto: 'agenda', formBonEmballage: 'bon', formBonsHisto: 'liste',
     formChgBureau: 'synthese', formChgAgent: 'tablette', formChgSemaine: 'chart', // [CHARGEMENT]
     formExports: 'expe', // [EXPORTS]
+    formPlanExport: 'agenda', // [PLANNING]
     formIndicateurs: 'chart', // [INDICATEURS]
     formRemontees: 'chart', formDemande: 'idee',
     menuLocaux: 'locaux', formPause: 'tasse', formChambre: 'neige', formToilettes: 'wc', formVestiaire: 'cadenas', formDivers: 'crayon',
@@ -17626,6 +17670,7 @@ const SY_ECRANS = {
     formChgAgent:      { modules: ['chargement', 'tournees'], relire: () => chgRelire(), occupe: () => chgOccupe() },
     formChgSemaine:    { modules: ['chargement'], relire: () => chgRelireSemaine() },
     formExports:       { modules: ['exports', 'tournees'], relire: () => expRelire(), occupe: () => expOccupe() }, // [EXPORTS]
+    formPlanExport:    { modules: ['exports'], relire: () => expPlanRelire(), occupe: () => expPlanOccupe() }, // [PLANNING]
     formIndicateurs:   { modules: ['indicateurs'], relire: () => indRelire() } // [INDICATEURS]
 };
 let syVu = null;              // dernières heures de modification connues { module: version }
@@ -20969,6 +21014,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     let mdp = '';           // mot de passe Transport de la session (revérifié par le serveur à chaque envoi)
     let edition = null;     // { voyage | null (création) } : voyage ouvert en saisie
     let envois = 0, chargement = false;
+    const P = { mois: null, dossiers: null, edition: null, mdp: '', chargement: false }; // [PLANNING] onglet Planning
 
     // ---------- onglets ----------
     function onglet(id) {
@@ -21181,11 +21227,14 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="champ"><label>TRACTEUR (facultatif)</label><input id="expEdTract" maxlength="40" value="' + esc(tete.tracteur) + '"></div></div>'
             + '<div class="tab"><table class="mini exp-grille" id="expEdLignes"></table></div>'
             + (ret.length ? '<p class="note" style="margin-top:8px">Retiré(s) de l\'ancien fichier, non repris : ' + ret.map(l => esc(l.client)).join(', ') + '</p>' : '')
-            + '<div class="barre" style="margin:12px 0 0"><button type="button" class="btn s" id="expEdAjout">＋ Client</button><span style="flex:1"></span>'
+            + '<div id="expEdPlanning"></div>'
+            + '<div class="barre" style="margin:12px 0 0"><button type="button" class="btn s" id="expEdAjout">＋ Client</button>'
+            + '<button type="button" class="btn s" id="expEdReprendre">📅 Reprendre du planning</button><span style="flex:1"></span>'
             + '<button type="button" class="btn s" id="expEdAnnuler">Annuler</button>'
             + '<button type="button" class="btn p" id="expEdOk">📨 Valider et prévenir l\'exploitation</button></div></div>';
         dessinerGrille(tete, ls);
         $('#expEdAjout').onclick = () => { const g = lireGrille(); g.lignes.push({}); dessinerGrille(Object.assign(tete, g.v), g.lignes); };
+        $('#expEdReprendre').onclick = () => reprendrePlanning(tete); // [PLANNING]
         $('#expEdAnnuler').onclick = () => { edition = null; rendre(); };
         $('#expEdOk').onclick = () => enregistrer(v, tete.cree);
     }
@@ -21277,6 +21326,300 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             };
         });
     };
+
+    // ---------- [PLANNING] planning du pilotage (remplace le fichier « Planning Export 2026 ») ----------
+    // Lecture : Supabase en direct (exp_planning) ; écritures : Apps Script (mot de passe « Pilotage », notification au transport).
+    const MOIS_FR = ['JANVIER', 'FÉVRIER', 'MARS', 'AVRIL', 'MAI', 'JUIN', 'JUILLET', 'AOÛT', 'SEPTEMBRE', 'OCTOBRE', 'NOVEMBRE', 'DÉCEMBRE'];
+    const moisDe = iso => String(iso).slice(0, 7) + '-01';
+    const moisPlus = (m, n) => { const d = new Date(m + 'T12:00:00'); d.setDate(1); d.setMonth(d.getMonth() + n); return isoDe(d); };
+    const finMois = m => isoPlus(moisPlus(m, 1), -1);
+    const moisTxt = m => MOIS_FR[Number(String(m).slice(5, 7)) - 1] + ' ' + String(m).slice(0, 4);
+    const nb = v => Number(String(v ?? '').replace(',', '.')) || 0;
+    // Colis saisis comme dans le fichier (« 45+46+70 ») : somme
+    const sommeColis = v => String(v || '').split('+').reduce((s, x) => s + (Number(x.trim()) || 0), 0);
+    const palCl = c => nb(c.palHetero) + nb(c.palHomo);
+    const colisCl = c => nb(c.colisHetero) + nb(c.colisHomo);
+    const palTr = c => (c.transport || []).reduce((s, t) => s + nb(t.palettes), 0);
+    const voyTxt = t => (/^SV/.test(t.voyage) ? '(sans n°)' : t.voyage) + ' · ' + t.camion + '-CAMION' + (t.statut === 'valide' ? '' : ' (à compléter)');
+    const tourneesCl = c => [...new Set((c.transport || []).map(t => t.tournee).filter(Boolean))].join(', ');
+
+    function planCharger(silencieux) {
+        if (P.chargement) return;
+        P.chargement = true;
+        if (!silencieux) showLoading();
+        $('#expPlanMois').textContent = moisTxt(P.mois);
+        google.script.run
+            .withSuccessHandler(r => {
+                P.chargement = false; if (!silencieux) hideLoading();
+                if (!r || !r.success) { if (!silencieux) err((r && r.error) || 'Lecture du planning impossible.'); return; }
+                P.dossiers = r.dossiers || [];
+                if (!P.edition) planRendre();
+            })
+            .withFailureHandler(e => { P.chargement = false; if (!silencieux) { hideLoading(); err('Lecture du planning impossible : ' + e.message); } })
+            .expPlanning(P.mois, finMois(P.mois));
+    }
+    function okTd(v, auto) { return v ? '<td class="ok">✔</td>' : auto ? '<td class="ok" title="Coché tout seul : voyages validés par le transport">✔ auto</td>' : '<td class="ok-vide">·</td>'; }
+    function planRendre() {
+        $('#expPlanMois').textContent = moisTxt(P.mois);
+        $('#expPilVerrou').hidden = true;
+        const ds = P.dossiers || [];
+        const tot = ds.reduce((a, d) => { d.clients.forEach(c => { a.p += palCl(c); a.c += colisCl(c); }); return a; }, { p: 0, c: 0 });
+        $('#expPlanResume').textContent = ds.length + ' dossier(s) · ' + tot.p + ' pal. · ' + tot.c + ' colis';
+        if (!ds.length) { $('#expPlanListe').innerHTML = '<div class="carte"><p class="note" style="margin:0">Aucun dossier export pour ce mois.</p></div>'; return; }
+        const th = (t, c) => '<th' + (c ? ' class="' + c + '"' : '') + '>' + t + '</th>';
+        let h = '<div class="tab"><table class="mini exp-plan"><tr>' + th('CLIENTS') + th('DATE EXTRACTION') + th('OK') + th('DATE FIN DE PREP') + th('OK')
+            + th('DATE DE CHARGEMENT') + th('OK') + th('N° CLIENT') + th('OK') + th('PAL. HÉTÉRO') + th('COLIS HÉTÉRO') + th('PAL. HOMO') + th('COLIS HOMO')
+            + th('TOTAL PALETTES') + th('TOTAL COLIS') + th('VOYAGE TRANSPORT', 'exp-mail') + th('PAL. TRANSPORT', 'exp-mail') + th('TOURNÉE', 'exp-mail') + '</tr>';
+        ds.forEach(d => {
+            const cl = d.clients.length ? d.clients : [{ client: '', transport: [] }];
+            const n = cl.length, fus = ' rowspan="' + n + '"';
+            h += '<tr class="dos"><td colspan="18"><div class="barre" style="margin:0">'
+                + '<button type="button" class="btn s" data-dos="' + d.id + '" style="min-height:32px">🔒 Modifier</button>'
+                + '<span>' + (d.dateChg ? 'Chargement ' + esc(jourFr(String(d.dateChg))) : 'Chargement à fixer') + ' · ' + d.clients.length + ' client(s)</span>'
+                + (d.crossDock ? '<span class="st st-dispo">Cross dock</span>' : '')
+                + (d.source === 'import' ? '<span class="note">repris du fichier</span>' : '')
+                + '</div></td></tr>';
+            cl.forEach((c, i) => {
+                const pt = palTr(c), ecart = (c.transport || []).length && pt !== palCl(c);
+                h += '<tr><td>' + esc(c.client) + '</td>'
+                    + (i === 0 ? '<td' + fus + '>' + esc(d.crossDock && !d.dateExtraction ? 'CROSS DOCK' : fr(d.dateExtraction || '')) + '</td>' + okTd(d.okExtraction).replace('<td', '<td' + fus) : '')
+                    + '<td>' + esc(fr(c.dateFinPrep || '')) + '</td>' + okTd(c.okPrep)
+                    + (i === 0 ? '<td' + fus + '>' + esc(fr(d.dateChg || '')) + '</td>' + okTd(d.okChg, d.okChgAuto).replace('<td', '<td' + fus) : '')
+                    + '<td>' + esc(c.nClient || '') + '</td>' + okTd(c.okClient)
+                    + '<td class="num">' + esc(c.palHetero ?? '') + '</td><td class="num">' + esc(c.colisHetero ?? '') + '</td>'
+                    + '<td class="num">' + esc(c.palHomo ?? '') + '</td><td class="num">' + esc(c.colisHomo ?? '') + '</td>'
+                    + '<td class="num"><b>' + (c.client ? palCl(c) : '') + '</b></td><td class="num"><b>' + (c.client ? colisCl(c) : '') + '</b></td>'
+                    + '<td class="exp-mail">' + ((c.transport || []).map(t => esc(voyTxt(t))).join('<br>') || '<span class="note">—</span>') + '</td>'
+                    + '<td class="exp-mail num' + (ecart ? ' ecart' : '') + '"' + (ecart ? ' title="Écart avec le planning (' + palCl(c) + ' pal.)"' : '') + '>'
+                    + ((c.transport || []).length ? pt + (ecart ? ' ⚠' : '') : '') + '</td>'
+                    + '<td class="exp-mail">' + esc(tourneesCl(c)) + '</td></tr>';
+            });
+            const s = k => d.clients.reduce((a, c) => a + nb(c[k]), 0);
+            h += '<tr class="exp-total"><td colspan="8"></td><td>TOTAL</td><td class="num">' + s('palHetero') + '</td><td class="num">' + s('colisHetero') + '</td>'
+                + '<td class="num">' + s('palHomo') + '</td><td class="num">' + s('colisHomo') + '</td><td class="num">' + (s('palHetero') + s('palHomo')) + '</td>'
+                + '<td class="num">' + (s('colisHetero') + s('colisHomo')) + '</td><td colspan="3"></td></tr>';
+        });
+        $('#expPlanListe').innerHTML = h + '</table></div>';
+        $('#expPlanListe').querySelectorAll('[data-dos]').forEach(b => b.onclick = () => demanderPil(() => planEditer(Number(b.dataset.dos))));
+    }
+
+    // Mot de passe Pilotage de la session (revérifié par le serveur à chaque envoi)
+    let apresPil = null;
+    function demanderPil(suite) {
+        if (P.mdp) { suite(); return; }
+        apresPil = suite;
+        $('#expPilVerrou').hidden = false; $('#expPilMdp').focus();
+    }
+    function deverrouillerPil() {
+        const v = $('#expPilMdp').value;
+        if (!v) { err('Saisissez le mot de passe Pilotage.'); return; }
+        showLoading();
+        google.script.run
+            .withSuccessHandler(r => {
+                hideLoading();
+                if (!r || !r.success) { err((r && r.error) || 'Mot de passe incorrect'); return; }
+                P.mdp = v; $('#expPilMdp').value = ''; $('#expPilVerrou').hidden = true;
+                const s = apresPil; apresPil = null; if (s) s();
+            })
+            .withFailureHandler(e => { hideLoading(); err('Vérification impossible : ' + e.message); })
+            .expPilotageVerifier(v);
+    }
+    $('#expPilOk').onclick = deverrouillerPil;
+    $('#expPilMdp').onkeydown = e => { if (e.key === 'Enter') deverrouillerPil(); };
+    $('#expPilAnnuler').onclick = () => { apresPil = null; $('#expPilVerrou').hidden = true; };
+    const refusPil = r => { if (r && /mot de passe|essais/i.test(r.error || '')) P.mdp = ''; };
+
+    // ---------- saisie d'un dossier (même colonnes que le fichier) ----------
+    function planEditer(id) {
+        const d = id ? (P.dossiers || []).find(x => x.id === id) : null;
+        if (id && !d) { err('Dossier introuvable : rechargez le planning.'); return; }
+        P.edition = { id: id || null, suppr: false };
+        const t = d || { mois: P.mois, dateExtraction: '', okExtraction: false, dateChg: '', okChg: false, crossDock: false, clients: [] };
+        const ok = (idc, v, lib) => '<label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="' + idc + '"' + (v ? ' checked' : '') + '> ' + lib + '</label>';
+        $('#expPlanListe').innerHTML = '<div class="carte" style="border:2px solid var(--primary)">'
+            + '<h2>' + (d ? 'Modifier le dossier' : 'Nouveau dossier export') + '</h2>'
+            + '<p class="note">Colis : vous pouvez taper le détail comme dans le fichier (ex. 45+46+70), le total est calculé. Obligatoire : nom du client.</p>'
+            + '<div class="barre" style="align-items:flex-end">'
+            + '<div class="champ"><label>MOIS DU PLANNING</label><input type="month" id="expDosMois" value="' + esc(String(t.mois).slice(0, 7)) + '"></div>'
+            + '<div class="champ"><label>DATE EXTRACTION</label><input type="date" id="expDosExt" value="' + esc(t.dateExtraction || '') + '"></div>' + ok('expDosExtOk', t.okExtraction, 'OK')
+            + '<div class="champ"><label>DATE DE CHARGEMENT</label><input type="date" id="expDosChg" value="' + esc(t.dateChg || '') + '"></div>' + ok('expDosChgOk', t.okChg, 'OK')
+            + ok('expDosCd', t.crossDock, 'Cross dock') + '</div>'
+            + '<div class="tab"><table class="mini exp-grille" id="expDosLignes"></table></div>'
+            + '<div class="barre" style="margin:12px 0 0"><button type="button" class="btn s" id="expDosAjout">＋ Client</button><span style="flex:1"></span>'
+            + (d ? '<button type="button" class="btn s" id="expDosSuppr" style="color:var(--red)">🗑 Supprimer le dossier</button>' : '')
+            + '<button type="button" class="btn s" id="expDosAnnuler">Annuler</button><button type="button" class="btn p" id="expDosOk">💾 Enregistrer</button></div></div>';
+        $('#expDosChg').onchange = () => { const v = $('#expDosChg').value; if (v && !d) $('#expDosMois').value = v.slice(0, 7); };
+        planGrille(t.clients.length ? t.clients : [{}]);
+        $('#expDosAjout').onclick = () => { const l = planLire(); l.push({}); planGrille(l); };
+        $('#expDosAnnuler').onclick = () => { P.edition = null; planRendre(); };
+        $('#expDosOk').onclick = planEnregistrer;
+        if (d) $('#expDosSuppr').onclick = () => {
+            if (!P.edition.suppr) { P.edition.suppr = true; $('#expDosSuppr').textContent = '🗑 Confirmer la suppression'; return; }
+            envois++; showLoading();
+            google.script.run
+                .withSuccessHandler(r => { envois--; hideLoading();
+                    if (!r || !r.success) { refusPil(r); err((r && r.error) || 'Suppression impossible.'); return; }
+                    ok('Dossier supprimé'); P.edition = null; planCharger(true); })
+                .withFailureHandler(e => { envois--; hideLoading(); err('Suppression impossible : ' + e.message); })
+                .expPlanningSupprimer(P.mdp, d.id);
+        };
+    }
+    function planGrille(cl) {
+        const th = t => '<th>' + t + '</th>';
+        const tab = $('#expDosLignes');
+        tab.innerHTML = '<tr>' + th('CLIENTS *') + th('N° CLIENT') + th('OK') + th('DATE FIN DE PREP') + th('OK') + th('PAL. HÉTÉRO') + th('COLIS HÉTÉRO')
+            + th('PAL. HOMO') + th('COLIS HOMO') + th('TOTAL PAL.') + th('TOTAL COLIS') + th('') + '</tr>'
+            + cl.map(c => '<tr data-id="' + esc(c.id || '') + '">'
+                + '<td class="exp-cli"><input data-f="client" maxlength="80" value="' + esc(c.client || '') + '" style="width:220px"></td>'
+                + '<td><input data-f="nClient" maxlength="60" value="' + esc(c.nClient || '') + '" style="width:120px" placeholder="6402-10100"></td>'
+                + '<td style="text-align:center"><input data-f="okClient" type="checkbox"' + (c.okClient ? ' checked' : '') + '></td>'
+                + '<td><input data-f="dateFinPrep" type="date" value="' + esc(c.dateFinPrep || '') + '" style="width:132px"></td>'
+                + '<td style="text-align:center"><input data-f="okPrep" type="checkbox"' + (c.okPrep ? ' checked' : '') + '></td>'
+                + '<td><input data-f="palHetero" inputmode="decimal" value="' + esc(c.palHetero ?? '') + '" style="width:58px"></td>'
+                + '<td><input data-f="colisHetero" value="' + esc(c.colisHetero ?? '') + '" style="width:90px"></td>'
+                + '<td><input data-f="palHomo" inputmode="decimal" value="' + esc(c.palHomo ?? '') + '" style="width:58px"></td>'
+                + '<td><input data-f="colisHomo" value="' + esc(c.colisHomo ?? '') + '" style="width:90px"></td>'
+                + '<td data-tp style="text-align:right;font-weight:800"></td><td data-tc style="text-align:right;font-weight:800"></td>'
+                + '<td><button type="button" class="btn s" data-suppr style="min-height:32px;padding:0 10px" aria-label="Retirer le client">✕</button></td></tr>').join('')
+            + '<tr class="exp-total"><td colspan="5" style="text-align:right;font-weight:800">TOTAL</td><td colspan="4"></td><td class="exp-tot" id="expDosTp"></td><td class="exp-tot" id="expDosTc"></td><td></td></tr>';
+        const totaux = () => {
+            let tp = 0, tc = 0;
+            tab.querySelectorAll('tr[data-id]').forEach(tr => {
+                const v = f => tr.querySelector('[data-f="' + f + '"]').value;
+                const p = nb(v('palHetero')) + nb(v('palHomo')), c = sommeColis(v('colisHetero')) + sommeColis(v('colisHomo'));
+                tr.querySelector('[data-tp]').textContent = p; tr.querySelector('[data-tc]').textContent = c; tp += p; tc += c;
+            });
+            $('#expDosTp').textContent = tp; $('#expDosTc').textContent = tc;
+        };
+        tab.querySelectorAll('input').forEach(i => i.oninput = totaux);
+        tab.querySelectorAll('[data-f^="colis"]').forEach(i => i.onblur = () => { if (/\+/.test(i.value)) { i.value = sommeColis(i.value); totaux(); } });
+        tab.querySelectorAll('[data-suppr]').forEach((b, i) => b.onclick = () => { const l = planLire(); l.splice(i, 1); planGrille(l.length ? l : [{}]); });
+        totaux();
+    }
+    function planLire() {
+        return Array.from(document.querySelectorAll('#expDosLignes tr[data-id]')).map(tr => {
+            const q = f => tr.querySelector('[data-f="' + f + '"]');
+            const o = { id: tr.dataset.id ? Number(tr.dataset.id) : null };
+            ['client', 'nClient', 'dateFinPrep', 'palHetero', 'palHomo'].forEach(f => o[f] = q(f).value.trim());
+            ['colisHetero', 'colisHomo'].forEach(f => { const v = q(f).value.trim(); o[f] = v === '' ? '' : String(sommeColis(v)); });
+            o.okClient = q('okClient').checked; o.okPrep = q('okPrep').checked;
+            return o;
+        });
+    }
+    function planEnregistrer() {
+        const cl = planLire().filter(c => c.client || c.nClient || c.palHetero || c.palHomo || c.colisHetero || c.colisHomo);
+        const sans = cl.find(c => !c.client);
+        if (sans) { err('Nom du client manquant (N° ' + (sans.nClient || '?') + ').'); return; }
+        const m = $('#expDosMois').value;
+        if (!m) { err('Choisissez le mois du planning.'); return; }
+        const donnees = { id: P.edition.id, mois: m + '-01', dateExtraction: $('#expDosExt').value, okExtraction: $('#expDosExtOk').checked,
+            dateChg: $('#expDosChg').value, okChg: $('#expDosChgOk').checked, crossDock: $('#expDosCd').checked, clients: cl };
+        envois++; showLoading();
+        google.script.run
+            .withSuccessHandler(r => {
+                envois--; hideLoading();
+                if (!r || !r.success) { refusPil(r); err((r && r.error) || 'Enregistrement impossible.'); return; }
+                ok(r.nouveau ? 'Dossier créé, transport prévenu' : ((r.changements || []).length ? 'Dossier enregistré, transport prévenu' : 'Dossier enregistré'));
+                P.edition = null; P.mois = moisDe(String(r.dossier.mois)); planCharger(true);
+            })
+            .withFailureHandler(e => { envois--; hideLoading(); err('Enregistrement impossible : ' + e.message); })
+            .expPlanningEnregistrer(P.mdp, donnees);
+    }
+    $('#expPlanNouveau').onclick = () => demanderPil(() => planEditer(null));
+    $('#expPlanPrec').onclick = () => { P.mois = moisPlus(P.mois, -1); P.edition = null; planCharger(false); };
+    $('#expPlanSuiv').onclick = () => { P.mois = moisPlus(P.mois, 1); P.edition = null; planCharger(false); };
+
+    // ---------- côté transport : reprendre les clients d'un dossier du planning dans la grille du voyage ----------
+    function reprendrePlanning(tete) {
+        const dch = ($('#expEdDate') && $('#expEdDate').value) || tete.date || jour;
+        showLoading();
+        google.script.run
+            .withSuccessHandler(r => {
+                hideLoading();
+                if (!r || !r.success) { err((r && r.error) || 'Lecture du planning impossible.'); return; }
+                const deja = new Set(lireGrille().lignes.map(l => l.code).filter(Boolean));
+                const props = [];
+                (r.dossiers || []).forEach(d => d.clients.forEach(c => { if (!(c.transport || []).length && !deja.has(c.nClient)) props.push({ d, c }); }));
+                const zone = $('#expEdPlanning');
+                if (!props.length) { zone.innerHTML = '<p class="note" style="margin-top:8px">Aucun client du planning à reprendre autour du ' + esc(fr(dch)) + ' (chargement prévu de 3 jours avant à 3 jours après, sans voyage).</p>'; return; }
+                zone.innerHTML = '<div class="carte" style="margin-top:10px;background:#eeecfb"><b>📅 Planning pilotage : chargements prévus autour du ' + esc(fr(dch)) + '</b>'
+                    + '<div class="tab"><table class="mini"><tr><th></th><th>Chargement prévu</th><th>Client</th><th>N° client → code client</th><th>Palettes</th><th>Colis</th></tr>'
+                    + props.map((x, i) => '<tr><td><input type="checkbox" data-pi="' + i + '"' + (String(x.d.dateChg) === dch ? ' checked' : '') + '></td><td>' + esc(fr(String(x.d.dateChg)))
+                        + '</td><td>' + esc(x.c.client) + '</td><td>' + esc(x.c.nClient) + '</td><td>' + palCl(x.c) + '</td><td>' + colisCl(x.c) + '</td></tr>').join('')
+                    + '</table></div><div class="barre" style="margin:8px 0 0"><span style="flex:1"></span><button type="button" class="btn s" id="expEdPlanFermer">Fermer</button>'
+                    + '<button type="button" class="btn p" id="expEdPlanAjout">Ajouter les clients cochés</button></div></div>';
+                $('#expEdPlanFermer').onclick = () => { zone.innerHTML = ''; };
+                $('#expEdPlanAjout').onclick = () => {
+                    const pris = Array.from(zone.querySelectorAll('[data-pi]:checked')).map(i => props[Number(i.dataset.pi)]);
+                    if (!pris.length) { err('Cochez au moins un client.'); return; }
+                    const g = lireGrille();
+                    const lignes = g.lignes.filter(l => l.client || l.code || l.palettes);
+                    pris.forEach(x => lignes.push({ client: x.c.client, code: x.c.nClient, palettes: palCl(x.c) }));
+                    dessinerGrille(Object.assign(tete, g.v), lignes);
+                    zone.innerHTML = '';
+                    ok(pris.length + ' client(s) repris du planning : complétez heure de départ et ordre.');
+                };
+            })
+            .withFailureHandler(e => { hideLoading(); err('Lecture du planning impossible : ' + e.message); })
+            .expPlanning(isoPlus(dch, -3), isoPlus(dch, 3), 'chargement');
+    }
+
+    // ---------- export Excel du planning : TABLEAU (même trame que le fichier), Facturation, Cross dock ----------
+    $('#expPlanExporter').onclick = async () => {
+        const per = await mcxDemanderPeriode({ titre: 'Exporter le planning export', aide: 'Les dossiers des mois compris dans la période.', defaut: 'annee' });
+        if (!per) return;
+        mcxLancer(async () => {
+            const r = await mcxAppel('expPlanning', per.du, per.au);
+            const parMois = {};
+            (r.dossiers || []).forEach(d => (parMois[String(d.mois)] = parMois[String(d.mois)] || []).push(d));
+            const N = t => ({ t, type: 'nombre', l: 11 }), D = t => ({ t, type: 'date', l: 13 }), T = (t, l) => ({ t, l: l || 6 });
+            const colsTab = [{ t: 'CLIENTS', l: 38 }, D('DATE EXTRACTION'), T('OK'), D('DATE FIN DE PREP'), T('OK'), D('DATE DE CHARGEMENT'), T('OK'), { t: 'N° CLIENT', l: 18 }, T('OK'),
+                N('Nombre de palettes Hétéro'), N('Nombre de colis Hétéro'), N('Nombre de palettes Homo'), N('Nombre de colis Homo'), N('TOTAL PALETTES'), N('TOTAL COLIS'),
+                { t: 'VOYAGE TRANSPORT', l: 26, agg: false }, N('PALETTES TRANSPORT'), { t: 'TOURNÉE', l: 12, agg: false }];
+            const colsFac = [D('Date chargmt'), { t: 'DESTINATION', l: 38 }, N("Nbre de colis à l'extraction"), T('Contrôle 100 %', 10), N('HÉTÉRO Palettes'), N('HÉTÉRO Colis'),
+                N('HOMOGÈNE Palettes'), N('HOMOGÈNE Colis'), N('Palettes chargées')];
+            const x = v => v ? 'X' : '';
+            const tabs = [], facs = [], cross = [];
+            Object.keys(parMois).sort().forEach(m => {
+                const lt = [], lf = [];
+                parMois[m].forEach(d => {
+                    const cl = d.clients.length ? d.clients : [{ client: '', transport: [] }];
+                    cl.forEach((c, i) => {
+                        const pt = palTr(c), deb = i === 0;
+                        lt.push([c.client, deb ? (d.dateExtraction || (d.crossDock ? 'CROSS DOCK' : '')) : '', deb ? x(d.okExtraction) : '', c.dateFinPrep || '', x(c.okPrep),
+                            deb ? d.dateChg || '' : '', deb ? (d.okChg ? 'X' : d.okChgAuto ? 'X (auto)' : '') : '', c.nClient || '', x(c.okClient),
+                            c.client ? nb(c.palHetero) : '', c.client ? nb(c.colisHetero) : '', c.client ? nb(c.palHomo) : '', c.client ? nb(c.colisHomo) : '',
+                            c.client ? palCl(c) : '', c.client ? colisCl(c) : '', (c.transport || []).map(voyTxt).join(' / '), (c.transport || []).length ? pt : '', tourneesCl(c)]);
+                        if (c.client) lf.push([deb ? d.dateChg || '' : '', c.client, colisCl(c), '', nb(c.palHetero), nb(c.colisHetero), nb(c.palHomo), nb(c.colisHomo),
+                            (c.transport || []).length ? pt : palCl(c)]);
+                        if (c.client && d.crossDock) cross.push([c.client, c.nClient || '', nb(c.palHetero), nb(c.colisHetero), nb(c.palHomo), nb(c.colisHomo), palCl(c), colisCl(c), d.dateChg || '']);
+                    });
+                    const s = k => d.clients.reduce((a, c) => a + nb(c[k]), 0);
+                    lt.push({ s: 'total', v: ['', '', '', '', '', '', '', 'TOTAL', '', s('palHetero'), s('colisHetero'), s('palHomo'), s('colisHomo'),
+                        s('palHetero') + s('palHomo'), s('colisHetero') + s('colisHomo')] });
+                });
+                tabs.push({ titre: 'MOIS ' + moisTxt(m), colonnes: colsTab, lignes: lt, total: { libelle: 'Nombre total palettes/colis ' + moisTxt(m) } });
+                facs.push({ titre: 'FACTURATION ' + moisTxt(m), colonnes: colsFac, lignes: lf, total: true });
+            });
+            if (!tabs.length) { showToast('Aucun dossier sur la période.', 'info', 3000); return null; }
+            return {
+                fichier: mcxNomFichier('Planning_Export', per.du, per.au), titre: 'PLANNING EXPORT ' + per.du.slice(0, 4) + (per.au.slice(0, 4) !== per.du.slice(0, 4) ? '-' + per.au.slice(0, 4) : ''),
+                sousTitre: 'Planning pilotage · ' + mcxPeriodeTexte(per.du, per.au),
+                feuilles: [
+                    { nom: 'TABLEAU', tableaux: tabs },
+                    { nom: 'Facturation', tableaux: facs },
+                    { nom: 'CROSS DOCK', colonnes: [{ t: 'CLIENTS', l: 38 }, { t: 'N° CLIENT', l: 18 }, N('Nombre de palettes Hétéro'), N('Nombre de colis Hétéro'),
+                        N('Nombre de palettes Homo'), N('Nombre de colis Homo'), N('TOTAL PALETTES'), N('TOTAL COLIS'), D('DATE DE CHARGEMENT')], lignes: cross, total: true,
+                      vide: 'Aucun dossier cross dock sur la période.' }
+                ]
+            };
+        });
+    };
+
+    // [PLANNING] tuile « Planning export »
+    window.expPlanOuvrir = () => { P.edition = null; P.mois = moisDe(isoDe(new Date())); planCharger(false); };
+    window.expPlanRelire = () => { if (!P.edition) planCharger(true); };
+    window.expPlanOccupe = () => envois > 0 || P.chargement || !!P.edition;
 
     // ---------- API pour showForm / synchro ----------
     window.expOuvrir = () => {
