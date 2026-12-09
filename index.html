@@ -5102,7 +5102,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
             <div class="form-header"><div class="form-icon">🚚</div><div class="form-title">Voyages transport</div></div>
             <div class="info-box">
                 <div class="info-box-title">ℹ️ Information</div>
-                <div class="info-box-text">L'appli remplace le fichier « EXPORT LE HAVRE + RUNGIS » : le transport saisit chaque voyage dans la même grille que le fichier et le valide, l'exploitation reçoit le mail et une notification. Le pilotage saisit les n° de tournée, qui remontent dans les synthèses de chargement. « 📅 Reprendre du planning » remplit la grille avec les clients prévus par le pilotage (tuile Planning pilotage).</div>
+                <div class="info-box-text">L'appli remplace le fichier « EXPORT LE HAVRE + RUNGIS » : le transport saisit chaque voyage dans la même grille que le fichier et le valide, l'exploitation reçoit le mail et une notification. Le pilotage saisit les n° de tournée, qui remontent dans les synthèses de chargement. « 📅 Reprendre du planning » remplit la grille avec les clients prévus par le pilotage.</div>
             </div>
             <div class="sc-onglets" id="expOnglets"><button type="button" data-p="voy" aria-pressed="true">🚚 Voyages</button><button type="button" data-p="acc" aria-pressed="false">🔒 Accès transport</button><button type="button" data-p="hist" aria-pressed="false">📊 Historique</button></div>
             <div class="sc-pane on" id="expP-voy">
@@ -5146,7 +5146,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
             <div class="form-header"><div class="form-icon">📅</div><div class="form-title">Planning pilotage</div></div>
             <div class="info-box">
                 <div class="info-box-title">ℹ️ Information</div>
-                <div class="info-box-text">Remplace le fichier « Planning Export 2026 », saisi par le pilotage (mot de passe Pilotage). Les colonnes violettes viennent des voyages du transport (tuile Voyages transport), reliés par le N° client (= code client) et la date de chargement. ⚠ = écart de palettes entre le planning et le transport.</div>
+                <div class="info-box-text">Remplace le fichier « Planning Export 2026 », saisi par le pilotage. Les colonnes violettes viennent des voyages du transport, reliés par le N° client et la date de chargement. ⚠ = écart de palettes entre le planning et le transport.</div>
             </div>
             <div class="barre">
                 <button type="button" class="btn s" id="expPlanPrec" aria-label="Mois précédent">◀</button>
@@ -5159,7 +5159,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
             </div>
             <div class="carte" id="expPilVerrou" hidden>
                 <h2>Accès pilotage</h2>
-                <p class="note">Mot de passe « Pilotage » pour créer ou modifier les dossiers du planning (consultation libre).</p>
+                <p class="note">Mot de passe « Pilotage » pour créer ou modifier les dossiers du planning.</p>
                 <div class="barre" style="margin:0"><input type="password" id="expPilMdp" autocomplete="off" placeholder="Mot de passe Pilotage" style="min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 12px;flex:1;max-width:320px"><button type="button" class="btn p" id="expPilOk">Déverrouiller</button><button type="button" class="btn s" id="expPilAnnuler">Annuler</button></div>
             </div>
             <div id="expPlanListe"></div>
@@ -6658,14 +6658,14 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                     <div class="menu-card-icon">📅</div>
                     <div class="menu-card-text">
                         <div class="menu-card-title">Planning pilotage</div>
-                        <div class="menu-card-description">Dossiers export : extraction, fin de prépa, chargement, palettes et colis (mot de passe Pilotage)</div>
+                        <div class="menu-card-description">Dossiers export : extraction, fin de prépa, chargement, palettes et colis</div>
                     </div>
                 </div>
                 <div class="menu-card" onclick="showForm('formExports')">
                     <div class="menu-card-icon">🚚</div>
                     <div class="menu-card-text">
                         <div class="menu-card-title">Voyages transport</div>
-                        <div class="menu-card-description">Camions Le Havre et Rungis, mail à l'exploitation (mot de passe Transport)</div>
+                        <div class="menu-card-description">Camions Le Havre et Rungis, mail à l'exploitation</div>
                     </div>
                 </div>
             </div>
@@ -11793,7 +11793,9 @@ function mcChoisirSite(id) {
     const ici = id === mcSiteAppareil();
     if (!ici && mcAccesSite_(id)) { mcFermerSites(); mcChangerSiteAppareil(id, s.nom); return; }
     mcSiteVise = s;
-    document.getElementById('siteMdpTitre').textContent = 'Mot de passe Admin de « ' + s.nom + ' »';
+    const origine = !mcSiteOrigine_() || mcSiteOrigine_() === id;
+    document.getElementById('siteMdpTitre').textContent = 'Mot de passe Admin de « ' + s.nom + ' »'
+        + (origine ? ' (site de cet appareil)' : ' (accès 8 h, puis redemandé)');
     document.getElementById('siteMdpZone').style.display = '';
     document.getElementById('siteMdp').focus();
 }
@@ -21182,7 +21184,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const ls = v.lignes;
         const tot = ls.filter(l => !l.retiree).reduce((a, l) => a + Number(l.palettes || 0), 0);
         const saisie = v.statut !== 'archive';
-        const voy = /^SV/.test(v.voyage) ? '(sans n°)' : v.voyage;
+        const voy = /^SV/.test(v.voyage) ? 'sans n°' : v.voyage;
         return '<div class="carte" data-v="' + esc(v.voyage) + '" style="border-left:6px solid ' + (v.statut === 'a_completer' ? 'var(--amber)' : 'var(--primary)') + '">'
             + '<div class="barre" style="margin-bottom:8px">'
             + '<b style="font-size:16px">' + esc(v.camion) + '-CAMION · voyage ' + esc(voy) + '</b>'
@@ -21268,7 +21270,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<td><input data-f="transitaire" list="expListeTransitaires" value="' + esc(l.transitaire || '') + '" style="width:160px"></td>'
             + '<td><input data-f="traction" list="expListeTractions" value="' + esc(l.traction || '') + '" style="width:100px"></td>'
             + (fus ? '<td class="exp-voy"' + fus + '>' + (v.cree ? '<input id="expEdVoy" inputmode="numeric" maxlength="12" value="' + esc(v.voyage) + '" style="width:100px">'
-                : '<b>' + esc(/^SV/.test(v.voyage) ? '(sans n°)' : v.voyage) + '</b>') + '</td>' : '')
+                : '<b>' + esc(/^SV/.test(v.voyage) ? 'sans n°' : v.voyage) + '</b>') + '</td>' : '')
             + '<td class="exp-rdv"><label><input data-f="rdv" type="checkbox"' + (l.rdv ? ' checked' : '') + '> OK</label></td>'
             + '<td class="exp-stw"><label><input data-f="saisieStw" type="checkbox"' + (l.saisieStw ? ' checked' : '') + '> SAISIE</label></td>'
             + '<td><input data-f="observation" maxlength="200" value="' + esc(l.observation || '') + '" style="width:160px"></td>'
@@ -21304,11 +21306,11 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             : { cree: true, voyage: '', date: jour, heure: '', datePlan: jour, semi: '', tracteur: '' };
         $('#expAVenir').innerHTML = '';
         $('#expListe').innerHTML = '<div class="carte" style="border:2px solid var(--primary)">'
-            + '<h2>' + (tete.cree ? 'Nouveau voyage export' : (v.statut === 'valide' ? 'Modifier' : 'Compléter') + ' le voyage ' + esc(/^SV/.test(v.voyage) ? '(sans n°)' : v.voyage)) + '</h2>'
-            + '<p class="note">Même grille que le fichier EXPORT LE HAVRE + RUNGIS. Les colonnes violettes servent au mail de l\'exploitation. Obligatoire : remorque, nom du client, palettes, date et heure de chargement, voyage, heure de départ et ordre (de 10 en 10, le client chargé en premier a l\'ordre le plus haut).</p>'
+            + '<h2>' + (tete.cree ? 'Nouveau voyage export' : (v.statut === 'valide' ? 'Modifier' : 'Compléter') + ' le voyage ' + esc(/^SV/.test(v.voyage) ? 'sans n°' : v.voyage)) + '</h2>'
+            + '<p class="note">Même grille que le fichier EXPORT LE HAVRE + RUNGIS. Les colonnes violettes servent au mail de l\'exploitation. Ordre de chargement de 10 en 10 : le client chargé en premier a l\'ordre le plus haut.</p>'
             + '<div class="exp-tete"><div class="exp-camion">' + (v ? esc(v.camion) + '-CAMION' : 'NOUVEAU CAMION') + '</div>'
-            + '<div class="champ"><label>REMORQUE * (immatriculation ou transporteur)</label><input id="expEdSemi" maxlength="40" value="' + esc(tete.semi) + '"></div>'
-            + '<div class="champ"><label>TRACTEUR (facultatif)</label><input id="expEdTract" maxlength="40" value="' + esc(tete.tracteur) + '"></div></div>'
+            + '<div class="champ"><label>REMORQUE *</label><input id="expEdSemi" maxlength="40" value="' + esc(tete.semi) + '"></div>'
+            + '<div class="champ"><label>TRACTEUR</label><input id="expEdTract" maxlength="40" value="' + esc(tete.tracteur) + '"></div></div>'
             + '<div class="tab"><table class="mini exp-grille" id="expEdLignes"></table></div>'
             + (ret.length ? '<p class="note" style="margin-top:8px">Retiré(s) de l\'ancien fichier, non repris : ' + ret.map(l => esc(l.client)).join(', ') + '</p>' : '')
             + '<div id="expEdPlanning"></div>'
@@ -21351,7 +21353,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         if (!lignes.length) { err('Au moins un client.'); return; }
         const voy = cree ? g.v.voyage : v.voyage;
         if (cree && !/^\d{4,12}$/.test(voy)) { err('N° de voyage : 4 à 12 chiffres.'); return; }
-        if (!g.v.semi) { err('Remorque à renseigner (immatriculation ou transporteur).'); return; }
+        if (!g.v.semi) { err('Remorque à renseigner.'); return; }
         if (!g.v.date) { err('Date de chargement manquante.'); return; }
         if (!/^\d{2}:\d{2}$/.test(g.v.heure)) { err('Heure de chargement manquante.'); return; }
         const manque = lignes.find(l => !l.client || !/^\d{2}:\d{2}$/.test(l.heureDep) || !/^\d{1,3}$/.test(l.ordre) || !/^\d{1,3}([.,]\d+)?$/.test(l.palettes));
@@ -21424,7 +21426,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const palCl = c => nb(c.palHetero) + nb(c.palHomo);
     const colisCl = c => nb(c.colisHetero) + nb(c.colisHomo);
     const palTr = c => (c.transport || []).reduce((s, t) => s + nb(t.palettes), 0);
-    const voyTxt = t => (/^SV/.test(t.voyage) ? '(sans n°)' : t.voyage) + ' · ' + t.camion + '-CAMION' + (t.statut === 'valide' ? '' : ' (à compléter)');
+    const voyTxt = t => (/^SV/.test(t.voyage) ? 'sans n°' : t.voyage) + ' · ' + t.camion + '-CAMION' + (t.statut === 'valide' ? '' : ' · à compléter');
 
     function planCharger(silencieux) {
         if (P.chargement) return;
@@ -21472,7 +21474,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                     + '<td class="num">' + esc(c.palHomo ?? '') + '</td><td class="num">' + esc(c.colisHomo ?? '') + '</td>'
                     + '<td class="num"><b>' + (c.client ? palCl(c) : '') + '</b></td><td class="num"><b>' + (c.client ? colisCl(c) : '') + '</b></td>'
                     + '<td class="exp-mail">' + ((c.transport || []).map(t => esc(voyTxt(t))).join('<br>') || '<span class="note">—</span>') + '</td>'
-                    + '<td class="exp-mail num' + (ecart ? ' ecart' : '') + '"' + (ecart ? ' title="Écart avec le planning (' + palCl(c) + ' pal.)"' : '') + '>'
+                    + '<td class="exp-mail num' + (ecart ? ' ecart' : '') + '"' + (ecart ? ' title="Planning : ' + palCl(c) + ' pal."' : '') + '>'
                     + ((c.transport || []).length ? pt + (ecart ? ' ⚠' : '') : '') + '</td></tr>';
             });
             const s = k => d.clients.reduce((a, c) => a + nb(c[k]), 0);
@@ -21519,7 +21521,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const ok = (idc, v, lib) => '<label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="' + idc + '"' + (v ? ' checked' : '') + '> ' + lib + '</label>';
         $('#expPlanListe').innerHTML = '<div class="carte" style="border:2px solid var(--primary)">'
             + '<h2>' + (d ? 'Modifier le dossier' : 'Nouveau dossier export') + '</h2>'
-            + '<p class="note">Colis : vous pouvez taper le détail comme dans le fichier (ex. 45+46+70), le total est calculé. Obligatoire : nom du client.</p>'
+            + '<p class="note">Colis : le détail 45+46+70 est additionné tout seul.</p>'
             + '<div class="barre" style="align-items:flex-end">'
             + '<div class="champ"><label>MOIS DU PLANNING</label><input type="month" id="expDosMois" value="' + esc(String(t.mois).slice(0, 7)) + '"></div>'
             + '<div class="champ"><label>DATE EXTRACTION</label><input type="date" id="expDosExt" value="' + esc(t.dateExtraction || '') + '"></div>'
@@ -21622,7 +21624,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 const props = [];
                 (r.dossiers || []).forEach(d => d.clients.forEach(c => { if (!(c.transport || []).length && !deja.has(c.nClient)) props.push({ d, c }); }));
                 const zone = $('#expEdPlanning');
-                if (!props.length) { zone.innerHTML = '<p class="note" style="margin-top:8px">Aucun client du planning à reprendre autour du ' + esc(fr(dch)) + ' (chargement prévu de 3 jours avant à 3 jours après, sans voyage).</p>'; return; }
+                if (!props.length) { zone.innerHTML = '<p class="note" style="margin-top:8px">Aucun client du planning à reprendre autour du ' + esc(fr(dch)) + '.</p>'; return; }
                 zone.innerHTML = '<div class="carte" style="margin-top:10px;background:#eeecfb"><b>📅 Planning pilotage : chargements prévus autour du ' + esc(fr(dch)) + '</b>'
                     + '<div class="tab"><table class="mini"><tr><th></th><th>Chargement prévu</th><th>Client</th><th>N° client → code client</th><th>Tournée</th><th>Palettes</th><th>Colis</th></tr>'
                     + props.map((x, i) => '<tr><td><input type="checkbox" data-pi="' + i + '"' + (String(x.d.dateChg) === dch ? ' checked' : '') + '></td><td>' + esc(fr(String(x.d.dateChg)))
