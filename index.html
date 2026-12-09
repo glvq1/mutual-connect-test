@@ -4367,17 +4367,11 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                             <span class="db-mod-t">Expédition</span>
                             <span class="db-mod-d">Gestion des emballages</span>
                         </div>
-                        <!-- [EXPORTS] tuile sur l'accueil uniquement (retirée du bloc Expédition) -->
-                        <div class="db-mod m-exp" role="button" tabindex="0" onclick="showForm('formExports')">
+                        <!-- [EXPORTS] bloc Export : planning du pilotage + voyages du transport (deux tuiles séparées) -->
+                        <div class="db-mod m-exp" role="button" tabindex="0" onclick="showBloc('menuExport')">
                             <span class="db-mod-top"><span class="db-mod-ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.7 3.7 5.7 3.7 9s-1.2 6.3-3.7 9c-2.5-2.7-3.7-5.7-3.7-9S9.5 5.7 12 3z"/></svg></span></span>
-                            <span class="db-mod-t">Exports</span>
-                            <span class="db-mod-d">Voyages Le Havre et Rungis</span>
-                        </div>
-                        <!-- [PLANNING] planning export du pilotage : tuile à part pour que pilotage et transport ne se gênent pas -->
-                        <div class="db-mod m-exp" role="button" tabindex="0" onclick="showForm('formPlanExport')">
-                            <span class="db-mod-top"><span class="db-mod-ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span></span>
-                            <span class="db-mod-t">Planning export</span>
-                            <span class="db-mod-d">Dossiers du pilotage, reliés aux voyages</span>
+                            <span class="db-mod-t">Export</span>
+                            <span class="db-mod-d">Planning pilotage et voyages transport</span>
                         </div>
                         <!-- [CONFIG] « Opérateurs borne » déplacé dans Configuration (engrenage de l'en-tête) -->
                         <div class="db-mod m-vet" role="button" tabindex="0" onclick="showBloc('menuVetements')">
@@ -5077,10 +5071,10 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <!-- ===== [EXPORTS] EXPORTS LE HAVRE + RUNGIS ===== -->
         <div id="formExports" class="form-section sc">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
-            <div class="form-header"><div class="form-icon">🌍</div><div class="form-title">Exports</div></div>
+            <div class="form-header"><div class="form-icon">🚚</div><div class="form-title">Voyages transport</div></div>
             <div class="info-box">
                 <div class="info-box-title">ℹ️ Information</div>
-                <div class="info-box-text">L'appli remplace le fichier « EXPORT LE HAVRE + RUNGIS » : le transport saisit chaque voyage dans la même grille que le fichier et le valide, l'exploitation reçoit le mail et une notification. Le pilotage saisit les n° de tournée, qui remontent dans les synthèses de chargement.</div>
+                <div class="info-box-text">L'appli remplace le fichier « EXPORT LE HAVRE + RUNGIS » : le transport saisit chaque voyage dans la même grille que le fichier et le valide, l'exploitation reçoit le mail et une notification. Le pilotage saisit les n° de tournée, qui remontent dans les synthèses de chargement. « 📅 Reprendre du planning » remplit la grille avec les clients prévus par le pilotage (tuile Planning pilotage).</div>
             </div>
             <div class="sc-onglets" id="expOnglets"><button type="button" data-p="voy" aria-pressed="true">🚚 Voyages</button><button type="button" data-p="acc" aria-pressed="false">🔒 Accès transport</button><button type="button" data-p="hist" aria-pressed="false">📊 Historique</button></div>
             <div class="sc-pane on" id="expP-voy">
@@ -5121,10 +5115,10 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
         <!-- ===== [PLANNING] PLANNING EXPORT DU PILOTAGE (tuile séparée des voyages du transport) ===== -->
         <div id="formPlanExport" class="form-section sc">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
-            <div class="form-header"><div class="form-icon">📅</div><div class="form-title">Planning export</div></div>
+            <div class="form-header"><div class="form-icon">📅</div><div class="form-title">Planning pilotage</div></div>
             <div class="info-box">
                 <div class="info-box-title">ℹ️ Information</div>
-                <div class="info-box-text">Remplace le fichier « Planning Export 2026 », saisi par le pilotage (mot de passe Pilotage). Les colonnes violettes viennent des voyages du transport (tuile Exports), reliés par le N° client (= code client) et la date de chargement. Le chargement passe en OK tout seul quand tous les voyages du dossier sont validés ; ⚠ = écart de palettes entre le planning et le transport.</div>
+                <div class="info-box-text">Remplace le fichier « Planning Export 2026 », saisi par le pilotage (mot de passe Pilotage). Les colonnes violettes viennent des voyages du transport (tuile Voyages transport), reliés par le N° client (= code client) et la date de chargement. Le chargement passe en OK tout seul quand tous les voyages du dossier sont validés ; ⚠ = écart de palettes entre le planning et le transport.</div>
             </div>
             <div class="barre">
                 <button type="button" class="btn s" id="expPlanPrec" aria-label="Mois précédent">◀</button>
@@ -6624,6 +6618,28 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
             <div class="form-group" style="margin-top:22px;">
                 <label class="field-label">Dernières commandes</label>
                 <div id="bnnHisto"><div class="op-vide">Chargement…</div></div>
+            </div>
+        </div>
+
+        <!-- ===== [EXPORTS] SOUS-MENU EXPORT : chaque acteur a sa tuile (pilotage / transport) ===== -->
+        <div id="menuExport" class="sous-menu">
+            <button class="back-button" onclick="backToAccueil()">← Retour à l'accueil</button>
+            <div class="form-header"><div class="form-icon">🌍</div><div class="form-title">Export</div></div>
+            <div class="menu-grid">
+                <div class="menu-card" onclick="showForm('formPlanExport')">
+                    <div class="menu-card-icon">📅</div>
+                    <div class="menu-card-text">
+                        <div class="menu-card-title">Planning pilotage</div>
+                        <div class="menu-card-description">Dossiers export : extraction, fin de prépa, chargement, palettes et colis (mot de passe Pilotage)</div>
+                    </div>
+                </div>
+                <div class="menu-card" onclick="showForm('formExports')">
+                    <div class="menu-card-icon">🚚</div>
+                    <div class="menu-card-text">
+                        <div class="menu-card-title">Voyages transport</div>
+                        <div class="menu-card-description">Camions Le Havre et Rungis, mail à l'exploitation (mot de passe Transport)</div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -10780,7 +10796,7 @@ const FORM_TO_BLOC = {
     form8: 'menuTechnique', form9: 'menuTechnique', formMateriel: 'menuTechnique', // [MATÉRIEL]
     formRollsIso: 'menuExpedition', formRollsIsoHisto: 'menuExpedition', formBonEmballage: 'menuExpedition', formBonsHisto: 'menuExpedition',
     formChgBureau: 'menuExpedition', formChgAgent: 'menuExpedition', formChgSemaine: 'menuExpedition', // [CHARGEMENT]
-    // [EXPORTS] formExports : ouvert depuis l'accueil, retour à l'accueil
+    formExports: 'menuExport', formPlanExport: 'menuExport', // [EXPORTS] bloc Export
     formBorneChauffeur: 'menuExpedition', // [BORNE CHAUFFEUR]
     formIndicateurs: 'menuExploit', // [INDICATEURS]
     formPause: 'menuLocaux', formChambre: 'menuLocaux', formToilettes: 'menuLocaux', formVestiaire: 'menuLocaux', formDivers: 'menuLocaux',
@@ -17087,7 +17103,7 @@ const MC_ICONE_ECRAN = {
     form2: 'warn', form6: 'print', form4: 'film', formEngins: 'engin', form8: 'porte', form9: 'crayon', formMateriel: 'pc',
     formRollsIso: 'neige', formRollsIsoHisto: 'agenda', formBonEmballage: 'bon', formBonsHisto: 'liste',
     formChgBureau: 'synthese', formChgAgent: 'tablette', formChgSemaine: 'chart', // [CHARGEMENT]
-    formExports: 'expe', // [EXPORTS]
+    formExports: 'expe', menuExport: 'expe', // [EXPORTS]
     formPlanExport: 'agenda', // [PLANNING]
     formIndicateurs: 'chart', // [INDICATEURS]
     formRemontees: 'chart', formDemande: 'idee',
@@ -17456,7 +17472,7 @@ const NOTIF_BLOCS = [
     // [CHAUFFEUR] arrivées annoncées à la borne chauffeur (Chargement.gs → notifierChauffeur_)
     { id: 'chauffeurs', titre: 'Arrivées chauffeurs', detail: 'Chauffeur arrivé à la borne : tournée, T° du camion, FRC expiré',
       evenements: ['chauffeurs'] },
-    { id: 'exports', titre: 'Exports', detail: 'Voyage export validé ou modifié par le transport, tournée saisie par le pilotage',
+    { id: 'exports', titre: 'Exports', detail: 'Voyage export validé ou modifié par le transport, tournée saisie par le pilotage, dossier du planning créé ou modifié',
       evenements: ['exports'] } // [EXPORTS]
 ].filter(b => MC_MASQUES.notifs.indexOf(b.id) === -1); // [ENV] notifications des écrans gardés en test
 
@@ -21616,7 +21632,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         });
     };
 
-    // [PLANNING] tuile « Planning export »
+    // [PLANNING] tuile « Planning pilotage » (bloc Export)
     window.expPlanOuvrir = () => { P.edition = null; P.mois = moisDe(isoDe(new Date())); planCharger(false); };
     window.expPlanRelire = () => { if (!P.edition) planCharger(true); };
     window.expPlanOccupe = () => envois > 0 || P.chargement || !!P.edition;
