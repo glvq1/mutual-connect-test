@@ -3580,8 +3580,6 @@ html.mc-sombre .ga-extra input.ga-autre-t, html.mc-sombre .ga-extra input.ga-po-
 .sc .tab .exp-plan th { background: #445566; color: #fff; text-align: center; white-space: normal; font-size: 11px; line-height: 1.2; }
 .sc .tab .exp-plan th.exp-mail { background: #4a3fb0; }
 .sc .tab .exp-plan td { vertical-align: middle; }
-.sc .tab .exp-plan td.ok { background: var(--green-bg); color: var(--green); font-weight: 800; text-align: center; }
-.sc .tab .exp-plan td.ok-vide { text-align: center; color: #bbb; }
 .sc .tab .exp-plan td.exp-mail { background: #eeecfb; }
 .sc .tab .exp-plan td.ecart { background: #ffd9a8; font-weight: 800; }
 .sc .tab .exp-plan tr.dos td { background: var(--soft); font-weight: 700; }
@@ -5118,7 +5116,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
             <div class="form-header"><div class="form-icon">📅</div><div class="form-title">Planning pilotage</div></div>
             <div class="info-box">
                 <div class="info-box-title">ℹ️ Information</div>
-                <div class="info-box-text">Remplace le fichier « Planning Export 2026 », saisi par le pilotage (mot de passe Pilotage). Les colonnes violettes viennent des voyages du transport (tuile Voyages transport), reliés par le N° client (= code client) et la date de chargement. Le chargement passe en OK tout seul quand tous les voyages du dossier sont validés ; ⚠ = écart de palettes entre le planning et le transport.</div>
+                <div class="info-box-text">Remplace le fichier « Planning Export 2026 », saisi par le pilotage (mot de passe Pilotage). Les colonnes violettes viennent des voyages du transport (tuile Voyages transport), reliés par le N° client (= code client) et la date de chargement. ⚠ = écart de palettes entre le planning et le transport.</div>
             </div>
             <div class="barre">
                 <button type="button" class="btn s" id="expPlanPrec" aria-label="Mois précédent">◀</button>
@@ -21371,7 +21369,6 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             .withFailureHandler(e => { P.chargement = false; if (!silencieux) { hideLoading(); err('Lecture du planning impossible : ' + e.message); } })
             .expPlanning(P.mois, finMois(P.mois));
     }
-    function okTd(v, auto) { return v ? '<td class="ok">✔</td>' : auto ? '<td class="ok" title="Coché tout seul : voyages validés par le transport">✔ auto</td>' : '<td class="ok-vide">·</td>'; }
     function planRendre() {
         $('#expPlanMois').textContent = moisTxt(P.mois);
         $('#expPilVerrou').hidden = true;
@@ -21380,13 +21377,13 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         $('#expPlanResume').textContent = ds.length + ' dossier(s) · ' + tot.p + ' pal. · ' + tot.c + ' colis';
         if (!ds.length) { $('#expPlanListe').innerHTML = '<div class="carte"><p class="note" style="margin:0">Aucun dossier export pour ce mois.</p></div>'; return; }
         const th = (t, c) => '<th' + (c ? ' class="' + c + '"' : '') + '>' + t + '</th>';
-        let h = '<div class="tab"><table class="mini exp-plan"><tr>' + th('CLIENTS') + th('DATE EXTRACTION') + th('OK') + th('DATE FIN DE PREP') + th('OK')
-            + th('DATE DE CHARGEMENT') + th('OK') + th('N° CLIENT') + th('OK') + th('PAL. HÉTÉRO') + th('COLIS HÉTÉRO') + th('PAL. HOMO') + th('COLIS HOMO')
+        let h = '<div class="tab"><table class="mini exp-plan"><tr>' + th('CLIENTS') + th('DATE EXTRACTION') + th('DATE FIN DE PREP')
+            + th('DATE DE CHARGEMENT') + th('N° CLIENT') + th('PAL. HÉTÉRO') + th('COLIS HÉTÉRO') + th('PAL. HOMO') + th('COLIS HOMO')
             + th('TOTAL PALETTES') + th('TOTAL COLIS') + th('VOYAGE TRANSPORT', 'exp-mail') + th('PAL. TRANSPORT', 'exp-mail') + th('TOURNÉE', 'exp-mail') + '</tr>';
         ds.forEach(d => {
             const cl = d.clients.length ? d.clients : [{ client: '', transport: [] }];
             const n = cl.length, fus = ' rowspan="' + n + '"';
-            h += '<tr class="dos"><td colspan="18"><div class="barre" style="margin:0">'
+            h += '<tr class="dos"><td colspan="14"><div class="barre" style="margin:0">'
                 + '<button type="button" class="btn s" data-dos="' + d.id + '" style="min-height:32px">🔒 Modifier</button>'
                 + '<span>' + (d.dateChg ? 'Chargement ' + esc(jourFr(String(d.dateChg))) : 'Chargement à fixer') + ' · ' + d.clients.length + ' client(s)</span>'
                 + (d.crossDock ? '<span class="st st-dispo">Cross dock</span>' : '')
@@ -21395,10 +21392,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             cl.forEach((c, i) => {
                 const pt = palTr(c), ecart = (c.transport || []).length && pt !== palCl(c);
                 h += '<tr><td>' + esc(c.client) + '</td>'
-                    + (i === 0 ? '<td' + fus + '>' + esc(d.crossDock && !d.dateExtraction ? 'CROSS DOCK' : fr(d.dateExtraction || '')) + '</td>' + okTd(d.okExtraction).replace('<td', '<td' + fus) : '')
-                    + '<td>' + esc(fr(c.dateFinPrep || '')) + '</td>' + okTd(c.okPrep)
-                    + (i === 0 ? '<td' + fus + '>' + esc(fr(d.dateChg || '')) + '</td>' + okTd(d.okChg, d.okChgAuto).replace('<td', '<td' + fus) : '')
-                    + '<td>' + esc(c.nClient || '') + '</td>' + okTd(c.okClient)
+                    + (i === 0 ? '<td' + fus + '>' + esc(d.crossDock && !d.dateExtraction ? 'CROSS DOCK' : fr(d.dateExtraction || '')) + '</td>' : '')
+                    + '<td>' + esc(fr(c.dateFinPrep || '')) + '</td>'
+                    + (i === 0 ? '<td' + fus + '>' + esc(fr(d.dateChg || '')) + '</td>' : '')
+                    + '<td>' + esc(c.nClient || '') + '</td>'
                     + '<td class="num">' + esc(c.palHetero ?? '') + '</td><td class="num">' + esc(c.colisHetero ?? '') + '</td>'
                     + '<td class="num">' + esc(c.palHomo ?? '') + '</td><td class="num">' + esc(c.colisHomo ?? '') + '</td>'
                     + '<td class="num"><b>' + (c.client ? palCl(c) : '') + '</b></td><td class="num"><b>' + (c.client ? colisCl(c) : '') + '</b></td>'
@@ -21408,7 +21405,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                     + '<td class="exp-mail">' + esc(tourneesCl(c)) + '</td></tr>';
             });
             const s = k => d.clients.reduce((a, c) => a + nb(c[k]), 0);
-            h += '<tr class="exp-total"><td colspan="8"></td><td>TOTAL</td><td class="num">' + s('palHetero') + '</td><td class="num">' + s('colisHetero') + '</td>'
+            h += '<tr class="exp-total"><td colspan="4"></td><td>TOTAL</td><td class="num">' + s('palHetero') + '</td><td class="num">' + s('colisHetero') + '</td>'
                 + '<td class="num">' + s('palHomo') + '</td><td class="num">' + s('colisHomo') + '</td><td class="num">' + (s('palHetero') + s('palHomo')) + '</td>'
                 + '<td class="num">' + (s('colisHetero') + s('colisHomo')) + '</td><td colspan="3"></td></tr>';
         });
@@ -21447,16 +21444,16 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const d = id ? (P.dossiers || []).find(x => x.id === id) : null;
         if (id && !d) { err('Dossier introuvable : rechargez le planning.'); return; }
         P.edition = { id: id || null, suppr: false };
-        const t = d || { mois: P.mois, dateExtraction: '', okExtraction: false, dateChg: '', okChg: false, crossDock: false, clients: [] };
+        const t = d || { mois: P.mois, dateExtraction: '', dateChg: '', crossDock: false, clients: [] };
         const ok = (idc, v, lib) => '<label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="' + idc + '"' + (v ? ' checked' : '') + '> ' + lib + '</label>';
         $('#expPlanListe').innerHTML = '<div class="carte" style="border:2px solid var(--primary)">'
             + '<h2>' + (d ? 'Modifier le dossier' : 'Nouveau dossier export') + '</h2>'
             + '<p class="note">Colis : vous pouvez taper le détail comme dans le fichier (ex. 45+46+70), le total est calculé. Obligatoire : nom du client.</p>'
             + '<div class="barre" style="align-items:flex-end">'
             + '<div class="champ"><label>MOIS DU PLANNING</label><input type="month" id="expDosMois" value="' + esc(String(t.mois).slice(0, 7)) + '"></div>'
-            + '<div class="champ"><label>DATE EXTRACTION</label><input type="date" id="expDosExt" value="' + esc(t.dateExtraction || '') + '"></div>' + ok('expDosExtOk', t.okExtraction, 'OK')
-            + '<div class="champ"><label>DATE DE CHARGEMENT</label><input type="date" id="expDosChg" value="' + esc(t.dateChg || '') + '"></div>' + ok('expDosChgOk', t.okChg, 'OK')
-            + ok('expDosCd', t.crossDock, 'Cross dock') + '</div>'
+            + '<div class="champ"><label>DATE EXTRACTION</label><input type="date" id="expDosExt" value="' + esc(t.dateExtraction || '') + '"></div>'
+            + '<div class="champ"><label>DATE DE CHARGEMENT</label><input type="date" id="expDosChg" value="' + esc(t.dateChg || '') + '"></div>'
+            + ok('expDosCd', t.crossDock, 'Cross dock (consigne spécifique)') + '</div>'
             + '<div class="tab"><table class="mini exp-grille" id="expDosLignes"></table></div>'
             + '<div class="barre" style="margin:12px 0 0"><button type="button" class="btn s" id="expDosAjout">＋ Client</button><span style="flex:1"></span>'
             + (d ? '<button type="button" class="btn s" id="expDosSuppr" style="color:var(--red)">🗑 Supprimer le dossier</button>' : '')
@@ -21480,21 +21477,19 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     function planGrille(cl) {
         const th = t => '<th>' + t + '</th>';
         const tab = $('#expDosLignes');
-        tab.innerHTML = '<tr>' + th('CLIENTS *') + th('N° CLIENT') + th('OK') + th('DATE FIN DE PREP') + th('OK') + th('PAL. HÉTÉRO') + th('COLIS HÉTÉRO')
+        tab.innerHTML = '<tr>' + th('CLIENTS *') + th('N° CLIENT') + th('DATE FIN DE PREP') + th('PAL. HÉTÉRO') + th('COLIS HÉTÉRO')
             + th('PAL. HOMO') + th('COLIS HOMO') + th('TOTAL PAL.') + th('TOTAL COLIS') + th('') + '</tr>'
             + cl.map(c => '<tr data-id="' + esc(c.id || '') + '">'
                 + '<td class="exp-cli"><input data-f="client" maxlength="80" value="' + esc(c.client || '') + '" style="width:220px"></td>'
                 + '<td><input data-f="nClient" maxlength="60" value="' + esc(c.nClient || '') + '" style="width:120px" placeholder="6402-10100"></td>'
-                + '<td style="text-align:center"><input data-f="okClient" type="checkbox"' + (c.okClient ? ' checked' : '') + '></td>'
                 + '<td><input data-f="dateFinPrep" type="date" value="' + esc(c.dateFinPrep || '') + '" style="width:132px"></td>'
-                + '<td style="text-align:center"><input data-f="okPrep" type="checkbox"' + (c.okPrep ? ' checked' : '') + '></td>'
                 + '<td><input data-f="palHetero" inputmode="decimal" value="' + esc(c.palHetero ?? '') + '" style="width:58px"></td>'
                 + '<td><input data-f="colisHetero" value="' + esc(c.colisHetero ?? '') + '" style="width:90px"></td>'
                 + '<td><input data-f="palHomo" inputmode="decimal" value="' + esc(c.palHomo ?? '') + '" style="width:58px"></td>'
                 + '<td><input data-f="colisHomo" value="' + esc(c.colisHomo ?? '') + '" style="width:90px"></td>'
                 + '<td data-tp style="text-align:right;font-weight:800"></td><td data-tc style="text-align:right;font-weight:800"></td>'
                 + '<td><button type="button" class="btn s" data-suppr style="min-height:32px;padding:0 10px" aria-label="Retirer le client">✕</button></td></tr>').join('')
-            + '<tr class="exp-total"><td colspan="5" style="text-align:right;font-weight:800">TOTAL</td><td colspan="4"></td><td class="exp-tot" id="expDosTp"></td><td class="exp-tot" id="expDosTc"></td><td></td></tr>';
+            + '<tr class="exp-total"><td colspan="3" style="text-align:right;font-weight:800">TOTAL</td><td colspan="4"></td><td class="exp-tot" id="expDosTp"></td><td class="exp-tot" id="expDosTc"></td><td></td></tr>';
         const totaux = () => {
             let tp = 0, tc = 0;
             tab.querySelectorAll('tr[data-id]').forEach(tr => {
@@ -21515,7 +21510,6 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const o = { id: tr.dataset.id ? Number(tr.dataset.id) : null };
             ['client', 'nClient', 'dateFinPrep', 'palHetero', 'palHomo'].forEach(f => o[f] = q(f).value.trim());
             ['colisHetero', 'colisHomo'].forEach(f => { const v = q(f).value.trim(); o[f] = v === '' ? '' : String(sommeColis(v)); });
-            o.okClient = q('okClient').checked; o.okPrep = q('okPrep').checked;
             return o;
         });
     }
@@ -21525,8 +21519,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         if (sans) { err('Nom du client manquant (N° ' + (sans.nClient || '?') + ').'); return; }
         const m = $('#expDosMois').value;
         if (!m) { err('Choisissez le mois du planning.'); return; }
-        const donnees = { id: P.edition.id, mois: m + '-01', dateExtraction: $('#expDosExt').value, okExtraction: $('#expDosExtOk').checked,
-            dateChg: $('#expDosChg').value, okChg: $('#expDosChgOk').checked, crossDock: $('#expDosCd').checked, clients: cl };
+        const donnees = { id: P.edition.id, mois: m + '-01', dateExtraction: $('#expDosExt').value,
+            dateChg: $('#expDosChg').value, crossDock: $('#expDosCd').checked, clients: cl };
         envois++; showLoading();
         google.script.run
             .withSuccessHandler(r => {
@@ -21586,12 +21580,11 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const parMois = {};
             (r.dossiers || []).forEach(d => (parMois[String(d.mois)] = parMois[String(d.mois)] || []).push(d));
             const N = t => ({ t, type: 'nombre', l: 11 }), D = t => ({ t, type: 'date', l: 13 }), T = (t, l) => ({ t, l: l || 6 });
-            const colsTab = [{ t: 'CLIENTS', l: 38 }, D('DATE EXTRACTION'), T('OK'), D('DATE FIN DE PREP'), T('OK'), D('DATE DE CHARGEMENT'), T('OK'), { t: 'N° CLIENT', l: 18 }, T('OK'),
+            const colsTab = [{ t: 'CLIENTS', l: 38 }, D('DATE EXTRACTION'), D('DATE FIN DE PREP'), D('DATE DE CHARGEMENT'), { t: 'N° CLIENT', l: 18 },
                 N('Nombre de palettes Hétéro'), N('Nombre de colis Hétéro'), N('Nombre de palettes Homo'), N('Nombre de colis Homo'), N('TOTAL PALETTES'), N('TOTAL COLIS'),
                 { t: 'VOYAGE TRANSPORT', l: 26, agg: false }, N('PALETTES TRANSPORT'), { t: 'TOURNÉE', l: 12, agg: false }];
             const colsFac = [D('Date chargmt'), { t: 'DESTINATION', l: 38 }, N("Nbre de colis à l'extraction"), T('Contrôle 100 %', 10), N('HÉTÉRO Palettes'), N('HÉTÉRO Colis'),
                 N('HOMOGÈNE Palettes'), N('HOMOGÈNE Colis'), N('Palettes chargées')];
-            const x = v => v ? 'X' : '';
             const tabs = [], facs = [], cross = [];
             Object.keys(parMois).sort().forEach(m => {
                 const lt = [], lf = [];
@@ -21599,8 +21592,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                     const cl = d.clients.length ? d.clients : [{ client: '', transport: [] }];
                     cl.forEach((c, i) => {
                         const pt = palTr(c), deb = i === 0;
-                        lt.push([c.client, deb ? (d.dateExtraction || (d.crossDock ? 'CROSS DOCK' : '')) : '', deb ? x(d.okExtraction) : '', c.dateFinPrep || '', x(c.okPrep),
-                            deb ? d.dateChg || '' : '', deb ? (d.okChg ? 'X' : d.okChgAuto ? 'X (auto)' : '') : '', c.nClient || '', x(c.okClient),
+                        lt.push([c.client, deb ? (d.dateExtraction || (d.crossDock ? 'CROSS DOCK' : '')) : '', c.dateFinPrep || '',
+                            deb ? d.dateChg || '' : '', c.nClient || '',
                             c.client ? nb(c.palHetero) : '', c.client ? nb(c.colisHetero) : '', c.client ? nb(c.palHomo) : '', c.client ? nb(c.colisHomo) : '',
                             c.client ? palCl(c) : '', c.client ? colisCl(c) : '', (c.transport || []).map(voyTxt).join(' / '), (c.transport || []).length ? pt : '', tourneesCl(c)]);
                         if (c.client) lf.push([deb ? d.dateChg || '' : '', c.client, colisCl(c), '', nb(c.palHetero), nb(c.colisHetero), nb(c.palHomo), nb(c.colisHomo),
@@ -21608,7 +21601,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                         if (c.client && d.crossDock) cross.push([c.client, c.nClient || '', nb(c.palHetero), nb(c.colisHetero), nb(c.palHomo), nb(c.colisHomo), palCl(c), colisCl(c), d.dateChg || '']);
                     });
                     const s = k => d.clients.reduce((a, c) => a + nb(c[k]), 0);
-                    lt.push({ s: 'total', v: ['', '', '', '', '', '', '', 'TOTAL', '', s('palHetero'), s('colisHetero'), s('palHomo'), s('colisHomo'),
+                    lt.push({ s: 'total', v: ['', '', '', '', 'TOTAL', s('palHetero'), s('colisHetero'), s('palHomo'), s('colisHomo'),
                         s('palHetero') + s('palHomo'), s('colisHetero') + s('colisHomo')] });
                 });
                 tabs.push({ titre: 'MOIS ' + moisTxt(m), colonnes: colsTab, lignes: lt, total: { libelle: 'Nombre total palettes/colis ' + moisTxt(m) } });
