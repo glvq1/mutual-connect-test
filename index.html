@@ -21453,7 +21453,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="champ"><label>MOIS DU PLANNING</label><input type="month" id="expDosMois" value="' + esc(String(t.mois).slice(0, 7)) + '"></div>'
             + '<div class="champ"><label>DATE EXTRACTION</label><input type="date" id="expDosExt" value="' + esc(t.dateExtraction || '') + '"></div>'
             + '<div class="champ"><label>DATE DE CHARGEMENT</label><input type="date" id="expDosChg" value="' + esc(t.dateChg || '') + '"></div>'
-            + ok('expDosCd', t.crossDock, 'Cross dock (consigne spécifique)') + '</div>'
+            + ok('expDosCd', t.crossDock, 'Cross dock') + '</div>'
             + '<div class="tab"><table class="mini exp-grille" id="expDosLignes"></table></div>'
             + '<div class="barre" style="margin:12px 0 0"><button type="button" class="btn s" id="expDosAjout">＋ Client</button><span style="flex:1"></span>'
             + (d ? '<button type="button" class="btn s" id="expDosSuppr" style="color:var(--red)">🗑 Supprimer le dossier</button>' : '')
