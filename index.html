@@ -11793,9 +11793,7 @@ function mcChoisirSite(id) {
     const ici = id === mcSiteAppareil();
     if (!ici && mcAccesSite_(id)) { mcFermerSites(); mcChangerSiteAppareil(id, s.nom); return; }
     mcSiteVise = s;
-    const origine = !mcSiteOrigine_() || mcSiteOrigine_() === id;
-    document.getElementById('siteMdpTitre').textContent = 'Mot de passe Admin de « ' + s.nom + ' »'
-        + (origine ? ' (site de cet appareil)' : ' (accès 8 h, puis redemandé)');
+    document.getElementById('siteMdpTitre').textContent = 'Mot de passe Admin de « ' + s.nom + ' »';
     document.getElementById('siteMdpZone').style.display = '';
     document.getElementById('siteMdp').focus();
 }
