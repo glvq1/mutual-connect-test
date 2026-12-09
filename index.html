@@ -21274,7 +21274,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<td class="exp-rdv"><label><input data-f="rdv" type="checkbox"' + (l.rdv ? ' checked' : '') + '> OK</label></td>'
             + '<td class="exp-stw"><label><input data-f="saisieStw" type="checkbox"' + (l.saisieStw ? ' checked' : '') + '> SAISIE</label></td>'
             + '<td><input data-f="observation" maxlength="200" value="' + esc(l.observation || '') + '" style="width:160px"></td>'
-            + '<td class="exp-mail"><input data-f="tournee" readonly tabindex="-1" title="Saisie par le pilotage (Planning pilotage)" placeholder="pilotage" value="' + esc(l.tournee || '') + '" style="width:70px;background:#f3f1fb"></td>'
+            + '<td class="exp-mail"><input data-f="tournee" readonly tabindex="-1" value="' + esc(l.tournee || '') + '" style="width:70px;background:#f3f1fb"></td>'
             + '<td class="exp-mail"><input data-f="heureDep" type="time" value="' + esc(l.heureDep || '') + '" style="width:92px"></td>'
             + '<td class="exp-mail"><input data-f="ordre" type="number" min="0" max="990" step="10" inputmode="numeric" value="' + esc(l.ordre ?? (n === 1 ? 10 : '')) + '" style="width:64px"></td>'
             + '<td><button type="button" class="btn s" data-suppr style="min-height:32px;padding:0 10px" aria-label="Retirer le client">✕</button></td></tr>';
@@ -21329,7 +21329,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const th = (t, c) => '<th' + (c ? ' class="' + c + '"' : '') + '>' + t + '</th>';
         tab.innerHTML = '<tr>' + th('NOM DU CLIENT *') + th('CODE CLIENT') + th('N° DE COMMANDE') + th('NBRE DE PALETTES *') + th('DATE LIVRAISON INITIALE')
             + th('DATE DE CHARGEMENT *') + th('DATE DE PLAN') + th('JOUR DE LIVRAISON') + th('TRANSITAIRE') + th('TRACTION') + th('VOYAGE *')
-            + th('RDV') + th('SAISIE STW') + th('REMARQUE') + th('TOURNEE (pilotage)', 'exp-mail') + th('HEURE DE DEPART *', 'exp-mail') + th('ORDRE DE CHARGEMENT *', 'exp-mail') + th('') + '</tr>'
+            + th('RDV') + th('SAISIE STW') + th('REMARQUE') + th('TOURNEE', 'exp-mail') + th('HEURE DE DEPART *', 'exp-mail') + th('ORDRE DE CHARGEMENT *', 'exp-mail') + th('') + '</tr>'
             + ls.map((l, i) => ligneEd(l, i, ls.length, tete)).join('')
             + '<tr class="exp-total"><td></td><td></td><td class="exp-tot">TOTAL PALETTES</td><td class="exp-tot" id="expEdTotal"></td><td colspan="14"></td></tr>';
         const total = () => { $('#expEdTotal').textContent = Array.from(tab.querySelectorAll('[data-f="palettes"]')).reduce((s, i) => s + (Number(i.value.replace(',', '.')) || 0), 0); };
