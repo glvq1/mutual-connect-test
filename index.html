@@ -11149,6 +11149,7 @@ const CFG_J_BLOCS = {
 const CFG_J_ACTIONS = { ajout: 'Ajout', modif: 'Modification', suppr: 'Suppression', mdp: 'Mot de passe', maint: 'Maintenance' };
 
 function cfgOuvrir() {
+    if (!cfgMdpSession && typeof utSession !== 'undefined' && utSession && utSession.admin) cfgMdpSession = utSession.jeton; // [COMPTES PC]
     if (cfgMdpSession) { cfgOuvrirVue('accueil'); cfgChargerAccueil(true); return; }
     cfgEntete_('accueil');
     document.getElementById('cfgVerrou').style.display = '';
@@ -22306,6 +22307,7 @@ function utOuvrirSession_(r, accueil) {
     utPastille_();
     if (typeof qhseMajMode === 'function') { try { qhseMajMode(); } catch (e) {} }
     if (accueil) utBienvenue_();
+    setTimeout(utRemplir_, 100); // écran verrouillé déjà affiché
     clearInterval(utMinuteur);
     utMinuteur = setInterval(utSurveiller_, 30000);
 }
@@ -22365,14 +22367,33 @@ function utMenu_() {
 }
 document.addEventListener('click', e => { const m = document.getElementById('utMenu'); if (m && !m.contains(e.target)) utMenuFermer_(); });
 
-// Champs de mot de passe pré-remplis avec la session (un clic sur le bouton suffit)
+// Écrans verrouillés : ouverts directement quand le poste y a droit (le serveur vérifie la session)
+const UT_DEVERROUILLER = {
+    cfgMdp: { f: 'cfgDeverrouiller', droit: s => s.admin },
+    qhseMdp: { f: 'qhseDeverrouiller', droit: s => s.admin || s.codes.indexOf('qhse') !== -1 },
+    atMdp: { f: 'atDeverrouiller', droit: s => s.admin || s.codes.indexOf('rh') !== -1 },
+    reMdp: { f: 'reDeverrouiller', droit: s => s.admin },
+    invCode: { f: 'invDeverrouiller', droit: s => s.admin },
+    expMdp: { b: 'expDeverrouiller', droit: s => s.admin || s.codes.indexOf('transport') !== -1 },
+    expPilMdp: { b: 'expPilOk', droit: s => s.admin || s.codes.indexOf('pilotage') !== -1 }
+};
+const utAuto = {};
+// Les autres champs de mot de passe sont pré-remplis avec la session (un clic sur le bouton suffit)
 function utRemplir_() {
     if (!utSession) return;
     UT_CHAMPS_MDP.forEach(id => {
         const i = document.getElementById(id);
-        if (i && !i.value && i.offsetParent !== null) { i.value = utSession.jeton; i.setAttribute('data-ut-rempli', '1'); }
+        if (!i || i.offsetParent === null) return;
+        const d = UT_DEVERROUILLER[id];
+        if (!i.value) { i.value = utSession.jeton; i.setAttribute('data-ut-rempli', '1'); }
+        if (!d || i.value !== utSession.jeton || !d.droit(utSession) || Date.now() - (utAuto[id] || 0) < 5000) return;
+        utAuto[id] = Date.now();
+        if (d.f && typeof window[d.f] === 'function') window[d.f]();
+        else if (d.b) { const b = document.getElementById(d.b); if (b) b.click(); }
     });
 }
+new MutationObserver(() => { if (utSession) { clearTimeout(utRemplir_.t); utRemplir_.t = setTimeout(utRemplir_, 60); } })
+    .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
 document.addEventListener('click', () => setTimeout(utRemplir_, 80), true);
 
 // ===== Configuration › Comptes PC =====
