@@ -7229,6 +7229,8 @@ function buildNomSelector(containerId, groupSuffix, opts) {
     container.classList.remove('btn-select-group', 'nom-picker', 'has-value');
     container.classList.add('qs');
     container.dataset.qs = groupSuffix;
+    // [COMPTES PC] champ qui désigne une autre personne (ex. salarié concerné) : jamais rempli avec la personne connectée
+    container.dataset.autre = opts.autre ? '1' : '';
     // [CONFIG] Plus de choix du poste dans les formulaires : il vient de la liste Encadrement (Configuration)
     container.innerHTML = '<div class="qs-saisie">'
         + '<input type="text" class="op-input qs-in" id="qsIn_' + groupSuffix + '" maxlength="40" autocomplete="off" handwriting="false" placeholder="' + dbEsc(opts.placeholder || 'Commencez à taper votre nom…') + '" aria-label="' + dbEsc(opts.aria || 'Votre nom') + '">'
@@ -7356,7 +7358,7 @@ function qsSession_(container) {
     let s = null;
     try { s = utSession; } catch (e) {} // déclarée plus bas dans la page : pas encore prête au premier affichage
     const input = container.querySelector('.qs-in');
-    if (!s || !s.nom || !input) return false;
+    if (!s || !s.nom || !input || container.dataset.autre === '1') return false;
     input.value = s.nom;
     input.readOnly = true;
     container.classList.add('qs-session');
@@ -7936,7 +7938,7 @@ function initVetRep() {
     buildNomSelector('nomGroup_formInvEpi', 'formInvEpi');   // [INVENTAIRE EPI] qui a compté
     buildNomSelector('nomGroup_formAt', 'formAt');           // [RH] qui fait la saisie
     // [RH] salarié concerné : TOUS les opérateurs (borne, agents d'expédition, encadrement), liste chargée avec le module RH
-    buildNomSelector('nomGroup_formAtSal', 'formAtSal', { source: () => atPersonnes, placeholder: 'Commencez à taper le nom du salarié…', aria: 'Salarié concerné' });
+    buildNomSelector('nomGroup_formAtSal', 'formAtSal', { source: () => atPersonnes, placeholder: 'Commencez à taper le nom du salarié…', aria: 'Salarié concerné', autre: true });
     buildRadioGroup('epiEquipe', ['🌅 Matin', '☀️ Après-midi'], 'epiEquipe'); // [EPI] choisit le chef d'équipe destinataire du mail
     Object.keys(VR_LISTES).forEach(k => buildRadioGroup('vr_' + k, VR_LISTES[k], 'vr_' + k));
 }
