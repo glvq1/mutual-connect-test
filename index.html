@@ -5104,29 +5104,28 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                 <div class="info-box-title">ℹ️ Information</div>
                 <div class="info-box-text">L'appli remplace le fichier « EXPORT LE HAVRE + RUNGIS » : le transport saisit chaque voyage dans la même grille que le fichier et le valide, l'exploitation reçoit le mail et une notification. Le pilotage saisit les n° de tournée, qui remontent dans les synthèses de chargement. « 📅 Reprendre du planning » remplit la grille avec les clients prévus par le pilotage.</div>
             </div>
-            <div class="sc-onglets" id="expOnglets"><button type="button" data-p="voy" aria-pressed="true">🚚 Voyages</button><button type="button" data-p="acc" aria-pressed="false">🔒 Accès transport</button><button type="button" data-p="hist" aria-pressed="false">📋 Tous les exports</button></div>
-            <div class="sc-pane on" id="expP-voy">
+            <div class="barre">
+                <div class="sc-onglets" id="expVue" style="margin:0"><button type="button" data-v="jour" aria-pressed="true">📅 Par jour</button><button type="button" data-v="tous" aria-pressed="false">📋 Tous les exports</button></div>
+                <span style="flex:1"></span>
+                <button type="button" class="btn s" id="expMailJ1">📨 Mail chargements</button>
+                <button type="button" class="btn p" id="expNouveau">🔒 ＋ Nouveau voyage</button>
+            </div>
+            <div class="carte" id="expVerrou" hidden>
+                <h2>Accès transport</h2>
+                <p class="note" style="margin:0 0 12px">Mot de passe « Transport » pour créer, compléter ou modifier les voyages.</p>
+                <div class="barre" style="margin:0"><input type="password" id="expMdp" autocomplete="off" placeholder="Mot de passe Transport" style="min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 12px;flex:1;max-width:320px"><button type="button" class="btn p" id="expDeverrouiller">Déverrouiller</button><button type="button" class="btn s" id="expMdpAnnuler">Annuler</button></div>
+            </div>
+            <div id="expP-voy">
                 <div class="barre">
                     <button type="button" class="btn s" id="expPrec" aria-label="Jour précédent">◀</button>
                     <input type="date" id="expJour" class="chg-jour" style="min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 10px">
                     <button type="button" class="btn s" id="expSuiv" aria-label="Jour suivant">▶</button>
                     <span id="expResume" class="note"></span>
-                    <span style="flex:1"></span>
-                    <button type="button" class="btn s" id="expMailJ1">📨 Mail chargements</button>
-                    <button type="button" class="btn p" id="expNouveau">🔒 ＋ Nouveau voyage</button>
                 </div>
                 <div id="expAVenir" class="barre"></div>
                 <div id="expListe"></div>
             </div>
-            <div class="sc-pane" id="expP-acc">
-                <div class="carte" id="expVerrou">
-                    <h2>Accès transport</h2>
-                    <p class="note">Mot de passe « Transport » pour créer, compléter ou modifier les voyages.</p>
-                    <div class="barre" style="margin:0"><input type="password" id="expMdp" autocomplete="off" placeholder="Mot de passe Transport" style="min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 12px;flex:1;max-width:320px"><button type="button" class="btn p" id="expDeverrouiller">Déverrouiller</button></div>
-                </div>
-                <div class="carte" id="expOuvert" hidden><h2>Accès transport ouvert</h2><p class="note" style="margin:0">Vous pouvez créer et modifier les voyages depuis l'onglet « Voyages » jusqu'à la fermeture de l'appli.</p></div>
-            </div>
-            <div class="sc-pane" id="expP-hist">
+            <div id="expP-hist" hidden>
                 <div class="barre">
                     <button type="button" class="btn s" data-per="avenir" style="min-height:44px">À venir</button>
                     <button type="button" class="btn s" data-per="mois" style="min-height:44px">Ce mois</button>
@@ -21109,23 +21108,20 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     let envois = 0, chargement = false;
     const P = { mois: null, dossiers: null, edition: null, mdp: '', chargement: false }; // [PLANNING] onglet Planning
 
-    // ---------- onglets ----------
+    // ---------- vue : par jour / tous les exports ----------
     function onglet(id) {
-        document.querySelectorAll('#expOnglets button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === id)));
-        ['voy', 'acc', 'hist'].forEach(p => $('#expP-' + p).classList.toggle('on', p === id));
-        if (id === 'acc') majVerrou();
+        document.querySelectorAll('#expVue button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (id === 'hist' ? 'tous' : 'jour'))));
+        $('#expP-voy').hidden = id === 'hist'; $('#expP-hist').hidden = id !== 'hist';
         if (id === 'hist') tousCharger();
     }
-    document.querySelectorAll('#expOnglets button').forEach(b => b.onclick = () => onglet(b.dataset.p));
+    document.querySelectorAll('#expVue button').forEach(b => b.onclick = () => onglet(b.dataset.v === 'tous' ? 'hist' : 'voy'));
 
-    // ---------- mot de passe Transport ----------
-    function majVerrou() { $('#expVerrou').hidden = !!mdp; $('#expOuvert').hidden = !mdp; }
+    // ---------- mot de passe Transport : demandé au premier 🔒, gardé jusqu'à la fermeture de l'appli ----------
     let apresMdp = null;
     function demanderMdp(suite) {
         if (mdp) { suite(); return; }
-        onglet('acc');
-        $('#expMdp').focus();
         apresMdp = suite;
+        $('#expVerrou').hidden = false; $('#expMdp').focus();
     }
     function deverrouiller() {
         const v = $('#expMdp').value;
@@ -21135,18 +21131,18 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             .withSuccessHandler(r => {
                 hideLoading();
                 if (!r || !r.success) { err((r && r.error) || 'Mot de passe incorrect'); return; }
-                mdp = v; $('#expMdp').value = '';
-                majVerrou();
+                mdp = v; $('#expMdp').value = ''; $('#expVerrou').hidden = true;
                 const s = apresMdp; apresMdp = null;
-                if (s) { onglet('voy'); s(); }
+                if (s) s();
             })
             .withFailureHandler(e => { hideLoading(); err('Vérification impossible : ' + e.message); })
             .expVerifierMotDePasse(v);
     }
     $('#expDeverrouiller').onclick = deverrouiller;
     $('#expMdp').onkeydown = e => { if (e.key === 'Enter') deverrouiller(); };
+    $('#expMdpAnnuler').onclick = () => { apresMdp = null; $('#expMdp').value = ''; $('#expVerrou').hidden = true; };
     // Réponse serveur « mot de passe » refusée : on oublie celui de la session
-    const refusMdp = r => { if (r && /mot de passe|essais/i.test(r.error || '')) { mdp = ''; majVerrou(); } };
+    const refusMdp = r => { if (r && /mot de passe|essais/i.test(r.error || '')) mdp = ''; };
 
     // ---------- lecture ----------
     function charger(silencieux) {
@@ -21380,7 +21376,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             .expEnregistrer(mdp, { voyage: voy, creer: cree, date: g.v.date, heure: g.v.heure, datePlan: g.v.datePlan,
                 semi: g.v.semi, tracteur: g.v.tracteur, lignes: lignes });
     }
-    $('#expNouveau').onclick = () => demanderMdp(() => { edition = { voyage: null }; rendreEdition(); });
+    $('#expNouveau').onclick = () => demanderMdp(() => { onglet('voy'); edition = { voyage: null }; rendreEdition(); });
 
     // ---------- navigation ----------
     $('#expPrec').onclick = () => { jour = isoPlus(jour || isoDe(new Date()), -1); edition = null; charger(false); };
