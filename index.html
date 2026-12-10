@@ -11904,6 +11904,7 @@ function mcOuvrirSites() {
     document.getElementById('siteChoix').innerHTML = liste.map(s => {
         const ici = s.id === mcSiteAppareil(), j = mcAccesSite_(s.id);
         const etat = ici && !verrou ? 'Site actuel'
+            : (typeof utSession !== 'undefined' && utSession && utSession.superAdmin) ? 'Accès direct · Super-admin'
             : ici ? 'Accès terminé : mot de passe Admin du site'
             : !j ? 'Mot de passe Admin du site'
             : j.type === 'a' ? 'Accès direct · site de cet appareil'
@@ -11928,6 +11929,8 @@ function mcChoisirSite(id) {
     const ici = id === mcSiteAppareil();
     if (!ici && mcAccesSite_(id)) { mcFermerSites(); mcChangerSiteAppareil(id, s.nom); return; }
     mcSiteVise = s;
+    // [COMPTES PC] Super-admin connecté : accès sans mot de passe (vérifié par le serveur)
+    if (typeof utSession !== 'undefined' && utSession && utSession.superAdmin) { document.getElementById('siteMdp').value = utSession.jeton; mcValiderSite(); return; }
     document.getElementById('siteMdpTitre').textContent = 'Mot de passe Admin de « ' + s.nom + ' »';
     document.getElementById('siteMdpZone').style.display = '';
     document.getElementById('siteMdp').focus();
@@ -22098,15 +22101,25 @@ function utAppareil_() {
     }
     return a;
 }
-function utLireLocal_() { try { return JSON.parse(localStorage.getItem(utCle_()) || 'null'); } catch (e) { return null; } }
-function utEcrireLocal_(s) { try { if (s) localStorage.setItem(utCle_(), JSON.stringify(s)); else localStorage.removeItem(utCle_()); } catch (e) {} }
-function utActivite_() { try { return Number(localStorage.getItem(utCle_() + '_act') || 0); } catch (e) { return 0; } }
+// Session du site ; à défaut, session Super-admin (valable sur tous les sites)
+function utLireLocal_() {
+    try { return JSON.parse(localStorage.getItem(utCle_()) || 'null') || JSON.parse(localStorage.getItem('mc_ut_super') || 'null'); } catch (e) { return null; }
+}
+function utEcrireLocal_(s) {
+    try {
+        if (s) localStorage.setItem(utCle_(), JSON.stringify(s)); else localStorage.removeItem(utCle_());
+        const sup = JSON.parse(localStorage.getItem('mc_ut_super') || 'null');
+        if (s && s.superAdmin) localStorage.setItem('mc_ut_super', JSON.stringify(s));
+        else if (!s || (sup && sup.jeton === s.jeton)) localStorage.removeItem('mc_ut_super');
+    } catch (e) {}
+}
+function utActivite_() { try { return Number(localStorage.getItem('mc_ut_act') || 0); } catch (e) { return 0; } }
 function utNoterActivite_() {
     if (!utSession) return;
     const n = Date.now();
     if (n - (utNoterActivite_.d || 0) < 20000) return;
     utNoterActivite_.d = n;
-    try { localStorage.setItem(utCle_() + '_act', String(n)); } catch (e) {}
+    try { localStorage.setItem('mc_ut_act', String(n)); } catch (e) {}
 }
 function utInitiales_(nom) { return String(nom || '').split(/\s+/).filter(Boolean).map(x => x[0]).join('').slice(0, 2).toUpperCase(); }
 function utPrenom_(nom) { return String(nom || '').split(/\s+/)[0] || ''; }
@@ -22120,13 +22133,14 @@ function utDemarrer() {
     google.script.run.withSuccessHandler(r => {
         const oui = !!(r && r.success && r.actif);
         try { localStorage.setItem(utCle_() + '_actif', oui ? '1' : '0'); } catch (e) {}
-        if (!oui) { utFermer_(); utSession = null; utEcrireLocal_(null); return; }
         const s = utLireLocal_();
-        if (!s || !(s.expire > Date.now()) || Date.now() - utActivite_() > UT_INACTIF_MS) { utEcranPin_(); return; }
+        const valide = s && s.expire > Date.now() && Date.now() - utActivite_() <= UT_INACTIF_MS;
+        if (!oui && !(valide && s.superAdmin)) { utFermer_(); utSession = null; return; } // site sans comptes (sauf Super-admin)
+        if (!valide) { if (oui) utEcranPin_(); else utFermer_(); return; }
         google.script.run.withSuccessHandler(v => {
             if (v && v.success) utOuvrirSession_(Object.assign(s, v, { jeton: s.jeton }), false);
-            else utEcranPin_();
-        }).withFailureHandler(() => utEcranPin_()).utVerifier(s.jeton);
+            else if (oui) utEcranPin_(); else utFermer_();
+        }).withFailureHandler(() => { if (oui) utEcranPin_(); else utFermer_(); }).utVerifier(s.jeton);
     }).withFailureHandler(() => utFermer_()).utEtat();
 }
 window.addEventListener('load', utDemarrer);
