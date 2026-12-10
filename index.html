@@ -22263,7 +22263,7 @@ function utModules_(jeton, a) {
 }
 function utOuvrirSession_(r, accueil) {
     const avant = utSession ? utSession.jeton : '';
-    utSession = { jeton: r.jeton, nom: r.nom, poste: r.poste, admin: !!r.admin, codes: r.codes || [], expire: r.expire };
+    utSession = { jeton: r.jeton, nom: r.nom, poste: r.poste, admin: !!r.admin, superAdmin: !!r.superAdmin, codes: r.codes || [], expire: r.expire };
     utEcrireLocal_(utSession);
     utNoterActivite_.d = 0; utNoterActivite_();
     utModules_(utSession.jeton, avant);
@@ -22362,7 +22362,7 @@ function utCfgRecevoir_(res) {
     hideLoading();
     if (!res || !res.success) { cfgRefus_(res); return; }
     utCfg = res;
-    utCfgPostes = res.postes.map(p => ({ id: p.id, nom: p.nom, codes: p.codes.slice(), admin: p.admin, n: p.n }));
+    utCfgPostes = res.postes.map(p => ({ id: p.id, nom: p.nom, codes: p.codes.slice(), admin: p.admin, superAdmin: p.superAdmin, n: p.n }));
     if (res.code) { utDonnees = { code: res.code, pour: res.pour }; utAfficher_('code'); }
     else if (res.message) showToast(res.message, 'success');
     utCfgAfficher();
@@ -22377,7 +22377,8 @@ function utDate_(iso) {
     return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + h;
 }
 function utCfgOptions_(sel) {
-    return utCfg.postes.map(p => '<option value="' + dbEsc(p.id) + '"' + (p.id === sel ? ' selected' : '') + '>' + dbEsc(p.nom) + '</option>').join('');
+    // Super-admin : proposé seulement à un super-admin (le serveur refuse aussi)
+    return utCfg.postes.filter(p => !p.superAdmin || cfgSuperAdmin || p.id === sel).map(p => '<option value="' + dbEsc(p.id) + '"' + (p.id === sel ? ' selected' : '') + '>' + dbEsc(p.nom) + '</option>').join('');
 }
 function utCfgAfficher() {
     const box = document.getElementById('utCfgCorps');
@@ -22391,10 +22392,10 @@ function utCfgAfficher() {
             + groupe('Encadrement') + groupe('Agents d\'expédition') + '</select><select id="utNouveauPoste"><option value="">Poste…</option>' + utCfgOptions_('') + '</select>'
             + '<button type="button" class="btn-reset cfg-btn-ajout" onclick="utCfgAjouter()">＋ Ajouter</button></div>'
             + (utCfg.personnes.length ? '<table class="ut-tab"><tr><th>Nom</th><th>Poste</th><th>Code PIN</th><th>Dernière connexion</th><th></th></tr>'
-            + utCfg.personnes.map(p => '<tr data-id="' + dbEsc(p.id) + '"><td><b>' + dbEsc(p.nom) + '</b>' + (p.liste ? '' : ' <span class="ut-statut expire" title="Absent des listes Encadrement et Agents d\'expédition">Hors liste</span>') + '</td><td><select data-poste>' + utCfgOptions_(p.poste) + '</select></td>'
+            + utCfg.personnes.map(p => { const verrou = p.poste === 'superadmin' && !cfgSuperAdmin; return '<tr data-id="' + dbEsc(p.id) + '"' + (verrou ? ' data-verrou="1"' : '') + '><td><b>' + dbEsc(p.nom) + '</b>' + (p.liste ? '' : ' <span class="ut-statut expire" title="Absent des listes Encadrement et Agents d\'expédition">Hors liste</span>') + '</td><td><select data-poste' + (verrou ? ' disabled' : '') + '>' + utCfgOptions_(p.poste) + '</select></td>'
                 + '<td><span class="ut-statut ' + p.statut + '">' + UT_STATUTS[p.statut] + '</span></td><td>' + utDate_(p.derniere) + '</td>'
-                + '<td style="text-align:right;white-space:nowrap"><button type="button" class="ut-act" data-reinit>' + (p.statut === 'actif' ? 'Réinitialiser le PIN' : 'Nouveau code') + '</button>'
-                + '<button type="button" class="ut-act rouge" data-retirer>Retirer</button></td></tr>').join('') + '</table>'
+                + '<td style="text-align:right;white-space:nowrap">' + (verrou ? '<span class="cfg-aide">🔒 Super-admin</span>' : '<button type="button" class="ut-act" data-reinit>' + (p.statut === 'actif' ? 'Réinitialiser le PIN' : 'Nouveau code') + '</button>'
+                + '<button type="button" class="ut-act rouge" data-retirer>Retirer</button>') + '</td></tr>'; }).join('') + '</table>'
             : '<div class="cfg-vide">Aucun compte : l\'appli s\'ouvre sans code PIN sur ce site.</div>')
             + '<p class="cfg-aide" style="margin-top:12px">Les noms viennent des listes Encadrement et Agents d\'expédition. Les codes PIN sont enregistrés chiffrés : personne ne peut les lire, même l\'Admin. Le code PIN est demandé sur PC seulement.</p>';
         // Poste proposé d'après le poste de la liste Encadrement (ex. « Responsable QHSE » → QHSE)
@@ -22405,7 +22406,7 @@ function utCfgAfficher() {
             const pst = utCfg.postes.find(x => !x.admin && txt && txt.indexOf(mcNormaliser(x.nom)) !== -1);
             if (pst) sel.value = pst.id;
         };
-        box.querySelectorAll('tr[data-id]').forEach(tr => {
+        box.querySelectorAll('tr[data-id]:not([data-verrou])').forEach(tr => {
             const p = utCfg.personnes.find(x => x.id === tr.dataset.id);
             tr.querySelector('[data-poste]').onchange = e => utCfgAppel_('cfgUtModifier', [p.id, p.nom, e.target.value]);
             tr.querySelector('[data-reinit]').onclick = async () => {
@@ -22419,7 +22420,7 @@ function utCfgAfficher() {
         });
         return;
     }
-    const puces = p => p.admin ? '<span class="dr-chip on fixe">🔒 Tous les droits</span>'
+    const puces = p => p.admin ? '<span class="dr-chip on fixe">🔒 Tous les droits' + (p.superAdmin ? ' et gestion des sites' : '') + '</span>'
         : utCfg.codes.map(c => { const on = p.codes.indexOf(c.id) !== -1; return '<button type="button" class="dr-chip' + (on ? ' on' : '') + '" data-c="' + c.id + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + 'Code ' + dbEsc(c.nom) + '</button>'; }).join(' ');
     box.innerHTML = '<table class="ut-tab"><tr><th>Poste</th><th>Droits</th><th>Personnes</th><th></th></tr>'
         + utCfgPostes.map((p, i) => '<tr data-i="' + i + '"><td>' + (p.admin ? '<b>' + dbEsc(p.nom) + '</b>' : '<input type="text" data-nom value="' + dbEsc(p.nom) + '" maxlength="40">') + '</td>'
@@ -22460,7 +22461,7 @@ function utCfgExporter() {
     if (!utCfg) return;
     mcxLancer(async () => {
         const poste = id => (utCfg.postes.find(p => p.id === id) || {}).nom || '';
-        const codes = p => p.admin ? 'Tous les droits' : p.codes.map(c => 'Code ' + ((utCfg.codes.find(x => x.id === c) || {}).nom || c)).join(', ') || 'Aucun';
+        const codes = p => p.admin ? 'Tous les droits' + (p.superAdmin ? ' et gestion des sites' : '') : p.codes.map(c => 'Code ' + ((utCfg.codes.find(x => x.id === c) || {}).nom || c)).join(', ') || 'Aucun';
         const date = iso => { if (!iso) return ''; const d = new Date(iso); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
         const site = (document.getElementById('cfgSiteActuel').textContent || '').replace(/^.*: /, '').trim();
         return {
