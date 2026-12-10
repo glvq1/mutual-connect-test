@@ -22165,7 +22165,12 @@ function utAfficher_(etape, msg) {
     if (etape === 'pin') h = '<p class="ut-t" id="utTitre">Code PIN</p><p class="ut-st">' + (d.verrou ? dbEsc(d.verrou) : 'Tapez votre code pour ouvrir l\'appli.') + '</p>'
         + utCases_('pin', 'Code PIN') + err + '<button type="button" class="ut-btn" id="utOk" disabled>Entrer</button>'
         + '<button type="button" class="ut-lien" data-ut="prov">Première connexion</button>'
-        + '<div class="ut-msg info">Code oublié : demandez à l\'Admin du site de le réinitialiser.</div>';
+        + '<div class="ut-msg info">Code oublié : demandez à l\'Admin du site de le réinitialiser.</div>'
+        + '<button type="button" class="ut-lien" data-ut="mdp" style="font-size:14px">Mot de passe Admin</button>';
+    // Secours : mot de passe Admin du site ou super-admin → appli ouverte, Configuration déverrouillée
+    if (etape === 'mdp') h = '<p class="ut-t" id="utTitre" style="font-size:22px">Mot de passe Admin</p><p class="ut-st">Admin du site ou super-admin.</p>'
+        + '<input type="password" id="utMdp" class="op-input" autocomplete="off" style="width:100%;box-sizing:border-box">' + err
+        + '<button type="button" class="ut-btn" id="utOk">Ouvrir</button><button type="button" class="ut-lien" data-ut="pin">Retour</button>';
     if (etape === 'prov') h = '<p class="ut-t" id="utTitre" style="font-size:22px">Première connexion</p><div class="ut-etapes"><span class="on"></span><span></span></div>'
         + '<p class="ut-st">Tapez le code provisoire donné par l\'Admin.</p>' + utCases_('prov', 'Code provisoire') + err
         + '<button type="button" class="ut-btn" id="utOk" disabled>Continuer</button><button type="button" class="ut-lien" data-ut="pin">Retour</button>';
@@ -22202,6 +22207,8 @@ function utAfficher_(etape, msg) {
     });
     const ok = document.getElementById('utOk');
     if (ok) ok.onclick = utEnvoyer_;
+    const mdp = document.getElementById('utMdp');
+    if (mdp) { mdp.onkeydown = e => { if (e.key === 'Enter') utEnvoyer_(); }; setTimeout(() => mdp.focus(), 50); }
     const prem = c.querySelector('.ut-saisie');
     if (prem) setTimeout(() => prem.focus(), 50);
 }
@@ -22237,6 +22244,17 @@ function utEnvoyer_() {
     ok.disabled = true;
     const echec = err => { utErreur_('Connexion impossible : ' + ((err && err.message) || err)); };
     const run = google.script.run.withFailureHandler(echec);
+    if (utEtape === 'mdp') {
+        const mdp = document.getElementById('utMdp').value;
+        if (!mdp) { ok.disabled = false; return; }
+        run.withSuccessHandler(r => {
+            if (!r || !r.ok) { ok.disabled = false; const m = document.getElementById('utMsg'); m.className = 'ut-msg ko'; m.textContent = (r && r.error) || 'Mot de passe incorrect'; document.getElementById('utMdp').value = ''; return; }
+            utFermer_();
+            if (typeof cfgMdpSession !== 'undefined') cfgMdpSession = mdp;
+            showToast('Appli ouverte avec le mot de passe Admin.', 'success');
+        }).verifyDeletePassword(mdp);
+        return;
+    }
     if (utEtape === 'pin') {
         const pin = utVal_('pin');
         run.withSuccessHandler(r => {
