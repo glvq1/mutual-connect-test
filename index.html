@@ -6087,7 +6087,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                     <!-- [COMPTES PC] personnes identifiées par code PIN sur PC, postes et droits (Utilisateurs.gs) -->
                 <div id="utCfgZone" style="display:none;">
                     <div class="ut-barre">
-                        <div class="ut-onglets" style="margin:0"><button type="button" id="utOngPers" class="on" onclick="utCfgOnglet('personnes')">Personnes</button><button type="button" id="utOngPostes" onclick="utCfgOnglet('postes')">Postes et droits</button></div>
+                        <div class="ut-onglets" style="margin:0"><button type="button" id="utOngPers" class="on" onclick="utCfgOnglet('personnes')">Personnes</button><button type="button" id="utOngPostes" onclick="utCfgOnglet('postes')">Profils de droits</button></div>
                         <span class="sp"></span>
                         <button type="button" class="btn-xls" onclick="utCfgExporter()"><span class="ic-xls" aria-hidden="true"></span>Exporter</button>
                     </div>
@@ -11276,7 +11276,7 @@ function cfgChargerAccueil(silencieux) {
 function cfgAfficherTuiles(tuiles) {
     const box = document.getElementById('cfgTuiles');
     // [COMPTES PC] dans Utilisateurs : tuile des comptes PC (code PIN, postes et droits)
-    if (cfgVue === 'util') tuiles = tuiles.concat([{ id: UT_TUILE, icone: '👤', titre: 'Comptes PC', desc: 'Code PIN, postes et droits' }]);
+    if (cfgVue === 'util') tuiles = tuiles.concat([{ id: UT_TUILE, icone: '👤', titre: 'Comptes PC', desc: 'Code PIN, poste et droits' }]);
     box.style.display = tuiles.length > 1 ? '' : 'none'; // une seule liste : directement le tableau
     box.innerHTML = tuiles.map(t => '<button type="button" class="cfg-tuile' + ((t.id === UT_TUILE ? utCfgOuvert : !utCfgOuvert && cfgTable && cfgTable.id === t.id) ? ' on' : '') + '" data-id="' + dbEsc(t.id) + '">'
         + '<span class="cfg-tuile-ico">' + dbEsc(t.icone) + '</span><span class="cfg-tuile-t">' + dbEsc(t.titre) + '</span>'
@@ -22334,7 +22334,7 @@ function utModules_(jeton, a) {
 }
 function utOuvrirSession_(r, accueil) {
     const avant = utSession ? utSession.jeton : '';
-    utSession = { jeton: r.jeton, nom: r.nom, poste: r.poste, admin: !!r.admin, superAdmin: !!r.superAdmin, codes: r.codes || [], expire: r.expire };
+    utSession = { jeton: r.jeton, nom: r.nom, poste: r.poste, droits: r.droits || '', admin: !!r.admin, superAdmin: !!r.superAdmin, codes: r.codes || [], expire: r.expire };
     utEcrireLocal_(utSession);
     utNoterActivite_.d = 0; utNoterActivite_();
     utModules_(utSession.jeton, avant);
@@ -22394,7 +22394,7 @@ function utMenu_() {
     m.id = 'utMenu'; m.className = 'ut-menu';
     m.style.top = (r.bottom + 8) + 'px'; m.style.left = Math.min(r.left, window.innerWidth - 290) + 'px';
     const fin = new Date(utSession.expire);
-    m.innerHTML = '<div class="ut-menu-tete"><b>' + dbEsc(utSession.nom) + '</b><br><small>' + dbEsc(utSession.poste || '') + ' · session jusqu\'à '
+    m.innerHTML = '<div class="ut-menu-tete"><b>' + dbEsc(utSession.nom) + '</b><br><small>' + dbEsc(utSession.poste || '') + (utSession.droits && utSession.droits !== utSession.poste ? '<br>Droits ' + dbEsc(utSession.droits) : '') + '<br>Session jusqu\'à '
         + String(fin.getHours()).padStart(2, '0') + ':' + String(fin.getMinutes()).padStart(2, '0') + '</small></div><div class="sep"></div>'
         + '<button type="button" data-m="pin">🔑 Changer mon code PIN</button><button type="button" data-m="sortir">🚪 Se déconnecter</button>';
     document.body.appendChild(m);
@@ -22481,16 +22481,16 @@ function utCfgAfficher() {
         const cands = utCfg.candidats || [];
         const groupe = l => { const x = cands.filter(c => c.liste === l); return x.length ? '<optgroup label="' + dbEsc(l) + '">' + x.map(c => '<option value="' + dbEsc(c.nom) + '">' + dbEsc(c.nom) + '</option>').join('') + '</optgroup>' : ''; };
         box.innerHTML = '<div class="ut-ajout"><select id="utNouveauNom" style="flex:1;min-width:240px"><option value="">' + (cands.length ? 'Choisir une personne…' : 'Tout le monde a un compte') + '</option>'
-            + groupe('Encadrement') + groupe('Agents d\'expédition') + '</select><select id="utNouveauPoste"><option value="">Poste…</option>' + utCfgOptions_('') + '</select>'
+            + groupe('Encadrement') + groupe('Agents d\'expédition') + '</select><select id="utNouveauPoste"><option value="">Droits…</option>' + utCfgOptions_('') + '</select>'
             + '<button type="button" class="btn-reset cfg-btn-ajout" onclick="utCfgAjouter()">＋ Ajouter</button></div>'
-            + (utCfg.personnes.length ? '<table class="ut-tab"><tr><th>Nom</th><th>Poste</th><th>Code PIN</th><th>Dernière connexion</th><th></th></tr>'
-            + utCfg.personnes.map(p => { const verrou = p.poste === 'superadmin' && !cfgSuperAdmin; return '<tr data-id="' + dbEsc(p.id) + '"' + (verrou ? ' data-verrou="1"' : '') + '><td><b>' + dbEsc(p.nom) + '</b>' + (p.liste ? '' : ' <span class="ut-statut expire" title="Absent des listes Encadrement et Agents d\'expédition">Hors liste</span>') + '</td><td><select data-poste' + (verrou ? ' disabled' : '') + '>' + utCfgOptions_(p.poste) + '</select></td>'
+            + (utCfg.personnes.length ? '<table class="ut-tab"><tr><th>Nom</th><th>Poste</th><th>Droits</th><th>Code PIN</th><th>Dernière connexion</th><th></th></tr>'
+            + utCfg.personnes.map(p => { const verrou = p.poste === 'superadmin' && !cfgSuperAdmin; return '<tr data-id="' + dbEsc(p.id) + '"' + (verrou ? ' data-verrou="1"' : '') + '><td><b>' + dbEsc(p.nom) + '</b>' + (p.liste ? '' : ' <span class="ut-statut expire" title="Absent des listes Encadrement et Agents d\'expédition">Hors liste</span>') + '</td><td>' + (p.fonction ? dbEsc(p.fonction) : '<span class="cfg-aide">—</span>') + '</td><td><select data-poste' + (verrou ? ' disabled' : '') + '>' + utCfgOptions_(p.poste) + '</select></td>'
                 + '<td><span class="ut-statut ' + p.statut + '">' + UT_STATUTS[p.statut] + '</span></td><td>' + utDate_(p.derniere) + '</td>'
                 + '<td style="text-align:right;white-space:nowrap">' + (verrou ? '<span class="cfg-aide">🔒 Super-admin</span>' : '<button type="button" class="ut-act" data-reinit>' + (p.statut === 'actif' ? 'Réinitialiser le PIN' : 'Nouveau code') + '</button>'
                 + '<button type="button" class="ut-act rouge" data-retirer>Retirer</button>') + '</td></tr>'; }).join('') + '</table>'
             : '<div class="cfg-vide">Aucun compte : l\'appli s\'ouvre sans code PIN sur ce site.</div>')
             + '<p class="cfg-aide" style="margin-top:12px">Les noms viennent des listes Encadrement et Agents d\'expédition. Les codes PIN sont enregistrés chiffrés : personne ne peut les lire, même l\'Admin. Le code PIN est demandé sur PC seulement.</p>';
-        // Poste proposé d'après le poste de la liste Encadrement (ex. « Responsable QHSE » → QHSE)
+        // Droits proposés d'après le poste de la liste Encadrement (ex. « Responsable QHSE » → QHSE)
         document.getElementById('utNouveauNom').onchange = e => {
             const c = cands.find(x => x.nom === e.target.value), sel = document.getElementById('utNouveauPoste');
             if (!c || sel.value) return;
@@ -22514,13 +22514,13 @@ function utCfgAfficher() {
     }
     const puces = p => p.admin ? '<span class="dr-chip on fixe">🔒 Tous les droits' + (p.superAdmin ? ' et gestion des sites' : '') + '</span>'
         : utCfg.codes.map(c => { const on = p.codes.indexOf(c.id) !== -1; return '<button type="button" class="dr-chip' + (on ? ' on' : '') + '" data-c="' + c.id + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + 'Code ' + dbEsc(c.nom) + '</button>'; }).join(' ');
-    box.innerHTML = '<table class="ut-tab"><tr><th>Poste</th><th>Droits</th><th>Personnes</th><th></th></tr>'
+    box.innerHTML = '<table class="ut-tab"><tr><th>Profil</th><th>Droits</th><th>Personnes</th><th></th></tr>'
         + utCfgPostes.map((p, i) => '<tr data-i="' + i + '"><td>' + (p.admin ? '<b>' + dbEsc(p.nom) + '</b>' : '<input type="text" data-nom value="' + dbEsc(p.nom) + '" maxlength="40">') + '</td>'
             + '<td><div class="dr-chips">' + puces(p) + '</div></td><td>' + (p.n || 0) + '</td>'
             + '<td style="text-align:right">' + (p.admin || p.n ? '' : '<button type="button" class="ut-act rouge" data-suppr>Supprimer</button>') + '</td></tr>').join('') + '</table>'
-        + '<div class="ut-ajout" style="margin-top:12px"><button type="button" class="btn-reset cfg-btn-ajout" id="utPosteAjout">＋ Ajouter un poste</button></div>'
-        + '<button class="btn-submit" onclick="utCfgEnregistrerPostes()">💾 Enregistrer les postes</button>'
-        + '<p class="cfg-aide" style="margin-top:12px">Un poste reprend les droits d\'un ou plusieurs codes : la personne connectée n\'a plus de mot de passe à saisir pour ces actions. Le détail action par action reste dans Droits des codes.</p>';
+        + '<div class="ut-ajout" style="margin-top:12px"><button type="button" class="btn-reset cfg-btn-ajout" id="utPosteAjout">＋ Ajouter un profil</button></div>'
+        + '<button class="btn-submit" onclick="utCfgEnregistrerPostes()">💾 Enregistrer les profils</button>'
+        + '<p class="cfg-aide" style="margin-top:12px">Un profil reprend les droits d\'un ou plusieurs codes, quel que soit le poste de la personne : une fois connectée, elle n\'a plus de mot de passe à saisir pour ces actions. Le détail action par action reste dans Droits des codes.</p>';
     box.querySelectorAll('tr[data-i]').forEach(tr => {
         const p = utCfgPostes[Number(tr.dataset.i)];
         const nom = tr.querySelector('[data-nom]');
@@ -22541,11 +22541,11 @@ function utCfgAppel_(fn, args) {
 }
 function utCfgAjouter() {
     const nom = document.getElementById('utNouveauNom').value.trim(), poste = document.getElementById('utNouveauPoste').value;
-    if (!requireFields([[nom, 'Choisir la personne.'], [poste, 'Choisir le poste.']])) return;
+    if (!requireFields([[nom, 'Choisir la personne.'], [poste, 'Choisir les droits.']])) return;
     utCfgAppel_('cfgUtAjouter', [nom, poste]);
 }
 function utCfgEnregistrerPostes() {
-    if (utCfgPostes.some(p => !p.admin && !String(p.nom || '').trim())) { showError('Un poste n\'a pas de nom.'); return; }
+    if (utCfgPostes.some(p => !p.admin && !String(p.nom || '').trim())) { showError('Un profil n\'a pas de nom.'); return; }
     utCfgAppel_('cfgUtPostes', [utCfgPostes.filter(p => !p.admin).map(p => ({ id: p.id, nom: p.nom, codes: p.codes }))]);
 }
 // [EXPORT XLS] Comptes PC : personnes (jamais les codes) + postes et droits
@@ -22559,10 +22559,10 @@ function utCfgExporter() {
         return {
             fichier: mcxNomFichier('Comptes PC'), titre: 'Comptes PC', sousTitre: site ? 'Site ' + site : '',
             feuilles: [
-                { nom: 'Personnes', colonnes: [{ t: 'Nom', l: 26 }, { t: 'Poste', l: 18 }, { t: 'Code PIN', l: 14 }, { t: 'Dernière connexion', l: 18 }, { t: 'Créé le', l: 18 }],
-                  lignes: utCfg.personnes.map(p => [p.nom, poste(p.poste), UT_STATUTS[p.statut], date(p.derniere), date(p.creee)]), vide: 'Aucun compte.' },
-                { nom: 'Postes et droits', colonnes: [{ t: 'Poste', l: 20 }, { t: 'Droits', l: 50, wrap: true }, { t: 'Personnes', l: 12 }],
-                  lignes: utCfg.postes.map(p => [p.nom, codes(p), p.n]), vide: 'Aucun poste.' }
+                { nom: 'Personnes', colonnes: [{ t: 'Nom', l: 26 }, { t: 'Poste', l: 24 }, { t: 'Droits', l: 16 }, { t: 'Code PIN', l: 14 }, { t: 'Dernière connexion', l: 18 }, { t: 'Créé le', l: 18 }],
+                  lignes: utCfg.personnes.map(p => [p.nom, p.fonction || '', poste(p.poste), UT_STATUTS[p.statut], date(p.derniere), date(p.creee)]), vide: 'Aucun compte.' },
+                { nom: 'Profils de droits', colonnes: [{ t: 'Profil', l: 20 }, { t: 'Droits', l: 50, wrap: true }, { t: 'Personnes', l: 12 }],
+                  lignes: utCfg.postes.map(p => [p.nom, codes(p), p.n]), vide: 'Aucun profil.' }
             ]
         };
     });
