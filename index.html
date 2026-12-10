@@ -6050,7 +6050,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('forms')"><span class="cfg-bloc-ico c-fp">🛠️</span><span><b>Formulaires</b><small>Modifier ceux de l'appli, créer formulaires, tableaux et calques</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('envoi')"><span class="cfg-bloc-ico c-envoi">📨</span><span><b>Envoi des mails</b><small>Compte d'envoi et quota du site</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mails')"><span class="cfg-bloc-ico c-mail">✉️</span><span><b>Destinataires des mails</b><small>Qui reçoit quel mail</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('util')"><span class="cfg-bloc-ico c-util">👥</span><span><b>Utilisateurs</b><small>Encadrement, agents d'expédition, opérateurs borne</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('util')"><span class="cfg-bloc-ico c-util">👥</span><span><b>Utilisateurs</b><small>Encadrement, agents, opérateurs borne, comptes PC</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('gares')"><span class="cfg-bloc-ico c-gare">🅿️</span><span><b>Paramétrage du plan de gares</b><small>Capacités des gares, motifs de blocage</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('fichiers')"><span class="cfg-bloc-ico c-fich">📂</span><span><b>Fichiers des briefs</b><small>Chemins des fichiers Excel lus pour les indicateurs</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('contacts')"><span class="cfg-bloc-ico c-cont">📞</span><span><b>Contacts dépannage</b><small>Xerox, PC Mutual, CRF (ticket CARE)</small></span></button>
@@ -6058,7 +6058,6 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('entretien')"><span class="cfg-bloc-ico c-util">🧹</span><span><b>Entretien</b><small>Tâches des agents, fréquences, rappels de pause</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mdp')"><span class="cfg-bloc-ico c-mdp">🔑</span><span><b>Gestion des mots de passe</b><small>Changer un mot de passe ou un code PIN</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('droits')"><span class="cfg-bloc-ico c-mdp">🛡️</span><span><b>Droits des codes</b><small>Ce que chaque code permet de faire</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('comptes')"><span class="cfg-bloc-ico c-util">👤</span><span><b>Comptes PC</b><small>Code PIN, postes et droits</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('sante')"><span class="cfg-bloc-ico c-sante">🩺</span><span><b>Santé de l'appli</b><small>Stockage, mails, archivage, maintenance</small></span><span class="cfg-badge" id="cfgBadgeSante"></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('journal')"><span class="cfg-bloc-ico c-jour">📋</span><span><b>Journal des modifications</b><small>Date et détail de chaque changement</small></span><span class="cfg-badge" id="cfgBadgeJournal"></span></button>
                     </div>
@@ -6074,6 +6073,16 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 <!-- Bloc avec listes (destinataires, utilisateurs, plan de gares) -->
                 <div id="cfgVueListe" class="cfg-vue" style="display:none;">
                     <div class="cfg-tuiles" id="cfgTuiles"></div>
+                    <!-- [COMPTES PC] personnes identifiées par code PIN sur PC, postes et droits (Utilisateurs.gs) -->
+                <div id="utCfgZone" style="display:none;">
+                    <div class="ut-barre">
+                        <div class="ut-onglets" style="margin:0"><button type="button" id="utOngPers" class="on" onclick="utCfgOnglet('personnes')">Personnes</button><button type="button" id="utOngPostes" onclick="utCfgOnglet('postes')">Postes et droits</button></div>
+                        <span class="sp"></span>
+                        <button type="button" class="btn-xls" onclick="utCfgExporter()"><span class="ic-xls" aria-hidden="true"></span>Exporter</button>
+                    </div>
+                    <div id="utCfgCorps"></div>
+                </div>
+
                     <div class="form-group cfg-carte" id="cfgEditeur" style="display:none;">
                         <div class="cfg-ed-tete">
                             <span class="cfg-ed-titre" id="cfgEdTitre"></span>
@@ -6397,16 +6406,6 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <label class="field-label">À savoir</label>
                         <div class="cfg-aide" style="margin:0">Le mot de passe « Admin » ouvre la Configuration et a tous les droits. Ce que permettent les autres codes se règle dans Droits des codes. Après 10 erreurs en 10 min, la saisie est bloquée 10 min.</div>
                     </div>
-                </div>
-
-                <!-- [COMPTES PC] personnes identifiées par code PIN sur PC, postes et droits (Utilisateurs.gs) -->
-                <div id="cfgVueComptes" class="cfg-vue" style="display:none;">
-                    <div class="ut-barre">
-                        <div class="ut-onglets" style="margin:0"><button type="button" id="utOngPers" class="on" onclick="utCfgOnglet('personnes')">Personnes</button><button type="button" id="utOngPostes" onclick="utCfgOnglet('postes')">Postes et droits</button></div>
-                        <span class="sp"></span>
-                        <button type="button" class="btn-xls" onclick="utCfgExporter()"><span class="ic-xls" aria-hidden="true"></span>Exporter</button>
-                    </div>
-                    <div id="utCfgCorps"></div>
                 </div>
 
                 <!-- [DROITS] Droits des codes (Droits.gs) -->
@@ -11123,7 +11122,6 @@ const CFG_VUES = {
     entretien: { titre: 'Entretien', icone: '🧹', div: 'cfgVueEntretien' }, // [ENTRETIEN GESTION]
     mdp:     { titre: 'Gestion des mots de passe', icone: '🔑', div: 'cfgVueMdp' },
     droits:  { titre: 'Droits des codes', icone: '🛡️', div: 'cfgVueDroits' }, // [DROITS]
-    comptes: { titre: 'Comptes PC', icone: '👤', div: 'cfgVueComptes' }, // [COMPTES PC]
     sante:   { titre: "Santé de l'appli", icone: '🩺', div: 'cfgVueSante' },
     journal: { titre: 'Journal des modifications', icone: '📋', div: 'cfgVueJournal' },
     sites:   { titre: 'Sites', icone: '🏭', div: 'cfgVueSites' }, // [MULTI-SITE]
@@ -11206,6 +11204,7 @@ async function cfgRetour() {
 }
 
 function cfgOuvrirVue(vue) {
+    utCfgOuvert = false; document.getElementById('utCfgZone').style.display = 'none'; // [COMPTES PC]
     cfgVue = CFG_VUES[vue] ? vue : 'accueil';
     Object.keys(CFG_VUES).forEach(k => { document.getElementById(CFG_VUES[k].div).style.display = 'none'; });
     document.getElementById(CFG_VUES[cfgVue].div).style.display = '';
@@ -11220,7 +11219,6 @@ function cfgOuvrirVue(vue) {
     if (cfgVue === 'journal') { cfgJFiltre = ''; cfgJTout = false; cfgAfficherJournal(); }
     if (cfgVue === 'sites') cfgChargerSites();
     if (cfgVue === 'droits') drCharger(); // [DROITS]
-    if (cfgVue === 'comptes') utCfgCharger(); // [COMPTES PC]
     if (cfgVue === 'garesDispo') cfgGdCharger();
     if (cfgVue === 'entretien') { entGest.onglet = 'taches'; entGestOuvrir('cfgEntGestion', true); } // [ENTRETIEN GESTION]
     if (['modules', 'regles', 'forms', 'envoi', 'listesChoix'].indexOf(cfgVue) !== -1) cfgChargerConfigSite(cfgVue);
@@ -11265,11 +11263,13 @@ function cfgChargerAccueil(silencieux) {
 
 function cfgAfficherTuiles(tuiles) {
     const box = document.getElementById('cfgTuiles');
+    // [COMPTES PC] dans Utilisateurs : tuile des comptes PC (code PIN, postes et droits)
+    if (cfgVue === 'util') tuiles = tuiles.concat([{ id: UT_TUILE, icone: '👤', titre: 'Comptes PC', desc: 'Code PIN, postes et droits' }]);
     box.style.display = tuiles.length > 1 ? '' : 'none'; // une seule liste : directement le tableau
-    box.innerHTML = tuiles.map(t => '<button type="button" class="cfg-tuile' + (cfgTable && cfgTable.id === t.id ? ' on' : '') + '" data-id="' + dbEsc(t.id) + '">'
+    box.innerHTML = tuiles.map(t => '<button type="button" class="cfg-tuile' + ((t.id === UT_TUILE ? utCfgOuvert : !utCfgOuvert && cfgTable && cfgTable.id === t.id) ? ' on' : '') + '" data-id="' + dbEsc(t.id) + '">'
         + '<span class="cfg-tuile-ico">' + dbEsc(t.icone) + '</span><span class="cfg-tuile-t">' + dbEsc(t.titre) + '</span>'
         + '<span class="cfg-tuile-d">' + dbEsc(t.desc) + '</span></button>').join('');
-    box.querySelectorAll('.cfg-tuile').forEach(b => { b.onclick = () => cfgChoisirTable(b.dataset.id); });
+    box.querySelectorAll('.cfg-tuile').forEach(b => { b.onclick = () => b.dataset.id === UT_TUILE ? utCfgOuvrir() : cfgChoisirTable(b.dataset.id); });
 }
 
 async function cfgChoisirTable(id) {
@@ -11277,6 +11277,7 @@ async function cfgChoisirTable(id) {
         const ok = await askConfirm('Des changements ne sont pas enregistrés. Les abandonner ?', { title: 'Changer de liste' });
         if (!ok) return;
     }
+    if (utCfgOuvert) { utCfgOuvert = false; document.getElementById('utCfgZone').style.display = 'none'; } // [COMPTES PC]
     cfgChargerTable(id);
 }
 
@@ -11284,6 +11285,7 @@ function cfgChargerTable(id, silencieux, message) {
     if (!silencieux) showLoading();
     google.script.run.withSuccessHandler(res => {
         hideLoading();
+        if (utCfgOuvert) return; // [COMPTES PC] tuile Comptes PC choisie entre-temps
         if (!res || !res.success) { cfgRefus_(res); return; }
         cfgTable = res;
         document.querySelectorAll('#cfgTuiles .cfg-tuile').forEach(b => b.classList.toggle('on', b.dataset.id === id));
@@ -22339,7 +22341,18 @@ function utRemplir_() {
 document.addEventListener('click', () => setTimeout(utRemplir_, 80), true);
 
 // ===== Configuration › Comptes PC =====
-let utCfg = null, utCfgOng = 'personnes', utCfgPostes = null;
+let utCfg = null, utCfgOng = 'personnes', utCfgPostes = null, utCfgOuvert = false;
+const UT_TUILE = '__comptes_pc';
+// Tuile « Comptes PC » de Configuration › Utilisateurs : remplace le tableau de la liste
+async function utCfgOuvrir() {
+    if (cfgTable && cfgModifie() && !(await askConfirm('Des changements ne sont pas enregistrés. Les abandonner ?', { title: 'Changer de liste' }))) return;
+    cfgTable = null;
+    utCfgOuvert = true;
+    document.getElementById('cfgEditeur').style.display = 'none';
+    document.getElementById('utCfgZone').style.display = '';
+    cfgAfficherTuiles(cfgTuilesToutes.filter(t => t.bloc === 'util'));
+    utCfgCharger();
+}
 const UT_STATUTS = { actif: 'Actif', attente: 'PIN à créer', expire: 'Code expiré' };
 function utCfgCharger() {
     showLoading();
