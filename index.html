@@ -22224,9 +22224,12 @@ function utEnvoyer_() {
     const echec = err => { utErreur_('Connexion impossible : ' + ((err && err.message) || err)); };
     const run = google.script.run.withFailureHandler(echec);
     if (utEtape === 'pin') {
+        const pin = utVal_('pin');
         run.withSuccessHandler(r => {
-            if (r && r.success) utOuvrirSession_(r, true); else utErreur_((r && r.error) || 'Code incorrect.');
-        }).utConnecter(utVal_('pin'), utAppareil_());
+            if (r && r.success) { utOuvrirSession_(r, true); return; }
+            if (r && r.premiere) { utDonnees = { code: pin, nom: r.nom, poste: r.poste }; utAfficher_('choix'); return; } // code provisoire tapé ici
+            utErreur_((r && r.error) || 'Code incorrect.');
+        }).utConnecter(pin, utAppareil_());
     } else if (utEtape === 'prov') {
         const code = utVal_('prov');
         run.withSuccessHandler(r => {
