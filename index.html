@@ -22385,15 +22385,26 @@ function utCfgAfficher() {
     document.getElementById('utOngPers').classList.toggle('on', utCfgOng === 'personnes');
     document.getElementById('utOngPostes').classList.toggle('on', utCfgOng === 'postes');
     if (utCfgOng === 'personnes') {
-        box.innerHTML = '<div class="ut-ajout"><input type="text" id="utNouveauNom" placeholder="Nom et prénom" maxlength="60"><select id="utNouveauPoste"><option value="">Poste…</option>' + utCfgOptions_('') + '</select>'
+        const cands = utCfg.candidats || [];
+        const groupe = l => { const x = cands.filter(c => c.liste === l); return x.length ? '<optgroup label="' + dbEsc(l) + '">' + x.map(c => '<option value="' + dbEsc(c.nom) + '">' + dbEsc(c.nom) + '</option>').join('') + '</optgroup>' : ''; };
+        box.innerHTML = '<div class="ut-ajout"><select id="utNouveauNom" style="flex:1;min-width:240px"><option value="">' + (cands.length ? 'Choisir une personne…' : 'Tout le monde a un compte') + '</option>'
+            + groupe('Encadrement') + groupe('Agents d\'expédition') + '</select><select id="utNouveauPoste"><option value="">Poste…</option>' + utCfgOptions_('') + '</select>'
             + '<button type="button" class="btn-reset cfg-btn-ajout" onclick="utCfgAjouter()">＋ Ajouter</button></div>'
             + (utCfg.personnes.length ? '<table class="ut-tab"><tr><th>Nom</th><th>Poste</th><th>Code PIN</th><th>Dernière connexion</th><th></th></tr>'
-            + utCfg.personnes.map(p => '<tr data-id="' + dbEsc(p.id) + '"><td><b>' + dbEsc(p.nom) + '</b></td><td><select data-poste>' + utCfgOptions_(p.poste) + '</select></td>'
+            + utCfg.personnes.map(p => '<tr data-id="' + dbEsc(p.id) + '"><td><b>' + dbEsc(p.nom) + '</b>' + (p.liste ? '' : ' <span class="ut-statut expire" title="Absent des listes Encadrement et Agents d\'expédition">Hors liste</span>') + '</td><td><select data-poste>' + utCfgOptions_(p.poste) + '</select></td>'
                 + '<td><span class="ut-statut ' + p.statut + '">' + UT_STATUTS[p.statut] + '</span></td><td>' + utDate_(p.derniere) + '</td>'
                 + '<td style="text-align:right;white-space:nowrap"><button type="button" class="ut-act" data-reinit>' + (p.statut === 'actif' ? 'Réinitialiser le PIN' : 'Nouveau code') + '</button>'
                 + '<button type="button" class="ut-act rouge" data-retirer>Retirer</button></td></tr>').join('') + '</table>'
             : '<div class="cfg-vide">Aucun compte : l\'appli s\'ouvre sans code PIN sur ce site.</div>')
-            + '<p class="cfg-aide" style="margin-top:12px">Les codes PIN sont enregistrés chiffrés : personne ne peut les lire, même l\'Admin. Le code PIN est demandé sur PC seulement.</p>';
+            + '<p class="cfg-aide" style="margin-top:12px">Les noms viennent des listes Encadrement et Agents d\'expédition. Les codes PIN sont enregistrés chiffrés : personne ne peut les lire, même l\'Admin. Le code PIN est demandé sur PC seulement.</p>';
+        // Poste proposé d'après le poste de la liste Encadrement (ex. « Responsable QHSE » → QHSE)
+        document.getElementById('utNouveauNom').onchange = e => {
+            const c = cands.find(x => x.nom === e.target.value), sel = document.getElementById('utNouveauPoste');
+            if (!c || sel.value) return;
+            const txt = mcNormaliser(c.poste);
+            const pst = utCfg.postes.find(x => !x.admin && txt && txt.indexOf(mcNormaliser(x.nom)) !== -1);
+            if (pst) sel.value = pst.id;
+        };
         box.querySelectorAll('tr[data-id]').forEach(tr => {
             const p = utCfg.personnes.find(x => x.id === tr.dataset.id);
             tr.querySelector('[data-poste]').onchange = e => utCfgAppel_('cfgUtModifier', [p.id, p.nom, e.target.value]);
@@ -22437,7 +22448,7 @@ function utCfgAppel_(fn, args) {
 }
 function utCfgAjouter() {
     const nom = document.getElementById('utNouveauNom').value.trim(), poste = document.getElementById('utNouveauPoste').value;
-    if (!requireFields([[nom, 'Saisir le nom.'], [poste, 'Choisir le poste.']])) return;
+    if (!requireFields([[nom, 'Choisir la personne.'], [poste, 'Choisir le poste.']])) return;
     utCfgAppel_('cfgUtAjouter', [nom, poste]);
 }
 function utCfgEnregistrerPostes() {
