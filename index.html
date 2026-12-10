@@ -1014,6 +1014,7 @@ label.field-label {
 /* [CONFIG] « Qui signale ? » : nom tapé + suggestions de la liste Équipe + poste */
 .qs { display: block; }
 .qs-saisie { position: relative; }
+.qs.qs-session .qs-in { background: #f5f3ee; font-weight: 700; cursor: default; }
 .qs .qs-in { margin-bottom: 0; touch-action: pinch-zoom; } /* [S PEN] pas de mode écriture manuscrite : le stylet ouvre le clavier normal */
 .qs-sug { position: absolute; left: 0; right: 0; top: 100%; z-index: 300; touch-action: none; -webkit-tap-highlight-color: rgba(184,165,122,.25); background: #fff; border: 2px solid var(--primary); border-top: 0; border-radius: 0 0 10px 10px; box-shadow: 0 8px 20px rgba(0,0,0,.12); overflow: hidden; }
 .qs-opt { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px; border: 0; border-top: 1px solid #eee; background: transparent; font-size: 17px; font-family: inherit; color: var(--dark); text-align: left; cursor: pointer; touch-action: none; } /* [S PEN] « manipulation » laissait Android capter le stylet pour l'écriture manuscrite */
@@ -6061,7 +6062,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('forms')"><span class="cfg-bloc-ico c-fp">🛠️</span><span><b>Formulaires</b><small>Modifier ceux de l'appli, créer formulaires, tableaux et calques</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('envoi')"><span class="cfg-bloc-ico c-envoi">📨</span><span><b>Envoi des mails</b><small>Compte d'envoi et quota du site</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mails')"><span class="cfg-bloc-ico c-mail">✉️</span><span><b>Destinataires des mails</b><small>Qui reçoit quel mail</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('util')"><span class="cfg-bloc-ico c-util">👥</span><span><b>Utilisateurs</b><small>Encadrement, agents, opérateurs borne, comptes PC</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('util')"><span class="cfg-bloc-ico c-util">👥</span><span><b>Utilisateurs</b><small>Encadrement et comptes PC, agents, opérateurs borne</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('gares')"><span class="cfg-bloc-ico c-gare">🅿️</span><span><b>Paramétrage du plan de gares</b><small>Capacités des gares, motifs de blocage</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('fichiers')"><span class="cfg-bloc-ico c-fich">📂</span><span><b>Fichiers des briefs</b><small>Chemins des fichiers Excel lus pour les indicateurs</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('contacts')"><span class="cfg-bloc-ico c-cont">📞</span><span><b>Contacts dépannage</b><small>Xerox, PC Mutual, CRF (ticket CARE)</small></span></button>
@@ -7340,12 +7341,38 @@ function qsLiberer_(container) {
 
 function qsVider_(container) {
     const input = container.querySelector('.qs-in');
-    if (input) input.value = '';
+    if (input) { input.value = ''; input.readOnly = false; }
+    container.classList.remove('qs-session');
     const sug = container.querySelector('.qs-sug');
     if (sug) { sug.hidden = true; sug.innerHTML = ''; }
     container.dataset.poste = '';
     container.dataset.reconnu = '';
     qsEtat_(container, '');
+    qsSession_(container);
+}
+
+// [COMPTES PC] Personne identifiée par code PIN : son nom est repris, plus de « qui êtes-vous » à remplir (demande de Gaël du 10/12)
+function qsSession_(container) {
+    let s = null;
+    try { s = utSession; } catch (e) {} // déclarée plus bas dans la page : pas encore prête au premier affichage
+    const input = container.querySelector('.qs-in');
+    if (!s || !s.nom || !input) return false;
+    input.value = s.nom;
+    input.readOnly = true;
+    container.classList.add('qs-session');
+    container.dataset.poste = String(s.poste || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
+    container.dataset.reconnu = '1';
+    const el = container.querySelector('.qs-info');
+    if (el) { el.className = 'qs-info qs-reconnu'; el.innerHTML = '✓ Connecté' + (container.dataset.poste ? ' · <b>' + dbEsc(container.dataset.poste) + '</b>' : ''); }
+    container.dispatchEvent(new CustomEvent('qs-choisi', { bubbles: true, detail: { nom: s.nom } }));
+    return true;
+}
+// Session ouverte ou fermée : tous les champs « nom » suivent
+function qsSessionMaj_() {
+    document.querySelectorAll('.qs[data-qs]').forEach(c => {
+        if (utSession) { if (!c.classList.contains('qs-session')) qsSession_(c); }
+        else if (c.classList.contains('qs-session')) qsVider_(c);
+    });
 }
 
 function qsBoite_(groupSuffix) { return document.querySelector('.qs[data-qs="' + groupSuffix + '"]'); }
@@ -11226,7 +11253,8 @@ function cfgOuvrirVue(vue) {
         cfgTable = null;
         document.getElementById('cfgEditeur').style.display = 'none';
         cfgAfficherTuiles(tuiles);
-        if (tuiles.length) cfgChargerTable(tuiles[0].id, true);
+        if (cfgVue === 'util') utCfgOuvrir(); // [COMPTES PC] Encadrement et comptes PC : premier écran
+        else if (tuiles.length) cfgChargerTable(tuiles[0].id, true);
     }
     if (cfgVue === 'journal') { cfgJFiltre = ''; cfgJTout = false; cfgAfficherJournal(); }
     if (cfgVue === 'sites') cfgChargerSites();
@@ -11276,7 +11304,7 @@ function cfgChargerAccueil(silencieux) {
 function cfgAfficherTuiles(tuiles) {
     const box = document.getElementById('cfgTuiles');
     // [COMPTES PC] dans Utilisateurs : tuile des comptes PC (code PIN, postes et droits)
-    if (cfgVue === 'util') tuiles = tuiles.concat([{ id: UT_TUILE, icone: '👤', titre: 'Comptes PC', desc: 'Code PIN, poste et droits' }]);
+    if (cfgVue === 'util') tuiles = [{ id: UT_TUILE, icone: '🧑‍💼', titre: 'Encadrement', desc: 'Nom, poste, droits et code PIN' }].concat(tuiles.filter(t => t.id !== 'equipe'));
     box.style.display = tuiles.length > 1 ? '' : 'none'; // une seule liste : directement le tableau
     box.innerHTML = tuiles.map(t => '<button type="button" class="cfg-tuile' + ((t.id === UT_TUILE ? utCfgOuvert : !utCfgOuvert && cfgTable && cfgTable.id === t.id) ? ' on' : '') + '" data-id="' + dbEsc(t.id) + '">'
         + '<span class="cfg-tuile-ico">' + dbEsc(t.icone) + '</span><span class="cfg-tuile-t">' + dbEsc(t.titre) + '</span>'
@@ -22341,6 +22369,7 @@ function utOuvrirSession_(r, accueil) {
     const surSplash = utSplashFin_(accueil ? utSession.nom : '', utSession.poste);
     utFermer_();
     utPastille_();
+    qsSessionMaj_();
     if (typeof qhseMajMode === 'function') { try { qhseMajMode(); } catch (e) {} }
     if (accueil && !surSplash) utBienvenue_();
     setTimeout(utRemplir_, 100); // écran verrouillé déjà affiché
@@ -22355,6 +22384,7 @@ function utVerrouiller_(msg) {
     document.querySelectorAll('[data-ut-rempli]').forEach(i => { if (i.value === avant) i.value = ''; i.removeAttribute('data-ut-rempli'); });
     clearInterval(utMinuteur);
     utPastille_();
+    qsSessionMaj_();
     utMenuFermer_();
     utEcranPin_(msg);
 }
@@ -22478,36 +22508,57 @@ function utCfgAfficher() {
     document.getElementById('utOngPers').classList.toggle('on', utCfgOng === 'personnes');
     document.getElementById('utOngPostes').classList.toggle('on', utCfgOng === 'postes');
     if (utCfgOng === 'personnes') {
-        const cands = utCfg.candidats || [];
-        const groupe = l => { const x = cands.filter(c => c.liste === l); return x.length ? '<optgroup label="' + dbEsc(l) + '">' + x.map(c => '<option value="' + dbEsc(c.nom) + '">' + dbEsc(c.nom) + '</option>').join('') + '</optgroup>' : ''; };
-        box.innerHTML = '<div class="ut-ajout"><select id="utNouveauNom" style="flex:1;min-width:240px"><option value="">' + (cands.length ? 'Choisir une personne…' : 'Tout le monde a un compte') + '</option>'
-            + groupe('Encadrement') + groupe('Agents d\'expédition') + '</select><select id="utNouveauPoste"><option value="">Droits…</option>' + utCfgOptions_('') + '</select>'
+        // Encadrement et comptes PC dans le même tableau (demande de Gaël du 10/12) : nom, poste, droits, code PIN
+        const cle = n => mcNormaliser(n || '');
+        const comptes = {}; utCfg.personnes.forEach(p => { comptes[cle(p.nom)] = p; });
+        const vus = {}, lignes = [];
+        (utCfg.equipe || []).filter(e => e.actif).forEach(e => { vus[cle(e.nom)] = 1; lignes.push({ nom: e.nom, poste: e.poste, equipe: true, compte: comptes[cle(e.nom)] || null }); });
+        utCfg.personnes.filter(p => !vus[cle(p.nom)]).forEach(p => lignes.push({ nom: p.nom, poste: p.fonction || '', equipe: false, compte: p }));
+        lignes.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+        const postes = sel => { const l = (utCfg.postesListe || []).slice(); if (sel && l.indexOf(sel) === -1) l.unshift(sel);
+            return '<option value="">Poste…</option>' + l.map(x => '<option' + (x === sel ? ' selected' : '') + '>' + dbEsc(x) + '</option>').join('') + '<option value="__autre">Autre…</option>'; };
+        const droits = (sel, aucun) => (aucun ? '<option value="">Pas de compte</option>' : '') + utCfgOptions_(sel);
+        const inactifs = (utCfg.equipe || []).filter(e => !e.actif).map(e => e.nom);
+        box.innerHTML = '<div class="ut-ajout"><input type="text" id="utNouveauNom" list="utNomsListe" placeholder="Nom Prénom" maxlength="60" style="flex:1;min-width:220px">'
+            + '<datalist id="utNomsListe">' + (utCfg.agents || []).concat(inactifs).map(n => '<option value="' + dbEsc(n) + '">').join('') + '</datalist>'
+            + '<select id="utNouveauFonction">' + postes('') + '</select><select id="utNouveauPoste">' + droits('', true) + '</select>'
             + '<button type="button" class="btn-reset cfg-btn-ajout" onclick="utCfgAjouter()">＋ Ajouter</button></div>'
-            + (utCfg.personnes.length ? '<table class="ut-tab"><tr><th>Nom</th><th>Poste</th><th>Droits</th><th>Code PIN</th><th>Dernière connexion</th><th></th></tr>'
-            + utCfg.personnes.map(p => { const verrou = p.poste === 'superadmin' && !cfgSuperAdmin; return '<tr data-id="' + dbEsc(p.id) + '"' + (verrou ? ' data-verrou="1"' : '') + '><td><b>' + dbEsc(p.nom) + '</b>' + (p.liste ? '' : ' <span class="ut-statut expire" title="Absent des listes Encadrement et Agents d\'expédition">Hors liste</span>') + '</td><td>' + (p.fonction ? dbEsc(p.fonction) : '<span class="cfg-aide">—</span>') + '</td><td><select data-poste' + (verrou ? ' disabled' : '') + '>' + utCfgOptions_(p.poste) + '</select></td>'
-                + '<td><span class="ut-statut ' + p.statut + '">' + UT_STATUTS[p.statut] + '</span></td><td>' + utDate_(p.derniere) + '</td>'
-                + '<td style="text-align:right;white-space:nowrap">' + (verrou ? '<span class="cfg-aide">🔒 Super-admin</span>' : '<button type="button" class="ut-act" data-reinit>' + (p.statut === 'actif' ? 'Réinitialiser le PIN' : 'Nouveau code') + '</button>'
+            + (lignes.length ? '<table class="ut-tab"><tr><th>Nom</th><th>Poste</th><th>Droits</th><th>Code PIN</th><th>Dernière connexion</th><th></th></tr>'
+            + lignes.map((x, i) => { const p = x.compte, verrou = p && p.poste === 'superadmin' && !cfgSuperAdmin;
+                return '<tr data-i="' + i + '"' + (verrou ? ' data-verrou="1"' : '') + '><td><b>' + dbEsc(x.nom) + '</b>' + (p && !p.liste ? ' <span class="ut-statut expire" title="Absent des listes Encadrement et Agents d\'expédition">Hors liste</span>' : '') + '</td>'
+                + '<td>' + (x.equipe ? '<select data-fonction' + (verrou ? ' disabled' : '') + '>' + postes(x.poste) + '</select>' : dbEsc(x.poste || '—')) + '</td>'
+                + '<td><select data-poste' + (verrou ? ' disabled' : '') + '>' + droits(p ? p.poste : '', !p) + '</select></td>'
+                + '<td>' + (p ? '<span class="ut-statut ' + p.statut + '">' + UT_STATUTS[p.statut] + '</span>' : '<span class="cfg-aide">—</span>') + '</td><td>' + (p ? utDate_(p.derniere) : '') + '</td>'
+                + '<td style="text-align:right;white-space:nowrap">' + (verrou ? '<span class="cfg-aide">🔒 Super-admin</span>' : (p ? '<button type="button" class="ut-act" data-reinit>' + (p.statut === 'actif' ? 'Réinitialiser le PIN' : 'Nouveau code') + '</button>' : '')
                 + '<button type="button" class="ut-act rouge" data-retirer>Retirer</button>') + '</td></tr>'; }).join('') + '</table>'
-            : '<div class="cfg-vide">Aucun compte : l\'appli s\'ouvre sans code PIN sur ce site.</div>')
-            + '<p class="cfg-aide" style="margin-top:12px">Les noms viennent des listes Encadrement et Agents d\'expédition. Les codes PIN sont enregistrés chiffrés : personne ne peut les lire, même l\'Admin. Le code PIN est demandé sur PC seulement.</p>';
-        // Droits proposés d'après le poste de la liste Encadrement (ex. « Responsable QHSE » → QHSE)
-        document.getElementById('utNouveauNom').onchange = e => {
-            const c = cands.find(x => x.nom === e.target.value), sel = document.getElementById('utNouveauPoste');
-            if (!c || sel.value) return;
-            const txt = mcNormaliser(c.poste);
-            const pst = utCfg.postes.find(x => !x.admin && txt && txt.indexOf(mcNormaliser(x.nom)) !== -1);
+            : '<div class="cfg-vide">Personne dans la liste.</div>')
+            + '<p class="cfg-aide" style="margin-top:12px">Le poste et le nom sont proposés dans les formulaires. Les droits donnent un compte PC : la personne entre avec son code PIN, chiffré, que personne ne peut lire, même l\'Admin.</p>';
+        const autre = sel => { if (sel.value !== '__autre') return true; const v = (prompt('Poste :') || '').trim().slice(0, 30); if (!v) { sel.value = ''; return false; } const o = document.createElement('option'); o.textContent = v; o.selected = true; sel.insertBefore(o, sel.lastChild); return true; };
+        document.getElementById('utNouveauFonction').onchange = e => {
+            if (!autre(e.target)) return;
+            // Droits proposés d'après le poste (ex. « QHSE » → QHSE)
+            const sel = document.getElementById('utNouveauPoste'), txt = mcNormaliser(e.target.value);
+            const pst = !sel.value && txt && utCfg.postes.find(x => !x.admin && txt.indexOf(mcNormaliser(x.nom)) !== -1);
             if (pst) sel.value = pst.id;
         };
-        box.querySelectorAll('tr[data-id]:not([data-verrou])').forEach(tr => {
-            const p = utCfg.personnes.find(x => x.id === tr.dataset.id);
-            tr.querySelector('[data-poste]').onchange = e => utCfgAppel_('cfgUtModifier', [p.id, p.nom, e.target.value]);
-            tr.querySelector('[data-reinit]').onclick = async () => {
+        box.querySelectorAll('tr[data-i]:not([data-verrou])').forEach(tr => {
+            const x = lignes[Number(tr.dataset.i)], p = x.compte;
+            const f = tr.querySelector('[data-fonction]');
+            if (f) f.onchange = () => { if (autre(f) && f.value) utCfgAppel_('cfgUtPersonne', [x.nom, f.value, '']); };
+            tr.querySelector('[data-poste]').onchange = async e => {
+                const v = e.target.value;
+                if (!p) { utCfgAppel_('cfgUtPersonne', [x.nom, x.equipe ? x.poste : '', v]); return; }
+                if (!v) { if (await askConfirm(x.nom + ' ne pourra plus se connecter sur PC.', { title: 'Retirer le compte', okLabel: 'Retirer' })) utCfgAppel_('cfgUtRetirer', [p.id]); else e.target.value = p.poste; return; }
+                utCfgAppel_('cfgUtModifier', [p.id, p.nom, v]);
+            };
+            const ri = tr.querySelector('[data-reinit]');
+            if (ri) ri.onclick = async () => {
                 if (p.statut === 'actif' && !(await askConfirm('Le code PIN de ' + p.nom + ' ne marchera plus. Un code provisoire lui permettra d\'en choisir un nouveau.', { title: 'Réinitialiser le PIN', okLabel: 'Réinitialiser' }))) return;
                 utCfgAppel_('cfgUtReinitialiser', [p.id]);
             };
             tr.querySelector('[data-retirer]').onclick = async () => {
-                if (!(await askConfirm(p.nom + ' ne pourra plus se connecter.', { title: 'Retirer ' + p.nom, okLabel: 'Retirer' }))) return;
-                utCfgAppel_('cfgUtRetirer', [p.id]);
+                if (!(await askConfirm(x.nom + (x.equipe ? ' ne sera plus proposé dans les formulaires' + (p ? ' et ne pourra plus se connecter' : '') : ' ne pourra plus se connecter') + '.', { title: 'Retirer ' + x.nom, okLabel: 'Retirer' }))) return;
+                if (x.equipe) utCfgAppel_('cfgUtRetirerListe', [x.nom]); else utCfgAppel_('cfgUtRetirer', [p.id]);
             };
         });
         return;
@@ -22540,9 +22591,10 @@ function utCfgAppel_(fn, args) {
     google.script.run.withSuccessHandler(utCfgRecevoir_).withFailureHandler(cfgEchec_)[fn].apply(null, [cfgMdpSession].concat(args));
 }
 function utCfgAjouter() {
-    const nom = document.getElementById('utNouveauNom').value.trim(), poste = document.getElementById('utNouveauPoste').value;
-    if (!requireFields([[nom, 'Choisir la personne.'], [poste, 'Choisir les droits.']])) return;
-    utCfgAppel_('cfgUtAjouter', [nom, poste]);
+    const nom = document.getElementById('utNouveauNom').value.trim(), fonction = document.getElementById('utNouveauFonction').value, droits = document.getElementById('utNouveauPoste').value;
+    const agent = (utCfg.agents || []).some(n => mcNormaliser(n) === mcNormaliser(nom));
+    if (!requireFields([[nom, 'Saisir le nom.']].concat(agent ? [] : [[fonction, 'Choisir le poste.']]))) return;
+    utCfgAppel_('cfgUtPersonne', [nom, fonction === '__autre' ? '' : fonction, droits]);
 }
 function utCfgEnregistrerPostes() {
     if (utCfgPostes.some(p => !p.admin && !String(p.nom || '').trim())) { showError('Un profil n\'a pas de nom.'); return; }
