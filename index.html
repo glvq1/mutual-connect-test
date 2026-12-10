@@ -4032,6 +4032,17 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
 .ut-menu button:hover { background: #f5f3ee; }
 .ut-menu .ut-menu-tete { padding: 12px 14px; } .ut-menu .ut-menu-tete small { color: var(--text-muted); }
 .ut-menu .sep { height: 1px; background: var(--line); margin: 4px 0; }
+/* Code PIN tapé sur l'animation de démarrage : logo en haut, carte dessous, puis « Bonjour » */
+#mcsSplash .logo-wrap { transition: transform .7s cubic-bezier(.3,.9,.3,1); }
+#mcsSplash.ut-pin .logo-wrap { transform: translateY(max(calc(90px - 50vh), -290px)) scale(.5); }
+#mcsSplash.ut-pin .halo { animation: none !important; opacity: 0 !important; }
+.ut-voile.ut-splash { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; padding: max(180px, calc(50vh - 200px)) 0 24px; box-sizing: border-box; overflow-y: auto; align-items: flex-start; }
+.ut-voile.ut-splash .ut-carte { box-shadow: 0 14px 50px rgba(90,74,40,.16); animation: utCarteEntree .55s .25s cubic-bezier(.3,.9,.3,1) both; }
+@keyframes utCarteEntree { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.ut-splash-bonjour { position: absolute; left: 0; right: 0; top: calc(50% + 120px); text-align: center; color: #3a3a3a; font-family: inherit; animation: utCarteEntree .5s .35s both; transition: opacity .35s; }
+.ut-splash-bonjour b { display: block; font-size: 32px; font-weight: 800; } .ut-splash-bonjour span { display: block; font-size: 17px; color: #8c7a5a; margin-top: 4px; font-weight: 600; }
+#mcsSplash.exit .ut-splash-bonjour { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { #mcsSplash .logo-wrap { transition: none; } .ut-voile.ut-splash .ut-carte, .ut-splash-bonjour { animation: none; } }
 /* Configuration › Comptes PC */
 .ut-onglets { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
 .ut-onglets button { padding: 9px 16px; border-radius: 999px; background: #fff; border: 2px solid var(--line); font-weight: 700; font-size: 14px; font-family: inherit; color: var(--dark); cursor: pointer; }
@@ -22090,7 +22101,7 @@ const UT_PC = window.matchMedia('(hover: hover) and (pointer: fine) and (min-wid
 const UT_INACTIF_MS = 15 * 60 * 1000;
 const UT_CHAMPS_MDP = ['deletePassword', 'attentePassword', 'techPassword', 'expMdp', 'expPilMdp', 'fpCode', 'fpMdp', 'entGestMdp',
     'entMdpAgents', 'qhseMdp', 'reMdp', 'invCode', 'atMdp', 'cfgMdp'];
-let utSession = null, utEtape = null, utDonnees = {}, utMinuteur = null;
+let utSession = null, utEtape = null, utDonnees = {}, utMinuteur = null, utSplash = false;
 
 function utCle_() { return 'mc_ut_' + mcSiteAppareil(); }
 function utAppareil_() {
@@ -22130,7 +22141,10 @@ function utDemarrer() {
     if (!UT_PC.matches) return;
     let actif = false;
     try { actif = localStorage.getItem(utCle_() + '_actif') === '1'; } catch (e) {}
-    if (actif) utAfficher_('attente'); // masque l'appli pendant la vérification
+    // L'animation de démarrage reste affichée jusqu'à l'identification ; le code PIN se tape dessus
+    utSplash = !!(window.mcsSplashTenir && window.mcsSplashTenir());
+    if (utSplash) setTimeout(() => { if (utSplash && !utEtape) { utSplashFin_(); if (actif) utAfficher_('attente'); } }, 15000);
+    else if (actif) utAfficher_('attente'); // masque l'appli pendant la vérification
     google.script.run.withSuccessHandler(r => {
         const oui = !!(r && r.success && r.actif);
         try { localStorage.setItem(utCle_() + '_actif', oui ? '1' : '0'); } catch (e) {}
@@ -22186,6 +22200,8 @@ function utAfficher_(etape, msg) {
         + '<p class="ut-st" style="margin:0">À lui donner de vive voix. Valable 24 h, il choisira ensuite son propre code PIN à 6 chiffres.</p>'
         + '<button type="button" class="ut-btn" data-ut="fermer">OK</button>';
     c.innerHTML = h;
+    if (utSplash) { const sp = document.getElementById('mcsSplash'); if (sp) sp.classList.add('ut-pin'); }
+    document.getElementById('utVoile').classList.toggle('ut-splash', utSplash);
     document.getElementById('utVoile').classList.add('show');
     if (msg) c.querySelectorAll('.ut-champ').forEach(x => x.classList.add('err'));
     c.querySelectorAll('[data-ut]').forEach(b => { b.onclick = () => {
@@ -22285,7 +22301,24 @@ function utEnvoyer_() {
     }
 }
 function utEcranPin_(verrou) { utDonnees = { verrou: verrou || '' }; utAfficher_('pin'); }
-function utFermer_() { document.getElementById('utVoile').classList.remove('show'); utEtape = null; }
+function utFermer_() { document.getElementById('utVoile').classList.remove('show'); utEtape = null; utSplashFin_(); }
+// Fin de l'animation de démarrage : « Bonjour » sous le logo si la personne vient de s'identifier
+function utSplashFin_(nom, poste) {
+    if (!utSplash) return false;
+    utSplash = false;
+    const v = document.getElementById('utVoile');
+    v.classList.remove('show', 'ut-splash'); utEtape = null;
+    const sp = document.getElementById('mcsSplash');
+    if (sp) sp.classList.remove('ut-pin');
+    if (sp && nom) {
+        const b = document.createElement('div');
+        b.className = 'ut-splash-bonjour';
+        b.innerHTML = '<b>Bonjour ' + dbEsc(utPrenom_(nom)) + '</b><span>' + dbEsc(poste || '') + '</span>';
+        sp.appendChild(b);
+        setTimeout(() => window.mcsSplashLiberer && window.mcsSplashLiberer(), 1600);
+    } else if (window.mcsSplashLiberer) window.mcsSplashLiberer();
+    return true;
+}
 
 // ----- Session -----
 // Sessions des modules ouvertes avec le jeton, selon les droits du poste
@@ -22303,10 +22336,11 @@ function utOuvrirSession_(r, accueil) {
     utEcrireLocal_(utSession);
     utNoterActivite_.d = 0; utNoterActivite_();
     utModules_(utSession.jeton, avant);
+    const surSplash = utSplashFin_(accueil ? utSession.nom : '', utSession.poste);
     utFermer_();
     utPastille_();
     if (typeof qhseMajMode === 'function') { try { qhseMajMode(); } catch (e) {} }
-    if (accueil) utBienvenue_();
+    if (accueil && !surSplash) utBienvenue_();
     setTimeout(utRemplir_, 100); // écran verrouillé déjà affiché
     clearInterval(utMinuteur);
     utMinuteur = setInterval(utSurveiller_, 30000);
@@ -22540,16 +22574,20 @@ function utCfgExporter() {
 (function () {
   // --- Écran de démarrage : sortie quand la page est chargée (min 2,6 s, max 10 s) ---
   var splash = document.getElementById('mcsSplash');
-  var debut = Date.now(), fini = false;
+  // L'appli peut retenir l'écran (mcsSplashTenir) pendant l'identification, puis le libérer (mcsSplashLiberer).
+  var debut = Date.now(), fini = false, tenu = false, enAttente = false;
+  function sortir() {
+    splash.classList.remove('play');
+    splash.classList.add('exit');
+    setTimeout(function () { splash.remove(); }, 2200);
+  }
   function entrer() {
     if (fini || !splash) return;
     fini = true;
-    setTimeout(function () {
-      splash.classList.remove('play');
-      splash.classList.add('exit');
-      setTimeout(function () { splash.remove(); }, 2200);
-    }, Math.max(0, 2600 - (Date.now() - debut)));
+    setTimeout(function () { if (tenu) enAttente = true; else sortir(); }, Math.max(0, 2600 - (Date.now() - debut)));
   }
+  window.mcsSplashTenir = function () { if (!splash || splash.classList.contains('exit')) return false; tenu = true; return true; };
+  window.mcsSplashLiberer = function () { if (!tenu) return; tenu = false; if (enAttente) { enAttente = false; sortir(); } };
   if (document.readyState === 'complete') entrer(); else addEventListener('load', entrer);
   setTimeout(entrer, 10000);
 
