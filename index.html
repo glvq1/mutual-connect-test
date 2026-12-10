@@ -5104,7 +5104,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                 <div class="info-box-title">ℹ️ Information</div>
                 <div class="info-box-text">L'appli remplace le fichier « EXPORT LE HAVRE + RUNGIS » : le transport saisit chaque voyage dans la même grille que le fichier et le valide, l'exploitation reçoit le mail et une notification. Le pilotage saisit les n° de tournée, qui remontent dans les synthèses de chargement. « 📅 Reprendre du planning » remplit la grille avec les clients prévus par le pilotage.</div>
             </div>
-            <div class="sc-onglets" id="expOnglets"><button type="button" data-p="voy" aria-pressed="true">🚚 Voyages</button><button type="button" data-p="acc" aria-pressed="false">🔒 Accès transport</button><button type="button" data-p="hist" aria-pressed="false">📊 Historique</button></div>
+            <div class="sc-onglets" id="expOnglets"><button type="button" data-p="voy" aria-pressed="true">🚚 Voyages</button><button type="button" data-p="acc" aria-pressed="false">🔒 Accès transport</button><button type="button" data-p="hist" aria-pressed="false">📋 Tous les exports</button></div>
             <div class="sc-pane on" id="expP-voy">
                 <div class="barre">
                     <button type="button" class="btn s" id="expPrec" aria-label="Jour précédent">◀</button>
@@ -5112,6 +5112,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                     <button type="button" class="btn s" id="expSuiv" aria-label="Jour suivant">▶</button>
                     <span id="expResume" class="note"></span>
                     <span style="flex:1"></span>
+                    <button type="button" class="btn s" id="expMailJ1">📨 Mail chargements</button>
                     <button type="button" class="btn p" id="expNouveau">🔒 ＋ Nouveau voyage</button>
                 </div>
                 <div id="expAVenir" class="barre"></div>
@@ -5126,15 +5127,16 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
                 <div class="carte" id="expOuvert" hidden><h2>Accès transport ouvert</h2><p class="note" style="margin:0">Vous pouvez créer et modifier les voyages depuis l'onglet « Voyages » jusqu'à la fermeture de l'appli.</p></div>
             </div>
             <div class="sc-pane" id="expP-hist">
-                <div class="carte">
-                    <h2>Export Excel</h2>
-                    <div class="barre" style="margin:0">
-                        <label class="note">Du <input type="date" id="expDu" style="min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 10px"></label>
-                        <label class="note">au <input type="date" id="expAu" style="min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 10px"></label>
-                        <button type="button" class="btn-xls" id="expExporter"><span class="ic-xls" aria-hidden="true"></span>Exporter</button>
-                    </div>
-                    <p class="note" style="margin-top:10px">Colonnes du fichier EXPORT LE HAVRE + RUNGIS dans le même ordre, puis remorque, tracteur, heure de départ, ordre de chargement et tournée.</p>
+                <div class="barre">
+                    <button type="button" class="btn s" data-per="avenir" style="min-height:44px">À venir</button>
+                    <button type="button" class="btn s" data-per="mois" style="min-height:44px">Ce mois</button>
+                    <label class="note">Du <input type="date" id="expDu" style="min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 10px"></label>
+                    <label class="note">au <input type="date" id="expAu" style="min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 10px"></label>
+                    <span id="expTousResume" class="note"></span>
+                    <span style="flex:1"></span>
+                    <button type="button" class="btn-xls" id="expExporter"><span class="ic-xls" aria-hidden="true"></span>Exporter</button>
                 </div>
+                <div id="expTousListe"></div>
             </div>
             <datalist id="expListeTransitaires"></datalist>
             <datalist id="expListeTractions"></datalist>
@@ -21112,6 +21114,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         document.querySelectorAll('#expOnglets button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === id)));
         ['voy', 'acc', 'hist'].forEach(p => $('#expP-' + p).classList.toggle('on', p === id));
         if (id === 'acc') majVerrou();
+        if (id === 'hist') tousCharger();
     }
     document.querySelectorAll('#expOnglets button').forEach(b => b.onclick = () => onglet(b.dataset.p));
 
@@ -21369,6 +21372,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 envois--; hideLoading();
                 if (!r || !r.success) { refusMdp(r); err((r && r.error) || 'Enregistrement impossible.'); return; }
                 ok(r.premiere ? 'Voyage validé : exploitation prévenue' : ((r.changements || []).length ? 'Modifications envoyées à l\'exploitation' : 'Enregistré (rien à signaler à l\'exploitation)'));
+                if (r.rdvMail) showToast('Mail RDV transitaire envoyé', 'success', 3000);
+                tous = null;
                 edition = null; jour = String(r.voyage.journee || r.voyage.date); charger(true);
             })
             .withFailureHandler(e => { envois--; hideLoading(); err('Enregistrement impossible : ' + e.message); })
@@ -21382,7 +21387,71 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     $('#expSuiv').onclick = () => { jour = isoPlus(jour || isoDe(new Date()), 1); edition = null; charger(false); };
     $('#expJour').onchange = () => { if ($('#expJour').value) { jour = $('#expJour').value; edition = null; charger(false); } };
 
-    // ---------- historique : export Excel ----------
+    // ---------- [J+1] mail des chargements du prochain jour ouvré ----------
+    function prochainOuvre() { let j = isoPlus(isoDe(new Date()), 1); while ([0, 6].includes(new Date(j + 'T12:00:00').getDay())) j = isoPlus(j, 1); return j; }
+    $('#expMailJ1').onclick = () => demanderMdp(() => {
+        envois++; showLoading();
+        google.script.run
+            .withSuccessHandler(r => {
+                envois--; hideLoading();
+                if (!r || !r.success) { refusMdp(r); err((r && r.error) || 'Envoi impossible.'); return; }
+                ok('Mail envoyé : ' + r.camions + ' camion(s) du ' + jourFr(String(r.jour)) + ' · ' + r.palettes + ' pal.');
+            })
+            .withFailureHandler(e => { envois--; hideLoading(); err('Envoi impossible : ' + e.message); })
+            .expMailJ1(mdp);
+    });
+
+    // ---------- [TOUS] tous les exports : une ligne par voyage ----------
+    let tous = null, tousCle = '';
+    function periode(p) {
+        const auj = isoDe(new Date());
+        if (p === 'avenir') { $('#expDu').value = auj; $('#expAu').value = isoPlus(auj, 60); }
+        else { $('#expDu').value = auj.slice(0, 8) + '01'; $('#expAu').value = isoPlus(moisPlusJ(auj.slice(0, 8) + '01'), -1); }
+    }
+    const moisPlusJ = m => { const d = new Date(m + 'T12:00:00'); d.setMonth(d.getMonth() + 1); return isoDe(d); };
+    document.querySelectorAll('#expP-hist [data-per]').forEach(b => b.onclick = () => { periode(b.dataset.per); tousCharger(true); });
+    $('#expDu').onchange = $('#expAu').onchange = () => tousCharger(true);
+    function resumeVoyage(v) {
+        const ls = v.lignes.filter(l => !l.retiree);
+        const uniq = a => Array.from(new Set(a.filter(Boolean)));
+        return { ls, pal: ls.reduce((s, l) => s + Number(l.palettes || 0), 0), transitaires: uniq(ls.map(l => l.transitaire)).join(', '),
+            rdv: ls.filter(l => l.rdv).length, tournees: uniq(ls.map(l => l.tournee)).join(', '), voy: /^SV/.test(v.voyage) ? 'sans n°' : v.voyage };
+    }
+    function tousCharger(force) {
+        const du = $('#expDu').value, au = $('#expAu').value;
+        if (!du || !au || au < du) { $('#expTousListe').innerHTML = ''; return; }
+        if (!force && tous && tousCle === du + au) return;
+        showLoading();
+        google.script.run
+            .withSuccessHandler(r => {
+                hideLoading();
+                if (!r || !r.success) { err((r && r.error) || 'Lecture impossible.'); return; }
+                tous = r.voyages || []; tousCle = du + au; tousRendre();
+            })
+            .withFailureHandler(e => { hideLoading(); err('Lecture impossible : ' + e.message); })
+            .expHistorique(du, au);
+    }
+    function tousRendre() {
+        const vs = tous || [];
+        const tot = vs.reduce((s, v) => s + resumeVoyage(v).pal, 0);
+        $('#expTousResume').textContent = vs.length + ' voyage(s) · ' + tot + ' pal.';
+        if (!vs.length) { $('#expTousListe').innerHTML = '<div class="carte"><p class="note" style="margin:0">Aucun export sur cette période.</p></div>'; return; }
+        let j0 = '';
+        $('#expTousListe').innerHTML = '<div class="carte"><div class="tab"><table class="mini"><tr><th>Chargement</th><th>Heure</th><th>Camion</th><th>Voyage</th><th>Remorque</th>'
+            + '<th>Clients</th><th>Pal.</th><th>Transitaires</th><th>RDV</th><th>Tournées</th><th>Statut</th></tr>'
+            + vs.map(v => {
+                const r = resumeVoyage(v), st = STATUTS[v.statut] || STATUTS.a_completer, d = String(v.date);
+                const sep = d !== j0 && j0; j0 = d;
+                return '<tr data-j="' + esc(String(v.journee || v.date)) + '" style="cursor:pointer' + (sep ? ';border-top:3px solid var(--line)' : '') + '">'
+                    + '<td><b>' + esc(jourFr(d)) + '</b></td><td>' + esc(v.heure || '?') + '</td><td>' + esc(v.camion) + '</td><td>' + esc(r.voy) + '</td>'
+                    + '<td>' + esc(v.semi || '—') + '</td><td>' + r.ls.length + '</td><td><b>' + r.pal + '</b></td><td>' + esc(r.transitaires) + '</td>'
+                    + '<td>' + (r.ls.length ? '<span class="st ' + (r.rdv === r.ls.length ? 'st-parti' : 'st-arr') + '">' + r.rdv + '/' + r.ls.length + '</span>' : '') + '</td>'
+                    + '<td>' + esc(r.tournees || '—') + '</td><td><span class="st ' + st[0] + '">' + (v.statut === 'a_completer' ? 'À compléter' : st[1]) + '</span></td></tr>';
+            }).join('') + '</table></div></div>';
+        $('#expTousListe').querySelectorAll('tr[data-j]').forEach(tr => tr.onclick = () => { jour = tr.dataset.j; edition = null; onglet('voy'); charger(false); });
+    }
+
+    // ---------- tous les exports : export Excel ----------
     $('#expExporter').onclick = () => {
         const du = $('#expDu').value, au = $('#expAu').value;
         if (!du || !au || au < du) { err('Choisissez les dates (du… au…).'); return; }
@@ -21393,7 +21462,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const ent = ['NOM DU CLIENT', 'CODE CLIENT', 'N° DE COMMANDE', 'NBRE DE PALETTES', 'DATE LIVRAISON INITIALE', 'DATE DE CHARGEMENT',
                 'DATE DE PLAN', 'JOUR DE LIVRAISON', 'TRANSITAIRE', 'TRACTION', 'VOYAGE', 'RDV', 'SAISIE STW', 'REMARQUE',
                 'REMORQUE', 'TRACTEUR', 'HEURE DE DEPART', 'ORDRE DE CHARGEMENT', 'TOURNEE', 'STATUT'];
-            const lignes = [], parTransitaire = {};
+            const lignes = [], parTransitaire = {}, resume = [];
             (r.voyages || []).forEach(v => {
                 const ls = v.lignes.filter(l => !l.retiree);
                 if (!ls.length) return;
@@ -21405,11 +21474,16 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                     t[1].add(v.voyage); t[2]++; t[3] += Number(l.palettes || 0);
                 });
                 lignes.push({ s: 'total', v: ['', '', 'TOTAL PALETTES', ls.reduce((s, l) => s + Number(l.palettes || 0), 0)] });
+                const rv = resumeVoyage(v);
+                resume.push([fr(String(v.date)), v.heure || '', v.camion, rv.voy, v.semi || '', rv.ls.length, rv.pal, rv.transitaires, rv.rdv + '/' + rv.ls.length, rv.tournees, (STATUTS[v.statut] || [, ''])[1]]);
             });
             return {
                 fichier: mcxNomFichier('Exports', du, au), titre: 'EXPORTS ' + du.slice(0, 4) + (au.slice(0, 4) !== du.slice(0, 4) ? '-' + au.slice(0, 4) : ''),
                 sousTitre: 'Le Havre + Rungis · ' + mcxPeriodeTexte(du, au),
                 feuilles: [
+                    { nom: 'Voyages', colonnes: [{ t: 'Chargement', l: 12 }, { t: 'Heure', l: 8 }, { t: 'Camion', l: 8 }, { t: 'Voyage', l: 12 }, { t: 'Remorque', l: 12 },
+                        { t: 'Clients', type: 'nombre', l: 9 }, { t: 'Palettes', type: 'nombre', l: 10 }, { t: 'Transitaires', l: 30 }, { t: 'RDV', l: 8 }, { t: 'Tournées', l: 16 }, { t: 'Statut', l: 22 }],
+                      lignes: resume, total: true },
                     { nom: 'EXPORTS', colonnes: ent.map((e, i) => ({ t: e, type: i === 3 ? 'nombre' : 'texte', l: i === 0 ? 26 : i === 2 || i === 13 ? 28 : 16, agg: false })), lignes: lignes },
                     { nom: 'Par transitaire', colonnes: [{ t: 'Transitaire', l: 26 }, { t: 'Voyages', type: 'nombre', l: 10 }, { t: 'Commandes', type: 'nombre', l: 11 }, { t: 'Palettes', type: 'nombre', l: 10 }],
                       lignes: Object.values(parTransitaire).map(t => [t[0], t[1].size, t[2], t[3]]).sort((a, b) => b[3] - a[3]), total: true }
@@ -21712,7 +21786,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     window.expOuvrir = () => {
         edition = null; jour = null; onglet('voy');
         const a = new Date().getFullYear();
-        if (!$('#expDu').value) { $('#expDu').value = a + '-01-01'; $('#expAu').value = isoDe(new Date()); }
+        if (!$('#expDu').value) periode('avenir');
+        $('#expMailJ1').textContent = '📨 Mail chargements ' + jourFr(prochainOuvre()).slice(0, 10);
         charger(false);
     };
     window.expRelire = () => charger(true);
