@@ -10695,6 +10695,12 @@ function iemCarte_(t, horsJour) {
         h += '</tr>';
     });
     h += '</tbody></table>';
+    // [PIÈCES] montants, socles, grilles des rolls : normal et cassé
+    if (t.pieces && t.pieces.length) {
+        h += '<table class="iem-t" style="margin-top:10px"><thead><tr><th>Pièces</th><th>Normal</th><th class="sep">Cassées</th></tr></thead><tbody>'
+            + t.pieces.map(r => '<tr><td>' + dbEsc(r[1]) + '</td><td>' + iemCase_(t.id + '|p|' + r[0] + '|n') + '</td><td class="sep">' + iemCase_(t.id + '|p|' + r[0] + '|c') + '</td></tr>').join('')
+            + '</tbody></table>';
+    }
     return h + iemExtras_(t) + '</div>';
 }
 // Cases à part : pièces des rolls, « Rendu fournisseurs », « Bac déchets bois », « Palettes perdues »
@@ -10772,7 +10778,7 @@ function iemExporterExcel() {
         if (!p) return null;
         const r = await mcxAppel('iemExporter', p.du, p.au);
         const cat = r.catalogue || [];
-        const detail = [], rendus = [], synth = [];
+        const detail = [], rendus = [], synth = [], pieces = [];
         (r.inventaires || []).forEach(inv => {
             const v = inv.valeurs || {};
             cat.forEach(t => {
@@ -10787,6 +10793,12 @@ function iemExporterExcel() {
                         sn += Number(n) || 0; sc += Number(c) || 0;
                         detail.push([inv.date, t.libelle, t.code, l[0], l[1], a, n, c, inv.nom]);
                     });
+                });
+                (t.pieces || []).forEach(x => {
+                    const kn = t.id + '|p|' + x[0] + '|n', kc = t.id + '|p|' + x[0] + '|c';
+                    if (!(kn in v) && !(kc in v)) return;
+                    vu = true;
+                    pieces.push([inv.date, t.libelle, x[1], kn in v ? v[kn] : '', kc in v ? v[kc] : '', inv.nom]);
                 });
                 (t.extras || []).forEach(x => {
                     const k = t.id + '|r|' + x[0];
@@ -10805,6 +10817,8 @@ function iemExporterExcel() {
                     { t: 'Normales', type: 'nombre', l: 11 }, { t: 'Cassées', type: 'nombre', l: 10 }, { t: 'Fait par', l: 22 }], lignes: synth, total: true },
                 { nom: 'Inventaires', colonnes: [{ t: 'Date', type: 'date', l: 12 }, { t: 'Emballage', l: 22 }, { t: 'Code', l: 7 }, { t: 'Zone', l: 7 }, { t: 'Lieu', l: 16 },
                     { t: 'Année', l: 8 }, { t: 'Normal', type: 'nombre', l: 10 }, { t: 'Cassées', type: 'nombre', l: 10 }, { t: 'Fait par', l: 22 }], lignes: detail, total: true },
+                { nom: 'Pièces des rolls', colonnes: [{ t: 'Date', type: 'date', l: 12 }, { t: 'Emballage', l: 22 }, { t: 'Pièce', l: 14 },
+                    { t: 'Normal', type: 'nombre', l: 10 }, { t: 'Cassées', type: 'nombre', l: 10 }, { t: 'Fait par', l: 22 }], lignes: pieces, total: true },
                 { nom: 'Autres cases', colonnes: [{ t: 'Date', type: 'date', l: 12 }, { t: 'Emballage', l: 22 }, { t: 'Code', l: 7 }, { t: 'Case', l: 20 },
                     { t: 'Quantité', type: 'nombre', l: 10 }, { t: 'Fait par', l: 22 }], lignes: rendus, total: true }
             ]
