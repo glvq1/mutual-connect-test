@@ -307,14 +307,9 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
   }
   var sc = document.createElement('script');
   // [AUDIT I8] version figée + empreinte vérifiée (fichier du paquet npm, servi à l'identique par jsDelivr)
-  // En TEST seulement tant que Gaël ne l'a pas validé pour la prod (page prod : ancienne adresse)
-  if (String(window.MC_CLE_SITE || '').indexOf('mc_test_') === 0) {
-    sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
-    sc.integrity = 'sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV';
-    sc.crossOrigin = 'anonymous';
-  } else {
-    sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-  }
+  sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
+  sc.integrity = 'sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV';
+  sc.crossOrigin = 'anonymous';
   sc.async = true;
   sc.onload = demarrer;
   sc.onerror = function () { console.warn('Temps réel indisponible : actualisation toutes les 10 s seulement.'); };
@@ -4403,7 +4398,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.6.9</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.6.10</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
