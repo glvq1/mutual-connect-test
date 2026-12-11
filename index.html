@@ -4243,7 +4243,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <button type="button" data-g="Urgent" onclick="choisirGravite(this)">🔴 Urgent</button>
                     </div>
                 </div>
-                <label id="attenteCommentLabel">Commentaire (optionnel) :</label>
+                <label id="attenteCommentLabel">Commentaire :</label>
                 <textarea id="attenteComment" maxlength="300" placeholder="Pièce commandée, intervention prévue jeudi..." style="width:100%;min-height:70px;"></textarea>
                 <label style="margin-top:10px;display:block;" id="attentePasswordLabel">Mot de passe technique :</label>
                 <input type="password" id="attentePassword" placeholder="Mot de passe technique">
@@ -4284,7 +4284,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
             <div class="modal-body">
                 <label id="techPasswordLabel">Mot de passe ou code PIN :</label>
                 <input type="password" id="techPassword" placeholder="Mot de passe ou code PIN" autocomplete="off">
-                <label style="margin-top:10px;display:block;" id="techCommentLabel">Commentaire (optionnel) :</label>
+                <label style="margin-top:10px;display:block;" id="techCommentLabel">Commentaire :</label>
                 <textarea id="techComment" placeholder="Précisions sur le traitement..." style="width:100%;min-height:60px;"></textarea>
                 <div class="error-message" id="techPasswordError">Mot de passe incorrect</div>
             </div>
@@ -4694,7 +4694,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <div class="ga-field"><label>Utilisation</label><div class="ga-chips" id="gaUsages"></div></div>
                         <div class="ga-field"><label>Autre motif</label><div class="ga-chips" id="gaMotifs"></div></div>
                         <div class="ga-field">
-                            <label for="gaPrecision">Précision (facultatif)</label>
+                            <label for="gaPrecision">Précision</label>
                             <input type="text" id="gaPrecision" maxlength="60" placeholder="ex. réception fournisseur X">
                         </div>
                         <div class="ga-field">
@@ -4957,7 +4957,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 <div class="radio-grid" id="prob_formPause"></div>
             </div>
             <div class="form-group">
-                <label class="field-label">Description <span style="font-weight:400;color:#888;font-size:14px;">(optionnel)</span></label>
+                <label class="field-label">Description</label>
                 <textarea id="desc_formPause" maxlength="400" placeholder="Précisions..."></textarea>
             </div>
 
@@ -4988,7 +4988,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 <input type="hidden" id="empl_formChambre">
             </div>
             <div class="form-group">
-                <label class="field-label">Description <span style="font-weight:400;color:#888;font-size:14px;">(optionnel)</span></label>
+                <label class="field-label">Description</label>
                 <textarea id="desc_formChambre" maxlength="400" placeholder="Précisions..."></textarea>
             </div>
 
@@ -5013,7 +5013,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 <div class="radio-grid" id="prob_formToilettes"></div>
             </div>
             <div class="form-group">
-                <label class="field-label">Description <span style="font-weight:400;color:#888;font-size:14px;">(optionnel)</span></label>
+                <label class="field-label">Description</label>
                 <textarea id="desc_formToilettes" maxlength="400" placeholder="Précisions..."></textarea>
             </div>
 
@@ -5038,13 +5038,13 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 <div class="radio-grid" id="prob_formVestiaire"></div>
             </div>
             <div class="form-group">
-                <label class="field-label">N° de casier <span style="font-weight:400;color:#888;font-size:14px;">(optionnel)</span></label>
+                <label class="field-label">N° de casier</label>
                 <div class="numpad-display empty" id="display_casier_formVestiaire">Saisissez le numéro</div>
                 <div class="numpad-grid" id="numpad_casier_formVestiaire"></div>
                 <input type="hidden" id="casier_formVestiaire">
             </div>
             <div class="form-group">
-                <label class="field-label">Description <span style="font-weight:400;color:#888;font-size:14px;">(optionnel)</span></label>
+                <label class="field-label">Description</label>
                 <textarea id="desc_formVestiaire" maxlength="400" placeholder="Précisions..."></textarea>
             </div>
 
@@ -5061,7 +5061,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 <div class="btn-select-group" id="nomGroup_formDivers"></div>
             </div>
             <div class="form-group">
-                <label class="field-label">Où ? <span style="font-weight:400;color:#888;font-size:14px;">(optionnel)</span></label>
+                <label class="field-label">Où ?</label>
                 <input type="text" id="lieu_formDivers" class="locaux-input" maxlength="80" autocomplete="off" placeholder="Ex. : couloir bureaux, parking, quai 3">
             </div>
             <div class="form-group">
@@ -5209,7 +5209,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 <div class="tab" style="margin-top:10px"><table id="indTable" class="mini"></table></div>
             </div>
             <div class="carte">
-                <label for="indNom" style="font-weight:700">Votre nom (affiché avec la mise à jour)</label>
+                <label for="indNom" style="font-weight:700">Votre nom</label>
                 <input type="text" id="indNom" maxlength="60" autocomplete="name" style="display:block;width:100%;max-width:340px;margin-top:6px;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px">
             </div>
         </div>
@@ -5439,7 +5439,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                     <div class="bn-mat-vide" id="beMatVide">Cochez <b>Réception</b> ou <b>Chargement</b> pour saisir les quantités.</div>
                     <div id="beMatListe"></div>
                     <div id="beAutres"></div>
-                    <button type="button" class="bn-ajout-ligne" id="beAjoutLigne" onclick="beAjouterLigne()">+ Ajouter une ligne (support exceptionnel)</button>
+                    <button type="button" class="bn-ajout-ligne" id="beAjoutLigne" onclick="beAjouterLigne()">+ Support exceptionnel</button>
                     <div class="bn-total">Total : <b id="beTotal">0</b></div>
                 </div>
                 <div class="bn-supports" id="beSupports">
@@ -5721,7 +5721,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
             </div>
             <div class="form-group">
                 <button type="button" class="notes-toggle" id="notesToggle2" onclick="toggleNotes('2')">
-                    <span>📝 Ajouter une description (optionnel)</span><span id="notesArrow2">▼</span>
+                    <span>📝 Ajouter une description</span><span id="notesArrow2">▼</span>
                 </button>
                 <div class="notes-area" id="notesArea2">
                     <textarea id="description2" placeholder="Décrivez l'état de l'élément abîmé..."></textarea>
@@ -5766,7 +5766,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
             </div>
             <div class="form-group">
                 <button type="button" class="notes-toggle" id="notesToggle3" onclick="toggleNotes('3')">
-                    <span>📝 Ajouter des précisions (optionnel)</span><span id="notesArrow3">▼</span>
+                    <span>📝 Ajouter des précisions</span><span id="notesArrow3">▼</span>
                 </button>
                 <div class="notes-area" id="notesArea3">
                     <textarea id="notes3" placeholder="Précisions sur l'état de l'allée..."></textarea>
@@ -5834,7 +5834,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
             </div>
             <div class="form-group">
                 <button type="button" class="notes-toggle" id="notesToggle5" onclick="toggleNotes('5')">
-                    <span>📝 Ajouter des précisions (optionnel)</span><span id="notesArrow5">▼</span>
+                    <span>📝 Ajouter des précisions</span><span id="notesArrow5">▼</span>
                 </button>
                 <div class="notes-area" id="notesArea5">
                     <textarea id="notes5" placeholder="Précisions sur l'état des colis, urgence..."></textarea>
@@ -6010,7 +6010,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                     <div class="radio-grid" id="casDemandes"></div>
                 </div>
                 <div class="form-group">
-                    <label class="field-label">Commentaire (facultatif)</label>
+                    <label class="field-label">Commentaire</label>
                     <textarea id="casCommentaire" maxlength="1000" placeholder="Précisez si besoin…" style="min-height:100px;"></textarea>
                 </div>
                 <button class="btn-submit" onclick="submitCasier()">&#10003; Envoyer la demande</button>
@@ -6182,11 +6182,11 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 <!-- [MULTI-SITE] Plan des gares : disposition du site -->
                 <div id="cfgVueGaresDispo" class="cfg-vue" style="display:none;">
                     <div class="form-group cfg-carte">
-                        <label class="field-label" for="cfgGdRangees">Rangées du plan (une par ligne)</label>
+                        <label class="field-label" for="cfgGdRangees">Rangées du plan</label>
                         <div class="cfg-aide">Éléments séparés par « | » : gares « 1-10 » ou « 12 », « piéton » (passage), « porte 2 » (porte rouge n° 2), « mur » (trait épais). Exemple : <code>1-10 | piéton | 11-24 | porte 2 | 25-30</code>. Places, caissons, sondes et gares indisponibles : tableau « Capacités des gares ».</div>
                         <textarea id="cfgGdRangees" class="op-input fp-long" rows="5" spellcheck="false" oninput="cfgGdApercu()"></textarea>
                         <div class="cfg-grille2">
-                            <div><label class="field-label" for="cfgGdCases">Cases (supports) par gare</label><input type="number" id="cfgGdCases" class="op-input" min="1" max="12" inputmode="numeric" oninput="cfgGdApercu()"></div>
+                            <div><label class="field-label" for="cfgGdCases">Supports par gare</label><input type="number" id="cfgGdCases" class="op-input" min="1" max="12" inputmode="numeric" oninput="cfgGdApercu()"></div>
                             <div><label class="field-label" for="cfgGdFin">Gares à fin bloquée (gare:places)</label><input type="text" id="cfgGdFin" class="op-input" placeholder="ex. 87:6, 88:6"></div>
                         </div>
                     </div>
@@ -6201,7 +6201,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <div class="cfg-grille2">
                             <div><label class="field-label" for="cfgGdTendu">Tendu à partir de (%)</label><input type="number" id="cfgGdTendu" class="op-input" min="1" max="99" inputmode="numeric"></div>
                             <div><label class="field-label" for="cfgGdSature">Saturé à partir de (%)</label><input type="number" id="cfgGdSature" class="op-input" min="2" max="100" inputmode="numeric"></div>
-                            <div><label class="field-label" for="cfgGdTransp">Transporteur en chambre imposée (vide = aucun)</label><input type="text" id="cfgGdTransp" class="op-input" maxlength="60" placeholder="ex. Mutual Logistics ENF"></div>
+                            <div><label class="field-label" for="cfgGdTransp">Transporteur en chambre imposée</label><input type="text" id="cfgGdTransp" class="op-input" maxlength="60" placeholder="ex. Mutual Logistics ENF"></div>
                             <div class="cfg-grille2">
                                 <div><label class="field-label" for="cfgGdApres">À partir de</label><input type="text" id="cfgGdApres" class="op-input" placeholder="21:00" inputmode="numeric"></div>
                                 <div><label class="field-label" for="cfgGdChImp">Chambre</label><select id="cfgGdChImp" class="op-input"></select></div>
@@ -6311,7 +6311,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                                     <button type="button" class="btn-reset" style="width:100%" onclick="cfgAjouterChamp()">＋ Ajouter un champ</button>
                                 </div>
                                 <div class="form-group cfg-carte" id="cfgFpZoneTableau" style="display:none;">
-                                    <label class="field-label" for="cfgFpLignes">Lignes (une par ligne)</label>
+                                    <label class="field-label" for="cfgFpLignes">Lignes</label>
                                     <textarea id="cfgFpLignes" class="op-input fp-long" rows="5" oninput="cfgApercuForm()"></textarea>
                                     <label class="field-label">Colonnes</label>
                                     <div id="cfgFpColonnes"></div>
@@ -6767,7 +6767,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 </div>
                 <button class="btn-submit" id="invBtnValider" onclick="invValiderEcran()">✅ Valider l'inventaire</button>
                 <div class="form-group" id="invZoneMvt" style="margin-top:22px;">
-                    <label class="field-label">Entrée de stock (livraison) ou sortie (casse, perte)</label>
+                    <label class="field-label">Entrée ou sortie de stock</label>
                     <select id="invEntArticle" class="op-input"></select>
                     <input type="number" id="invEntQte" class="op-input" inputmode="numeric" placeholder="Quantité (négative pour une sortie)">
                     <input type="text" id="invEntCom" class="op-input" maxlength="120" placeholder="Commentaire (ex. livraison fournisseur)">
@@ -6798,7 +6798,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 <label class="field-label">Demandeur <span class="required">*</span></label>
                 <div class="btn-select-group" id="nomGroup_formBennes"></div>
             </div>
-            <label class="field-label">Aperçu du PDF envoyé (trame DIR.001.D06 V4)</label>
+            <label class="field-label">Aperçu du PDF envoyé</label>
             <div class="bnn-ap" id="bnnApercu"></div>
             <button class="btn-submit" onclick="bnnEnvoyer()">📧 Envoyer la commande</button>
             <div id="successBennes" class="success-message"><div class="success-icon">✅</div><div id="successBennesTxt">Commande envoyée !</div></div>
@@ -6874,11 +6874,11 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                     <div class="radio-grid" id="atType"></div>
                 </div>
                 <div class="form-group">
-                    <label class="field-label" for="atCirc">Circonstances <span style="font-weight:400;color:#888;font-size:14px;">(optionnel)</span></label>
+                    <label class="field-label" for="atCirc">Circonstances</label>
                     <textarea id="atCirc" maxlength="1500" placeholder="Ce qui s'est passé, activité en cours, partie du corps touchée…"></textarea>
                 </div>
                 <div class="form-group">
-                    <label class="field-label" for="atTemoins">Témoin(s) <span style="font-weight:400;color:#888;font-size:14px;">(optionnel)</span></label>
+                    <label class="field-label" for="atTemoins">Témoin(s)</label>
                     <input type="text" id="atTemoins" class="op-input" maxlength="200" autocomplete="off">
                 </div>
                 <div class="form-group">
@@ -7452,7 +7452,7 @@ function handleDefautChange(formNum, defaut) {
     if (label) {
         label.innerHTML = isAutre
             ? '📝 Décrire le problème <span class="required">*</span>'
-            : '📝 Décrire le problème (optionnel)';
+            : '📝 Décrire le problème';
     }
     if (isAutre && area && !area.classList.contains('open')) {
         area.classList.add('open');
@@ -9579,7 +9579,7 @@ function modeModaleTraitement(locaux, decocher) {
     traitementLocaux = locaux;
     issueDecocher = !!decocher;
     document.getElementById('techModalTitre').textContent = decocher ? 'Remettre à traiter' : 'Marquer comme traitée';
-    document.getElementById('techCommentLabel').textContent = locaux ? 'Commentaire (visible sur la borne, sans nom) :' : 'Commentaire (optionnel) :';
+    document.getElementById('techCommentLabel').textContent = locaux ? 'Commentaire (visible sur la borne, sans nom) :' : 'Commentaire :';
     document.getElementById('techCommentLabel').style.display = decocher ? 'none' : 'block';
     document.getElementById('techComment').style.display = decocher ? 'none' : '';
 }
@@ -10515,7 +10515,7 @@ function entFenAutre_(suite) { // [ENTRETIEN AUTRE]
 function entFenPause_(t, suite) {
     const fond = entFenetre_('⏸ Mettre en pause',
         '<div class="ent-fen-encart">' + dbEsc(t ? t.libelle : '') + '</div>'
-        + '<div><label class="ent-l">Pourquoi ? (facultatif)</label><div class="ent-choix" id="entPauseMotif">'
+        + '<div><label class="ent-l">Pourquoi ?</label><div class="ent-choix" id="entPauseMotif">'
         + ENT_MOTIFS_PAUSE.map(m => '<button type="button" data-v="' + dbEsc(m) + '">' + dbEsc(m) + '</button>').join('') + '</div></div>'
         + (t && t.quantite_libelle ? entZoneQte_(t, 'ce lot') : '')
         + '<div class="ent-fen-aide">Le temps de pause ne compte pas dans la durée. La tâche doit être terminée (ou notée « non faite ») aujourd\'hui : '
@@ -10938,7 +10938,7 @@ function entGestEditer_(id) {
         + '<div id="egJourBloc"><label class="ent-l">Jour d\'échéance</label><div class="ent-choix" id="egJour">'
         + [['', 'Dernier jour ouvré']].concat(ENT_JOURS_LONG.map((j, k) => [String(k + 1), j])).map(x => '<button type="button" data-v="' + x[0] + '"' + (String(v.jour_echeance || '') === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>').join('')
         + '</div><div class="ent-fen-aide">Jour férié : échéance avancée au dernier jour ouvré avant.</div></div>'
-        + '<div><label class="ent-l">Jour conseillé (simple préférence)</label><input type="text" id="egPref" maxlength="60" value="' + dbEsc(v.preference) + '"></div>'
+        + '<div><label class="ent-l">Jour conseillé</label><input type="text" id="egPref" maxlength="60" value="' + dbEsc(v.preference) + '"></div>'
         + '<div><label class="ent-l">Priorité</label><select id="egPrio">' + [['', '—'], ['Faible', 'Faible'], ['Moyen', 'Moyen'], ['Forte', 'Forte']].map(x => '<option value="' + x[0] + '"' + (x[0] === v.priorite ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div>'
         + '<div style="border:2px solid var(--line);border-radius:12px;padding:12px"><label style="display:flex;gap:10px;align-items:center;font-weight:700">'
         + '<input type="checkbox" id="egQte" style="width:24px;height:24px"' + (v.quantite_libelle ? ' checked' : '') + '> Demander une quantité à la fin</label>'
@@ -15014,7 +15014,7 @@ function beRendreAutres() {
     const ajout = document.getElementById('beAjoutLigne');
     const plein = beEtat.autres.length >= BE_MAX_AUTRES;
     ajout.disabled = !actif || plein;
-    ajout.textContent = plein ? 'Les 2 lignes libres du carnet sont utilisées' : '+ Ajouter une ligne (support exceptionnel)';
+    ajout.textContent = plein ? 'Les 2 lignes libres du carnet sont utilisées' : '+ Support exceptionnel';
 }
 function beAjouterLigne() {
     if (!beEtat.mouvement || beEtat.autres.length >= BE_MAX_AUTRES) return;
@@ -18722,7 +18722,7 @@ window.addEventListener('resize', () => {
 // ----- Fenêtre de la gare -----
 function gaLireTournee() { return document.getElementById('gaTournee').value.replace(/\D/g, '').slice(0, 6); }
 
-// n = nb de supports tracé au doigt (facultatif)
+// n = nb de supports tracé au doigt
 function gaOuvrir(g, n) {
     if (!gaPlan) return;
     const ref = gaRef(g);
