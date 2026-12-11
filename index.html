@@ -5246,6 +5246,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                     <label class="note">au <input type="date" id="expAu" style="min-height:44px;border-radius:12px;border:2px solid var(--line);padding:0 10px"></label>
                     <span id="expTousResume" class="note"></span>
                     <span style="flex:1"></span>
+                    <button type="button" class="btn s" id="expMailTableau">📨 Mail tableau</button>
                     <button type="button" class="btn-xls" id="expExporter"><span class="ic-xls" aria-hidden="true"></span>Exporter</button>
                 </div>
                 <div id="expTousListe"></div>
@@ -21826,6 +21827,23 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             }).join('') + '</table></div></div>';
         $('#expTousListe').querySelectorAll('tr[data-j]').forEach(tr => tr.onclick = () => { jour = tr.dataset.j; edition = null; onglet('voy'); charger(false); });
     }
+
+    // ---------- [TABLEAU EXPORT] mail du tableau (RDV confirmés de la période, trame du fichier) ----------
+    $('#expMailTableau').onclick = () => {
+        const du = $('#expDu').value, au = $('#expAu').value;
+        if (!du || !au || au < du) { err('Choisissez les dates (du… au…).'); return; }
+        demanderMdp(() => {
+            envois++; showLoading();
+            google.script.run
+                .withSuccessHandler(r => {
+                    envois--; hideLoading();
+                    if (!r || !r.success) { refusMdp(r); err((r && r.error) || 'Envoi impossible.'); return; }
+                    ok('Tableau envoyé : ' + r.voyages + ' voyage(s) · ' + r.palettes + ' pal.');
+                })
+                .withFailureHandler(e => { envois--; hideLoading(); err('Envoi impossible : ' + e.message); })
+                .expMailTableau(mdp, du, au);
+        });
+    };
 
     // ---------- tous les exports : export Excel ----------
     $('#expExporter').onclick = () => {
