@@ -5166,13 +5166,6 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <div class="menu-card-description">Retrouver un bon d'emballages et ouvrir son PDF, sans accès au Drive</div>
                     </div>
                 </div>
-                <div class="menu-card" onclick="showForm('formInvEmb')">
-                    <div class="menu-card-icon">📦</div>
-                    <div class="menu-card-text">
-                        <div class="menu-card-title">Inventaire des emballages</div>
-                        <div class="menu-card-description">Palettes, rolls et ISO par lieu : normales, cassées, rendus fournisseurs</div>
-                    </div>
-                </div>
             </div>
         </div>
 
@@ -5424,7 +5417,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
 
         <!-- ===== [INVENTAIRE EMBALLAGES] trame OMP.004.D04 (InventaireEmballages.gs) ; ouvert aussi par « Début » de la tâche Entretien ===== -->
         <div id="formInvEmb" class="form-section">
-            <button class="back-button" id="iemRetourBtn" onclick="entInvRetour_()">← Retour au menu</button>
+            <button class="back-button" id="iemRetourBtn" onclick="entInvRetour_()">← Retour à l'entretien</button>
             <div class="form-header"><div class="form-icon">📦</div><div class="form-title">Inventaire des emballages</div></div>
             <div class="xls-barre"><button type="button" class="btn-xls" onclick="iemExporterExcel()"><span class="ic-xls" aria-hidden="true"></span>Exporter</button></div>
             <div class="iem-jour">
@@ -5703,6 +5696,16 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 <button type="button" class="ent-onglet" id="entOngletSuivi" onclick="entChoisirVue('suivi')">Suivi</button>
             </div>
             <div id="entVueTaches">
+                <!-- [INVENTAIRE EMBALLAGES] tuile dans l'Entretien (Gaël 11/12) -->
+                <div class="menu-grid" style="margin:0 0 14px">
+                    <div class="menu-card" onclick="showForm('formInvEmb')">
+                        <div class="menu-card-icon">📦</div>
+                        <div class="menu-card-text">
+                            <div class="menu-card-title">Inventaire des emballages</div>
+                            <div class="menu-card-description">Palettes, rolls et ISO par lieu : normales, cassées, rendus fournisseurs</div>
+                        </div>
+                    </div>
+                </div>
                 <div class="ent-agents" id="entAgents"></div>
                 <div id="entTaches"></div>
             </div>
@@ -10569,10 +10572,12 @@ function entOuvrirInventaire_(tache, occ) {
 function entInvSortie_(formId) {
     if (entInvTache && formId !== entInvTache.ecran) entInvTache = null;
     const lib = entInvTache ? '← Retour à l\'entretien' : '← Retour au menu';
-    ['iemRetourBtn', 'invRetourBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = lib; });
+    const b = document.getElementById('invRetourBtn'); if (b) b.textContent = lib;
+    const e = document.getElementById('iemRetourBtn'); if (e) e.textContent = '← Retour à l\'entretien'; // tuile dans l'Entretien
 }
 function entInvRetour_() {
-    if (entInvTache) showForm('formEntretien'); else backToMenu();
+    const ici = document.querySelector('.form-section.active');
+    if (entInvTache || (ici && ici.id === 'formInvEmb')) showForm('formEntretien'); else backToMenu();
 }
 function entInvTerminer_(ecran) {
     if (!entInvTache || entInvTache.ecran !== ecran) return;
@@ -11355,7 +11360,7 @@ const FORM_TO_BLOC = {
     formAnomalie: 'menuGV', form5: 'menuGV', formRollHorsZone: 'menuGV', formBacCasse: 'menuGV', formTransfertPicking: 'menuGV', formColisFragiles: 'menuGV',
     form2: 'menuTechnique', form6: 'menuTechnique', form4: 'menuTechnique', formEngins: 'menuTechnique',
     form8: 'menuTechnique', form9: 'menuTechnique', formMateriel: 'menuTechnique', // [MATÉRIEL]
-    formRollsIso: 'menuExpedition', formRollsIsoHisto: 'menuExpedition', formBonEmballage: 'menuExpedition', formBonsHisto: 'menuExpedition', formInvEmb: 'menuExpedition',
+    formRollsIso: 'menuExpedition', formRollsIsoHisto: 'menuExpedition', formBonEmballage: 'menuExpedition', formBonsHisto: 'menuExpedition',
     formChgBureau: 'menuExpedition', formChgAgent: 'menuExpedition', formChgSemaine: 'menuExpedition', // [CHARGEMENT]
     formExports: 'menuExport', formPlanExport: 'menuExport', // [EXPORTS] bloc Export
     formBorneChauffeur: 'menuExpedition', // [BORNE CHAUFFEUR]
