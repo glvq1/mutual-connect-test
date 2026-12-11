@@ -5702,7 +5702,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <div class="menu-card-icon">📦</div>
                         <div class="menu-card-text">
                             <div class="menu-card-title">Inventaire des emballages</div>
-                            <div class="menu-card-description">Palettes, rolls et ISO par lieu : normales, cassées, rendus fournisseurs</div>
+                            <div class="menu-card-description">Palettes, rolls et ISO par lieu : normales et cassées</div>
                         </div>
                     </div>
                 </div>
@@ -10646,7 +10646,7 @@ function iemRendre_() {
     const autres = iemEtat.catalogue.filter(t => prevus.indexOf(t) === -1);
     // un emballage hors programme déjà saisi reste affiché
     const affiches = iemEtat.catalogue.filter(t => prevus.indexOf(t) !== -1 || iemTous || Object.keys(iemSaisie).some(k => k.indexOf(t.id + '|') === 0));
-    document.getElementById('iemProg').innerHTML = '<b>' + IEM_JOURS[jour] + '</b> : ' + (weekend || !autres.length ? 'tous les emballages' : dbEsc(prevus.map(t => t.libelle.replace(/^Palettes /, '')).join(', ')));
+    document.getElementById('iemProg').innerHTML = '<b>' + IEM_JOURS[jour] + '</b> : ' + (weekend || !autres.length ? 'tous les emballages' : dbEsc(prevus.filter(t => t.lieux.length).map(t => t.libelle.replace(/^Palettes /, '')).join(', ')));
     const plus = document.getElementById('iemPlus');
     const caches = autres.filter(t => affiches.indexOf(t) === -1);
     plus.style.display = autres.length ? '' : 'none';
@@ -10666,8 +10666,9 @@ function iemCase_(k) {
 function iemCarte_(t, horsJour) {
     const annees = t.annees || null;
     let h = '<div class="iem-carte' + (horsJour ? ' horsjour' : '') + '" data-type="' + dbEsc(t.id) + '">'
-        + '<div class="iem-titre"><span><b>' + dbEsc(t.libelle) + '</b><span class="iem-code">' + dbEsc(t.code) + '</span></span><span class="iem-tot" data-tot="' + dbEsc(t.id) + '"></span></div>'
-        + '<table class="iem-t' + (annees ? ' iso' : '') + '"><thead>';
+        + '<div class="iem-titre"><span><b>' + dbEsc(t.libelle) + '</b>' + (t.code ? '<span class="iem-code">' + dbEsc(t.code) + '</span>' : '') + '</span><span class="iem-tot" data-tot="' + dbEsc(t.id) + '"></span></div>'
+        + (t.lieux.length ? '<table class="iem-t' + (annees ? ' iso' : '') + '"><thead>' : '');
+    if (!t.lieux.length) return h + iemExtras_(t) + '</div>';
     if (annees) {
         h += '<tr><th rowspan="2">Lieu</th><th colspan="' + annees.length + '">Normal</th><th colspan="' + annees.length + '" class="sep">Cassées</th></tr><tr>'
             + annees.map(a => '<th>' + a + '</th>').join('') + annees.map((a, i) => '<th' + (i ? '' : ' class="sep"') + '>' + a + '</th>').join('') + '</tr>';
@@ -10686,10 +10687,13 @@ function iemCarte_(t, horsJour) {
         h += '</tr>';
     });
     h += '</tbody></table>';
-    if (t.rendus && t.rendus.length) {
-        h += '<div class="iem-rendus"><span>Rendu fournisseurs</span>' + t.rendus.map(r => '<label>' + dbEsc(r[1]) + ' ' + iemCase_(t.id + '|r|' + r[0]) + '</label>').join('') + '</div>';
-    }
-    return h + '</div>';
+    return h + iemExtras_(t) + '</div>';
+}
+// Cases à part : pièces des rolls, « Rendu fournisseurs », « Bac déchets bois », « Palettes perdues »
+function iemExtras_(t) {
+    if (!t.extras || !t.extras.length) return '';
+    return '<div class="iem-rendus">' + (t.titre ? '<span>' + dbEsc(t.titre) + '</span>' : '')
+        + t.extras.map(r => '<label>' + dbEsc(r[1]) + ' ' + iemCase_(t.id + '|r|' + r[0]) + '</label>').join('') + '</div>';
 }
 function iemTotaux_() {
     const tot = {};
@@ -10753,7 +10757,7 @@ async function iemValider() {
         .iemEnregistrer(iso, valeurs, nom);
 }
 // Export : une feuille « Inventaires » (une ligne par jour, lieu et emballage, comme la trame papier),
-// une feuille « Rendus fournisseurs » et une synthèse par jour et par emballage.
+// une feuille « Autres cases » (pièces des rolls, rendu fournisseurs, bac bois, palettes perdues) et une synthèse par jour et par emballage.
 function iemExporterExcel() {
     mcxLancer(async () => {
         const p = await mcxDemanderPeriode({ titre: 'Inventaire des emballages', defaut: 'mois', maxJours: 400 });
@@ -10776,13 +10780,13 @@ function iemExporterExcel() {
                         detail.push([inv.date, t.libelle, t.code, l[0], l[1], a, n, c, inv.nom]);
                     });
                 });
-                (t.rendus || []).forEach(x => {
+                (t.extras || []).forEach(x => {
                     const k = t.id + '|r|' + x[0];
                     if (!(k in v)) return;
                     vu = true;
                     rendus.push([inv.date, t.libelle, t.code, x[1], v[k], inv.nom]);
                 });
-                if (vu) synth.push([inv.date, inv.jour, t.libelle, t.code, sn, sc, inv.nom]);
+                if (vu && t.lieux.length) synth.push([inv.date, inv.jour, t.libelle, t.code, sn, sc, inv.nom]);
             });
         });
         const per = p.du.split('-').reverse().join('/') + ' au ' + p.au.split('-').reverse().join('/');
@@ -10793,7 +10797,7 @@ function iemExporterExcel() {
                     { t: 'Normales', type: 'nombre', l: 11 }, { t: 'Cassées', type: 'nombre', l: 10 }, { t: 'Fait par', l: 22 }], lignes: synth, total: true },
                 { nom: 'Inventaires', colonnes: [{ t: 'Date', type: 'date', l: 12 }, { t: 'Emballage', l: 22 }, { t: 'Code', l: 7 }, { t: 'Zone', l: 7 }, { t: 'Lieu', l: 16 },
                     { t: 'Année', l: 8 }, { t: 'Normal', type: 'nombre', l: 10 }, { t: 'Cassées', type: 'nombre', l: 10 }, { t: 'Fait par', l: 22 }], lignes: detail, total: true },
-                { nom: 'Rendus fournisseurs', colonnes: [{ t: 'Date', type: 'date', l: 12 }, { t: 'Emballage', l: 22 }, { t: 'Code', l: 7 }, { t: 'Article', l: 20 },
+                { nom: 'Autres cases', colonnes: [{ t: 'Date', type: 'date', l: 12 }, { t: 'Emballage', l: 22 }, { t: 'Code', l: 7 }, { t: 'Case', l: 20 },
                     { t: 'Quantité', type: 'nombre', l: 10 }, { t: 'Fait par', l: 22 }], lignes: rendus, total: true }
             ]
         };
