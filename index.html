@@ -2448,6 +2448,8 @@ body { background: var(--page); padding: 0; }
 .fh-band.b-tech { border-left: 6px solid #e67e22; }
 .fh-band.b-expe { border-left: 6px solid #2e86c1; }
 .fh-band.b-locaux { border-left: 6px solid #b8a57a; }
+.fh-band.b-ent { border-left: 6px solid #1e8449; }
+.fh-band.b-ent .form-icon { background: #e8f6ee; color: #1e6b4f; }
 .fh-band.b-locaux .form-icon { background: #f3eee3; color: var(--secondary); }
 @media (max-width: 600px) { .fh-band .back-button { flex: 1 1 100%; } .fh-band .form-title { font-size: 21px; } }
 
@@ -2515,6 +2517,7 @@ body { background: var(--page); padding: 0; }
 #menuTechnique .menu-card { border-left-color: #e67e22; }
 #menuExpedition .menu-card { border-left-color: #2e86c1; }
 #menuLocaux .menu-card { border-left-color: #b8a57a; }
+#menuEntretien .menu-card { border-left-color: #1e8449; }
 .locaux-input { width:100%; padding:14px; font-size:16px; border:2px solid #ddd; border-radius:8px; outline:none; font-family:inherit; }
 .sous-menu .menu-card-icon { width: 52px; height: 52px; margin: 0; border-radius: 12px; background: #f3eee3; color: var(--secondary); display: flex; align-items: center; justify-content: center; flex: none; font-size: 0; }
 .sous-menu .menu-card-icon .ic { width: 26px; height: 26px; }
@@ -3260,6 +3263,7 @@ html.mc-sombre .fh-band.b-gv { border-left: 6px solid #9b59b6; }
 html.mc-sombre .fh-band.b-tech { border-left: 6px solid #e67e22; }
 html.mc-sombre .fh-band.b-expe { border-left: 6px solid #2e86c1; }
 html.mc-sombre .fh-band.b-locaux { border-left: 6px solid #b8a57a; }
+html.mc-sombre .fh-band.b-ent .form-icon { background: #16301f; color: #7fd6a3; }
 html.mc-sombre .fh-band.b-locaux .form-icon { background: #3d321a; color: var(--secondary); }
 html.mc-sombre .form-section .info-box { background: #26231f; border: 2px solid var(--line); border-left: 6px solid var(--primary); }
 html.mc-sombre .form-section .info-box-text { color: #bebebe; }
@@ -4528,7 +4532,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                             <span class="db-mod-d" id="dbLocauxDesc">Gestion des locaux</span>
                         </div>
                         <!-- [ENTRETIEN] tâches des agents d'entretien (horodatage début / fin, suivi) -->
-                        <div class="db-mod m-ent" role="button" tabindex="0" onclick="showForm('formEntretien')">
+                        <div class="db-mod m-ent" role="button" tabindex="0" onclick="showBloc('menuEntretien')">
                             <span class="db-mod-top"><span class="db-mod-ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 3.5 12 11"/><path d="M10.5 9.5 14.5 13.5"/><path d="M10.5 9.5 4 16l1 3.5 3.5 1L15 14"/><path d="M6.5 18 9 15.5"/></svg></span></span>
                             <span class="db-mod-t">Entretien</span>
                             <span class="db-mod-d">Tâches des agents d'entretien</span>
@@ -4944,6 +4948,22 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
         </div>
 
         <!-- ===== [BORNE] SOUS-MENU LOCAUX (bureaux ; les opérateurs passent par la borne) ===== -->
+        <!-- [ENTRETIEN] bloc à 2 tuiles : Tâches, Inventaire emballages (Gaël 11/12) -->
+        <div id="menuEntretien" class="sous-menu">
+            <button class="back-button" onclick="backToAccueil()">← Retour à l'accueil</button>
+            <div class="form-header"><div class="form-icon">🧹</div><div class="form-title">Entretien</div></div>
+            <div class="menu-grid">
+                <div class="menu-card" onclick="showForm('formEntretien')">
+                    <div class="menu-card-icon">🧹</div>
+                    <div class="menu-card-text"><div class="menu-card-title">Tâches</div><div class="menu-card-description">Tâches des agents d'entretien : début, fin, suivi</div></div>
+                </div>
+                <div class="menu-card" onclick="showForm('formInvEmb')">
+                    <div class="menu-card-icon">📦</div>
+                    <div class="menu-card-text"><div class="menu-card-title">Inventaire emballages</div><div class="menu-card-description">Palettes, rolls et ISO par lieu : normales et cassées</div></div>
+                </div>
+            </div>
+        </div>
+
         <div id="menuLocaux" class="sous-menu">
             <button class="back-button" onclick="backToAccueil()">← Retour à l'accueil</button>
             <div class="form-header"><div class="form-icon">🏢</div><div class="form-title">Locaux</div></div>
@@ -5417,7 +5437,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
 
         <!-- ===== [INVENTAIRE EMBALLAGES] trame OMP.004.D04 (InventaireEmballages.gs) ; ouvert aussi par « Début » de la tâche Entretien ===== -->
         <div id="formInvEmb" class="form-section">
-            <button class="back-button" id="iemRetourBtn" onclick="entInvRetour_()">← Retour à l'entretien</button>
+            <button class="back-button" id="iemRetourBtn" onclick="entInvRetour_()">← Retour au menu</button>
             <div class="form-header"><div class="form-icon">📦</div><div class="form-title">Inventaire des emballages</div></div>
             <div class="xls-barre"><button type="button" class="btn-xls" onclick="iemExporterExcel()"><span class="ic-xls" aria-hidden="true"></span>Exporter</button></div>
             <div class="iem-jour">
@@ -5689,23 +5709,13 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
 
         <!-- ===== [ENTRETIEN] TÂCHES DES AGENTS D'ENTRETIEN ===== -->
         <div id="formEntretien" class="form-section">
-            <button class="back-button" onclick="backToMenu()">← Retour à l'accueil</button>
+            <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
             <div class="form-header"><div class="form-icon">🧹</div><div class="form-title">Entretien</div></div>
             <div class="ent-onglets">
                 <button type="button" class="ent-onglet on" id="entOngletTaches" onclick="entChoisirVue('taches')">Tâches</button>
                 <button type="button" class="ent-onglet" id="entOngletSuivi" onclick="entChoisirVue('suivi')">Suivi</button>
             </div>
             <div id="entVueTaches">
-                <!-- [INVENTAIRE EMBALLAGES] tuile dans l'Entretien (Gaël 11/12) -->
-                <div class="menu-grid" style="margin:0 0 14px">
-                    <div class="menu-card" onclick="showForm('formInvEmb')">
-                        <div class="menu-card-icon">📦</div>
-                        <div class="menu-card-text">
-                            <div class="menu-card-title">Inventaire des emballages</div>
-                            <div class="menu-card-description">Palettes, rolls et ISO par lieu : normales et cassées</div>
-                        </div>
-                    </div>
-                </div>
                 <div class="ent-agents" id="entAgents"></div>
                 <div id="entTaches"></div>
             </div>
@@ -10572,12 +10582,10 @@ function entOuvrirInventaire_(tache, occ) {
 function entInvSortie_(formId) {
     if (entInvTache && formId !== entInvTache.ecran) entInvTache = null;
     const lib = entInvTache ? '← Retour à l\'entretien' : '← Retour au menu';
-    const b = document.getElementById('invRetourBtn'); if (b) b.textContent = lib;
-    const e = document.getElementById('iemRetourBtn'); if (e) e.textContent = '← Retour à l\'entretien'; // tuile dans l'Entretien
+    ['iemRetourBtn', 'invRetourBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.textContent = lib; });
 }
 function entInvRetour_() {
-    const ici = document.querySelector('.form-section.active');
-    if (entInvTache || (ici && ici.id === 'formInvEmb')) showForm('formEntretien'); else backToMenu();
+    if (entInvTache) showForm('formEntretien'); else backToMenu();
 }
 function entInvTerminer_(ecran) {
     if (!entInvTache || entInvTache.ecran !== ecran) return;
@@ -11369,6 +11377,7 @@ const FORM_TO_BLOC = {
     formExports: 'menuExport', formPlanExport: 'menuExport', // [EXPORTS] bloc Export
     formBorneChauffeur: 'menuExpedition', // [BORNE CHAUFFEUR]
     formIndicateurs: 'menuExploit', // [INDICATEURS]
+    formEntretien: 'menuEntretien', formInvEmb: 'menuEntretien', // [ENTRETIEN] bloc à 2 tuiles
     formPause: 'menuLocaux', formChambre: 'menuLocaux', formToilettes: 'menuLocaux', formVestiaire: 'menuLocaux', formDivers: 'menuLocaux',
     formVetements: 'menuVetements', formVetRep: 'menuVetements', formVetEpi: 'menuVetements', formRefEpi: 'menuVetements', formInvEpi: 'menuVetements',
     formQhse: 'menuQhse', formQhseSuivi: 'menuQhse',
@@ -17792,7 +17801,8 @@ const FH_BLOCS = {
     menuGV:         { nom: 'GV',           cls: 'b-gv' },
     menuTechnique:  { nom: 'Technique',    cls: 'b-tech' },
     menuExpedition: { nom: 'Expédition',   cls: 'b-expe' },
-    menuLocaux:     { nom: 'Locaux',       cls: 'b-locaux' }
+    menuLocaux:     { nom: 'Locaux',       cls: 'b-locaux' },
+    menuEntretien:  { nom: 'Entretien',    cls: 'b-ent' }
 };
 function mcEnhanceForms() {
     document.querySelectorAll('.form-section').forEach(sec => {
@@ -17890,7 +17900,7 @@ const MC_ICONE_ECRAN = {
     form1: 'couches', form3: 'balai', formNettoyage: 'liste',
     formAnomalie: 'alerte', form5: 'recond', formRollHorsZone: 'roll', formBacCasse: 'bac', formTransfertPicking: 'transf', formColisFragiles: 'fragile',
     form2: 'warn', form6: 'print', form4: 'film', formEngins: 'engin', form8: 'porte', form9: 'crayon', formMateriel: 'pc',
-    formRollsIso: 'neige', formRollsIsoHisto: 'agenda', formBonEmballage: 'bon', formBonsHisto: 'liste', formInvEmb: 'inventaire',
+    formRollsIso: 'neige', formRollsIsoHisto: 'agenda', formBonEmballage: 'bon', formBonsHisto: 'liste', formInvEmb: 'inventaire', menuEntretien: 'balai', formEntretien: 'balai',
     formChgBureau: 'synthese', formChgAgent: 'tablette', formChgSemaine: 'chart', // [CHARGEMENT]
     formExports: 'expe', menuExport: 'expe', // [EXPORTS]
     formPlanExport: 'agenda', // [PLANNING]
@@ -17904,7 +17914,7 @@ const MC_ICONE_ECRAN = {
 // Formulaire → type de remontée (pastille "en attente" sur les cartes des blocs)
 const MC_TYPE_FORM = { form2: 'equipements', form3: 'allee', form4: 'filmeuse', form5: 'picking', form6: 'imprimante', formEngins: 'engin', form8: 'porte', form9: 'autre',
                       formPause: 'pause', formChambre: 'chambre', formToilettes: 'toilettes', formVestiaire: 'vestiaire', formDivers: 'divers' };
-const MC_BLOC_ECRAN = { menuExploit: 'b-exploit', menuGV: 'b-gv', menuTechnique: 'b-tech', menuExpedition: 'b-expe', menuLocaux: 'b-locaux' };
+const MC_BLOC_ECRAN = { menuExploit: 'b-exploit', menuGV: 'b-gv', menuTechnique: 'b-tech', menuExpedition: 'b-expe', menuLocaux: 'b-locaux', menuEntretien: 'b-ent' };
 
 function mcEnhanceV3() {
     // Icônes des en-têtes de formulaire
