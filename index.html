@@ -22415,8 +22415,8 @@ const EXP_XLS = (() => {
         },
         kpis: r => [[r.voyages, 'Nouveaux voyages'], [r.aVenir, 'À compléter'], [r.deja, 'Déjà dans l\'appli']],
         rien: r => !r.voyages,
-        note: 'Rien de ce qui est déjà dans l\'appli n\'est modifié. Les voyages passés sont archivés, ceux à venir sont à compléter puis valider. Les lignes se relient seules au planning.',
-        fini: r => { ok('Import terminé : ' + r.voyages + ' voyage(s) ajouté(s)'); tous = null; charger(true); if (!$('#expP-hist').hidden) tousCharger(true); }
+        note: 'Rien de ce qui est déjà dans l\'appli n\'est modifié. Les voyages passés sont archivés, ceux à venir sont à compléter puis valider et partent dans un mail à la liste Exports. Les lignes se relient seules au planning.',
+        fini: r => { ok('Import terminé : ' + r.voyages + ' voyage(s) ajouté(s)' + (r.mail ? ', mail envoyé' : '')); tous = null; charger(true); if (!$('#expP-hist').hidden) tousCharger(true); }
     };
     $('#expImporter').onclick = () => demanderMdp(() => $('#expFichier').click());
     $('#expFichier').onchange = () => { const f = $('#expFichier').files[0]; $('#expFichier').value = ''; if (f) importLire(f, IMP_TR); };
