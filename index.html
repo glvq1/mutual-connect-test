@@ -21939,6 +21939,9 @@ const EXP_XLS = (() => {
                 bloc++;
                 continue;
             }
+            if (col && !c0 && !/total/.test(norm(r[2])) && col.palettes >= 0 && nombre(r[col.palettes]) > 0) {   // palettes sans nom de client : signalé
+                alertes.push({ voyage: '', client: '', texte: 'ligne ' + (i + 1) + ' sans nom de client ignorée (' + nombre(r[col.palettes]) + ' pal.)' }); continue;
+            }
             if (!col || !c0 || /total/.test(c0) || /total/.test(norm(r[2]))) continue;
             const client = txt(r[0], 80);
             if (!client) continue;
@@ -22411,7 +22414,7 @@ const EXP_XLS = (() => {
                 const al = lu.alertes || [];
                 $(o.zone).innerHTML = '<div class="carte"><h2>Import · ' + esc(nom) + '</h2>'
                     + '<div class="kpis">' + o.kpis(r).map(k => kpiH(k[0], k[1])).join('') + '</div>'
-                    + '<p class="note">' + o.note + '</p>'
+                    + '<p class="note">' + (lu.lignes ? '<b>' + lu.lignes + ' lignes lues dans le fichier.</b> ' : '') + o.note + '</p>'
                     + (al.length ? '<p class="note"><b>À vérifier :</b> ' + al.slice(0, 8).map(a => esc(a.texte)).join(' · ') + (al.length > 8 ? '…' : '') + '</p>' : '')
                     + '<div class="barre" style="margin:10px 0 0;justify-content:flex-end"><button type="button" class="btn s" data-imp="non">Annuler</button>'
                     + '<button type="button" class="btn p" data-imp="oui"' + (o.rien(r) ? ' disabled' : '') + '>✅ Importer</button></div></div>';
@@ -22426,14 +22429,26 @@ const EXP_XLS = (() => {
         zone: '#expRapport', appel: 'expTransportImporter', mdp: () => mdp, oublier: () => { mdp = ''; },
         vide: 'Aucun voyage trouvé : en-tête « NOM DU CLIENT » absent ?',
         lire: wb => {
-            const a = EXP_XLS.transport(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null }), isoDe(new Date()));
-            return { donnees: { voyages: a.voyages }, n: a.voyages.length, alertes: a.alertes };
+            // tous les onglets qui ont l'en-tête « NOM DU CLIENT » (un onglet par mois ou par site), pas seulement le 1er
+            const voyages = [], alertes = [], vus = {}, auj = isoDe(new Date());
+            let lignes = 0;
+            wb.SheetNames.forEach(nom => {
+                const a = EXP_XLS.transport(XLSX.utils.sheet_to_json(wb.Sheets[nom], { header: 1, raw: true, defval: null }), auj);
+                lignes += a.voyages.reduce((t, v) => t + v.lignes.length, 0);
+                a.alertes.forEach(x => alertes.push(x));
+                a.voyages.forEach(v => {
+                    if (!vus[v.voyage]) { vus[v.voyage] = v; voyages.push(v); return; }
+                    const cles = new Set(vus[v.voyage].lignes.map(l => l.cle));
+                    v.lignes.forEach(l => { if (!cles.has(l.cle)) vus[v.voyage].lignes.push(l); });
+                });
+            });
+            return { donnees: { voyages: voyages }, n: voyages.length, alertes: alertes, lignes: lignes };
         },
-        kpis: r => [[r.voyages, 'Nouveaux voyages'], [r.aVenir, 'À compléter'], [r.deja, 'Déjà dans l\'appli']],
-        rien: r => !r.voyages,
-        note: 'Rien de ce qui est déjà dans l\'appli n\'est modifié. Les voyages passés sont archivés, ceux à venir sont à compléter puis valider et peuvent partir dans un mail à la liste Exports. Les lignes se relient seules au planning.',
+        kpis: r => [[r.voyages, 'Nouveaux voyages'], [r.aVenir, 'À compléter'], [r.lignesAjoutees || 0, 'Lignes ajoutées aux voyages déjà là'], [r.deja, 'Voyages déjà dans l\'appli']],
+        rien: r => !r.voyages && !r.lignesAjoutees,
+        note: 'Rien de ce qui est déjà dans l\'appli n\'est modifié : seules les lignes absentes s\'ajoutent. Les voyages passés sont archivés, ceux à venir sont à compléter puis valider et peuvent partir dans un mail à la liste Exports. Les lignes se relient seules au planning.',
         fini: r => {
-            ok('Import terminé : ' + r.voyages + ' voyage(s) ajouté(s)'); tous = null; charger(true); if (!$('#expP-hist').hidden) tousCharger(true);
+            ok('Import terminé : ' + r.voyages + ' voyage(s) ajouté(s)' + (r.lignesAjoutees ? ', ' + r.lignesAjoutees + ' ligne(s) ajoutée(s)' : '')); tous = null; charger(true); if (!$('#expP-hist').hidden) tousCharger(true);
             const av = r.aEnvoyer || [];
             if (!av.length) return;
             // [IMPORT MAIL] envoi au choix, par bouton
