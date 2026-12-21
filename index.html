@@ -22372,6 +22372,19 @@ const EXP_XLS = (() => {
         });
     };
 
+    // [APERÇU MAIL] destinataires de l'aperçu : ✕ retire une adresse pour cet envoi seulement
+    function apercuDest(z, dest) {
+        const ex = new Set();
+        const rendre = () => {
+            z.querySelector('.exp-dest').innerHTML = String(dest || '').split(',').map(a => a.trim()).filter(Boolean).map(a =>
+                '<span class="exp-dest-a" style="display:inline-flex;align-items:center;gap:4px;margin:2px 6px 2px 0;padding:2px 4px 2px 10px;border:1px solid var(--line);border-radius:14px;'
+                + (ex.has(a) ? 'opacity:.45;text-decoration:line-through' : 'background:#fff') + '">' + esc(a)
+                + '<button type="button" class="btn s" data-a="' + esc(a) + '" style="min-height:0;padding:0 8px;line-height:22px" aria-label="' + (ex.has(a) ? 'Remettre ' : 'Retirer ') + esc(a) + '">' + (ex.has(a) ? '↺' : '✕') + '</button></span>').join('');
+            z.querySelectorAll('.exp-dest [data-a]').forEach(b => b.onclick = () => { const a = b.dataset.a; ex.has(a) ? ex.delete(a) : ex.add(a); rendre(); });
+        };
+        rendre();
+        return () => Array.from(ex);
+    }
     // ---------- [IMPORT XLS] import commun aux deux tuiles : lecture, compte rendu, validation ----------
     // o = { zone, appel, mdp, lire(rows, wb) → { donnees, n, alertes }, kpis(r) → [[n, texte]], note, fini(r) }
     const kpiH = (n, t) => '<div class="kpi"><b>' + esc(n) + '</b><span>' + esc(t) + '</span></div>';
@@ -22426,6 +22439,7 @@ const EXP_XLS = (() => {
                 + '<div class="barre" style="margin:10px 0 0;justify-content:flex-end"><button type="button" class="btn s" data-imp="non">Fermer</button>'
                 + '<button type="button" class="btn p" data-imp="mail">✉️ Aperçu du mail</button></div></div>';
             $('#expRapport').querySelector('[data-imp="non"]').onclick = () => { $('#expRapport').innerHTML = ''; };
+            let exclus = () => [];
             const envoyer = () => {
                 envois++; showLoading('Envoi du mail…');
                 google.script.run
@@ -22435,7 +22449,7 @@ const EXP_XLS = (() => {
                         $('#expRapport').innerHTML = ''; ok('Mail envoyé : ' + m.voyages + ' voyage(s)');
                     })
                     .withFailureHandler(e => { envois--; hideLoading(); err('Envoi impossible : ' + e.message); })
-                    .expMailImport(mdp, av, false);
+                    .expMailImport(mdp, av, false, exclus());
             };
             // aperçu avant envoi : objet, destinataires et mail tel qu'il partira
             $('#expRapport').querySelector('[data-imp="mail"]').onclick = () => {
@@ -22445,12 +22459,13 @@ const EXP_XLS = (() => {
                         envois--; hideLoading();
                         if (!m || !m.success) { refusMdp(m); err((m && m.error) || 'Aperçu impossible.'); return; }
                         $('#expRapport').innerHTML = '<div class="carte"><h2>Aperçu du mail</h2>'
-                            + '<p class="note" style="margin:0 0 4px"><b>À :</b> ' + esc(String(m.dest || '').split(',').join(', ')) + '</p>'
+                            + '<div class="note" style="margin:0 0 4px"><b>À :</b> <span class="exp-dest"></span></div>'
                             + '<p class="note" style="margin:0 0 8px"><b>Objet :</b> ' + esc(m.sujet) + '</p>'
                             + '<iframe class="exp-apercu" style="width:100%;height:420px;border:1px solid var(--line);border-radius:8px;background:#fff" sandbox></iframe>'
                             + '<div class="barre" style="margin:10px 0 0;justify-content:flex-end"><button type="button" class="btn s" data-imp="non">Annuler</button>'
                             + '<button type="button" class="btn p" data-imp="go">✉️ Envoyer</button></div></div>';
                         $('#expRapport').querySelector('.exp-apercu').srcdoc = '<div style="margin:12px">' + m.html + '</div>';
+                        exclus = apercuDest($('#expRapport'), m.dest);
                         $('#expRapport').querySelector('[data-imp="non"]').onclick = () => { $('#expRapport').innerHTML = ''; };
                         $('#expRapport').querySelector('[data-imp="go"]').onclick = envoyer;
                     })
@@ -22700,6 +22715,7 @@ const EXP_XLS = (() => {
     }
     $('#expPlanNouveau').onclick = () => demanderPil(() => planEditer(null));
     // [MAIL PLANNING] nouveaux dossiers saisis : aperçu puis envoi (liste « Planning export »)
+    let planExclus = () => [];
     function planMail(apercu) {
         envois++; showLoading(apercu ? 'Préparation de l\'aperçu…' : 'Envoi du mail…');
         google.script.run
@@ -22709,17 +22725,18 @@ const EXP_XLS = (() => {
                 const z = $('#expPlanRapport');
                 if (!apercu) { z.innerHTML = ''; ok('Mail envoyé : ' + m.dossiers + ' dossier(s)'); return; }
                 z.innerHTML = '<div class="carte"><h2>Aperçu du mail</h2>'
-                    + '<p class="note" style="margin:0 0 4px"><b>À :</b> ' + esc(String(m.dest || '').split(',').join(', ')) + '</p>'
+                    + '<div class="note" style="margin:0 0 4px"><b>À :</b> <span class="exp-dest"></span></div>'
                     + '<p class="note" style="margin:0 0 8px"><b>Objet :</b> ' + esc(m.sujet) + '</p>'
                     + '<iframe class="exp-apercu" style="width:100%;height:420px;border:1px solid var(--line);border-radius:8px;background:#fff" sandbox></iframe>'
                     + '<div class="barre" style="margin:10px 0 0;justify-content:flex-end"><button type="button" class="btn s" data-imp="non">Annuler</button>'
                     + '<button type="button" class="btn p" data-imp="go">✉️ Envoyer</button></div></div>';
                 z.querySelector('.exp-apercu').srcdoc = '<div style="margin:12px">' + m.html + '</div>';
+                planExclus = apercuDest(z, m.dest);
                 z.querySelector('[data-imp="non"]').onclick = () => { z.innerHTML = ''; };
                 z.querySelector('[data-imp="go"]').onclick = () => planMail(false);
             })
             .withFailureHandler(e => { envois--; hideLoading(); err('Envoi impossible : ' + e.message); })
-            .expMailPlanning(P.mdp, apercu);
+            .expMailPlanning(P.mdp, apercu, apercu ? [] : planExclus());
     }
     $('#expPlanMail').onclick = () => demanderPil(() => planMail(true));
     $('#expPlanPrec').onclick = () => { P.mois = moisPlus(P.mois, -1); P.edition = null; planCharger(false); };
