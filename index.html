@@ -5325,9 +5325,10 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 <button type="button" class="btn s" id="expPlanPrec" aria-label="Mois précédent">◀</button>
                 <b id="expPlanMois" style="font-size:17px;min-width:150px;text-align:center"></b>
                 <button type="button" class="btn s" id="expPlanSuiv" aria-label="Mois suivant">▶</button>
-                <span id="expPlanResume" class="note"></span>
+                <span id="expPlanResume" class="note" style="max-width:150px;line-height:1.3"></span>
                 <span style="flex:1"></span>
                 <button type="button" class="btn p" id="expPlanNouveau">🔒 ＋ Nouveau dossier</button>
+                <button type="button" class="btn s" id="expPlanMail" style="padding-left:12px;padding-right:12px" title="Mail des nouveaux dossiers" aria-label="Mail des nouveaux dossiers">✉️</button>
                 <button type="button" class="btn-xls" id="expPlanImporter"><span class="ic-xls" aria-hidden="true"></span>Importer</button>
                 <button type="button" class="btn-xls" id="expPlanExporter"><span class="ic-xls" aria-hidden="true"></span>Exporter</button>
                 <input type="file" id="expPlanFichier" accept=".xlsx,.xlsm,.xls" hidden>
@@ -22698,6 +22699,29 @@ const EXP_XLS = (() => {
             .expPlanningEnregistrer(P.mdp, donnees);
     }
     $('#expPlanNouveau').onclick = () => demanderPil(() => planEditer(null));
+    // [MAIL PLANNING] nouveaux dossiers saisis : aperçu puis envoi (liste « Planning export »)
+    function planMail(apercu) {
+        envois++; showLoading(apercu ? 'Préparation de l\'aperçu…' : 'Envoi du mail…');
+        google.script.run
+            .withSuccessHandler(m => {
+                envois--; hideLoading();
+                if (!m || !m.success) { if (/mot de passe|essais/i.test((m && m.error) || '')) P.mdp = ''; err((m && m.error) || 'Envoi impossible.'); return; }
+                const z = $('#expPlanRapport');
+                if (!apercu) { z.innerHTML = ''; ok('Mail envoyé : ' + m.dossiers + ' dossier(s)'); return; }
+                z.innerHTML = '<div class="carte"><h2>Aperçu du mail</h2>'
+                    + '<p class="note" style="margin:0 0 4px"><b>À :</b> ' + esc(String(m.dest || '').split(',').join(', ')) + '</p>'
+                    + '<p class="note" style="margin:0 0 8px"><b>Objet :</b> ' + esc(m.sujet) + '</p>'
+                    + '<iframe class="exp-apercu" style="width:100%;height:420px;border:1px solid var(--line);border-radius:8px;background:#fff" sandbox></iframe>'
+                    + '<div class="barre" style="margin:10px 0 0;justify-content:flex-end"><button type="button" class="btn s" data-imp="non">Annuler</button>'
+                    + '<button type="button" class="btn p" data-imp="go">✉️ Envoyer</button></div></div>';
+                z.querySelector('.exp-apercu').srcdoc = '<div style="margin:12px">' + m.html + '</div>';
+                z.querySelector('[data-imp="non"]').onclick = () => { z.innerHTML = ''; };
+                z.querySelector('[data-imp="go"]').onclick = () => planMail(false);
+            })
+            .withFailureHandler(e => { envois--; hideLoading(); err('Envoi impossible : ' + e.message); })
+            .expMailPlanning(P.mdp, apercu);
+    }
+    $('#expPlanMail').onclick = () => demanderPil(() => planMail(true));
     $('#expPlanPrec').onclick = () => { P.mois = moisPlus(P.mois, -1); P.edition = null; planCharger(false); };
     $('#expPlanSuiv').onclick = () => { P.mois = moisPlus(P.mois, 1); P.edition = null; planCharger(false); };
 
