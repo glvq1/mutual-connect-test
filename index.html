@@ -22427,12 +22427,12 @@ const EXP_XLS = (() => {
     // Voyages transport ← fichier « EXPORT LE HAVRE + RUNGIS »
     const IMP_TR = {
         zone: '#expRapport', appel: 'expTransportImporter', mdp: () => mdp, oublier: () => { mdp = ''; },
-        vide: 'Aucun voyage trouvé : en-tête « NOM DU CLIENT » absent ?',
+        vide: 'Aucun voyage trouvé dans l\'onglet TABLEAU : en-tête « NOM DU CLIENT » absent ?',
         lire: wb => {
-            // tous les onglets qui ont l'en-tête « NOM DU CLIENT » (un onglet par mois ou par site), pas seulement le 1er
+            // onglet « TABLEAU » seulement (Gaël 21/12) ; 1er onglet si le fichier n'en a pas
             const voyages = [], alertes = [], vus = {}, auj = isoDe(new Date());
             let lignes = 0;
-            wb.SheetNames.forEach(nom => {
+            [wb.SheetNames.find(x => x.trim().toUpperCase() === 'TABLEAU') || wb.SheetNames[0]].forEach(nom => {
                 const a = EXP_XLS.transport(XLSX.utils.sheet_to_json(wb.Sheets[nom], { header: 1, raw: true, defval: null }), auj);
                 lignes += a.voyages.reduce((t, v) => t + v.lignes.length, 0);
                 a.alertes.forEach(x => alertes.push(x));
