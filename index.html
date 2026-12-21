@@ -10770,7 +10770,9 @@ async function iemValider() {
         .withSuccessHandler(r => {
             hideLoading();
             if (!r || !r.success) { showError(dbEsc((r && r.error) || 'Enregistrement impossible.')); return; }
-            showToast('Inventaire enregistré · ' + r.normal + ' normales, ' + r.cassees + ' cassées', 'success');
+            const quoi = 'Inventaire enregistré · ' + r.normal + ' normales, ' + r.cassees + ' cassées';
+            if (r.mail) showToast(quoi + ' · envoyé par mail', 'success');
+            else showToast(quoi + ' · ' + (r.mailErreur || 'mail non envoyé'), 'success', 6000);
             if (entInvTache && entInvTache.ecran === 'formInvEmb') { entInvTerminer_('formInvEmb'); return; }
             iemOuvrir();
         })
