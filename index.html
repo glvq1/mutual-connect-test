@@ -1095,7 +1095,11 @@ label.field-label {
 .cfg-blocs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-bottom: 14px; }
 .cfg-bloc { position: relative; display: flex; gap: 14px; align-items: flex-start; min-height: 104px; padding: 16px; border: 2px solid var(--border-color); border-radius: 14px; background: #fff; color: var(--dark); font-family: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
 .cfg-bloc:hover, .cfg-bloc:focus-visible { border-color: var(--primary); }
-.cfg-bloc b { display: block; font-size: 17px; margin-bottom: 4px; padding-right: 70px; }
+.cfg-bloc b { display: block; font-size: 17px; margin-bottom: 4px; }
+.cfg-bloc:has(.cfg-badge:not(:empty)) b { padding-right: 70px; }
+.cfg-rubrique { margin: 18px 0 8px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.cfg-rubrique:first-of-type { margin-top: 4px; }
+.cfg-rubrique + .cfg-blocs { margin-bottom: 6px; }
 .cfg-bloc small { display: block; font-size: 13.5px; line-height: 1.35; color: var(--text-muted); }
 .cfg-bloc-ico { width: 48px; height: 48px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
 .cfg-bloc-ico.c-mail { background: #e8eef7; } .cfg-bloc-ico.c-util { background: #eaf4ee; } .cfg-bloc-ico.c-gare { background: #f3ead7; }
@@ -6136,7 +6140,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
 
         <!-- ===== [CONFIG] CONFIGURATION (Configuration.gs) — engrenage de l'en-tête ===== -->
         <!-- Mot de passe Admin (= mot de passe de suppression), revérifié par le serveur à chaque action. -->
-        <!-- Blocs : Destinataires des mails, Utilisateurs, Paramétrage du plan de gares, Gestion des mots de passe, Santé de l'appli, Journal des modifications -->
+        <!-- Blocs : Destinataires des mails, Utilisateurs, Capacités des gares, Gestion des mots de passe, Santé de l'appli, Journal des modifications -->
         <div id="formConfig" class="form-section">
             <button class="back-button" id="cfgRetour" onclick="cfgRetour()">← Accueil</button>
             <div class="form-header"><div class="form-icon" id="cfgIcone">⚙️</div><div class="form-title"><span id="cfgTitre">Configuration</span></div></div>
@@ -6160,23 +6164,39 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 <!-- Accueil de la configuration : les 7 blocs -->
                 <div id="cfgVueAccueil" class="cfg-vue">
                     <div class="cfg-site-actuel" id="cfgSiteActuel"></div>
+                    <h3 class="cfg-rubrique">Site</h3>
                     <div class="cfg-blocs">
-                        <button type="button" class="cfg-bloc" id="cfgBlocSites" style="display:none;" onclick="cfgOuvrirVue('sites')"><span class="cfg-bloc-ico c-site">🏭</span><span><b>Sites</b><small>Créer et gérer les sites (super-admin)</small></span></button>
+                        <button type="button" class="cfg-bloc" id="cfgBlocSites" style="display:none;" onclick="cfgOuvrirVue('sites')"><span class="cfg-bloc-ico c-site">🏭</span><span><b>Sites</b><small>Créer et gérer les sites</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('modules')"><span class="cfg-bloc-ico c-mod">🧩</span><span><b>Modules du site</b><small>Activer, renommer, ordonner blocs et modules</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('listesChoix')"><span class="cfg-bloc-ico c-regle">🗂️</span><span><b>Listes de choix</b><small>Engins, filmeuses, imprimantes, niveaux, raisons…</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('garesDispo')"><span class="cfg-bloc-ico c-mod">🅿️</span><span><b>Plan des gares</b><small>Rangées, portes rouges, chambres, cases, saturation</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('regles')"><span class="cfg-bloc-ico c-regle">📐</span><span><b>Règles</b><small>Relances, pastilles, délais du site</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('listesChoix')"><span class="cfg-bloc-ico c-regle">🗂️</span><span><b>Listes de choix</b><small>Engins, filmeuses, imprimantes, niveaux, raisons…</small></span></button>
+                    </div>
+                    <h3 class="cfg-rubrique">Plan des gares</h3>
+                    <div class="cfg-blocs">
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('garesDispo')"><span class="cfg-bloc-ico c-mod">🅿️</span><span><b>Plan des gares</b><small>Rangées, portes rouges, chambres, cases, saturation</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('gares')"><span class="cfg-bloc-ico c-gare">🅿️</span><span><b>Capacités des gares</b><small>Places, caissons, motifs de blocage</small></span></button>
+                    </div>
+                    <h3 class="cfg-rubrique">Formulaires et mails</h3>
+                    <div class="cfg-blocs">
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('forms')"><span class="cfg-bloc-ico c-fp">🛠️</span><span><b>Formulaires</b><small>Modifier ceux de l'appli, créer formulaires, tableaux et calques</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('envoi')"><span class="cfg-bloc-ico c-envoi">📨</span><span><b>Envoi des mails</b><small>Compte d'envoi et quota du site</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mails')"><span class="cfg-bloc-ico c-mail">✉️</span><span><b>Destinataires des mails</b><small>Qui reçoit quel mail</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('envoi')"><span class="cfg-bloc-ico c-envoi">📨</span><span><b>Envoi des mails</b><small>Compte d'envoi et quota du site</small></span></button>
+                    </div>
+                    <h3 class="cfg-rubrique">Utilisateurs et accès</h3>
+                    <div class="cfg-blocs">
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('util')"><span class="cfg-bloc-ico c-util">👥</span><span><b>Utilisateurs</b><small>Encadrement et comptes PC, agents, opérateurs borne</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('gares')"><span class="cfg-bloc-ico c-gare">🅿️</span><span><b>Paramétrage du plan de gares</b><small>Capacités des gares, motifs de blocage</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('fichiers')"><span class="cfg-bloc-ico c-fich">📂</span><span><b>Fichiers des briefs</b><small>Chemins des fichiers Excel lus pour les indicateurs</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('contacts')"><span class="cfg-bloc-ico c-cont">📞</span><span><b>Contacts dépannage</b><small>Xerox, PC Mutual, CRF (ticket CARE)</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('casiers')"><span class="cfg-bloc-ico c-cont">🎧</span><span><b>Casiers casques</b><small>Armoires, équipes, nombre de casiers, demandes</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('entretien')"><span class="cfg-bloc-ico c-util">🧹</span><span><b>Entretien</b><small>Tâches des agents, fréquences, rappels de pause</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('mdp')"><span class="cfg-bloc-ico c-mdp">🔑</span><span><b>Gestion des mots de passe</b><small>Changer un mot de passe ou un code PIN</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('droits')"><span class="cfg-bloc-ico c-mdp">🛡️</span><span><b>Droits des codes</b><small>Ce que chaque code permet de faire</small></span></button>
+                    </div>
+                    <h3 class="cfg-rubrique">Équipes terrain</h3>
+                    <div class="cfg-blocs">
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('entretien')"><span class="cfg-bloc-ico c-util">🧹</span><span><b>Entretien</b><small>Tâches des agents, fréquences, rappels de pause</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('casiers')"><span class="cfg-bloc-ico c-cont">🎧</span><span><b>Casiers casques</b><small>Armoires, équipes, nombre de casiers, demandes</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('contacts')"><span class="cfg-bloc-ico c-cont">📞</span><span><b>Contacts dépannage</b><small>Xerox, PC Mutual, CRF</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('fichiers')"><span class="cfg-bloc-ico c-fich">📂</span><span><b>Fichiers des briefs</b><small>Chemins des fichiers Excel lus pour les indicateurs</small></span></button>
+                    </div>
+                    <h3 class="cfg-rubrique">Suivi</h3>
+                    <div class="cfg-blocs">
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('sante')"><span class="cfg-bloc-ico c-sante">🩺</span><span><b>Santé de l'appli</b><small>Stockage, mails, archivage, maintenance</small></span><span class="cfg-badge" id="cfgBadgeSante"></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('journal')"><span class="cfg-bloc-ico c-jour">📋</span><span><b>Journal des modifications</b><small>Date et détail de chaque changement</small></span><span class="cfg-badge" id="cfgBadgeJournal"></span></button>
                     </div>
@@ -11565,7 +11585,7 @@ const CFG_VUES = {
     accueil: { titre: 'Configuration', icone: '⚙️', div: 'cfgVueAccueil' },
     mails:   { titre: 'Destinataires des mails', icone: '✉️', div: 'cfgVueListe' },
     util:    { titre: 'Utilisateurs', icone: '👥', div: 'cfgVueListe' },
-    gares:   { titre: 'Paramétrage du plan de gares', icone: '🅿️', div: 'cfgVueListe' },
+    gares:   { titre: 'Capacités des gares', icone: '🅿️', div: 'cfgVueListe' },
     fichiers: { titre: 'Fichiers des briefs', icone: '📂', div: 'cfgVueListe' }, // [INDICATEURS]
     contacts: { titre: 'Contacts dépannage', icone: '📞', div: 'cfgVueListe' }, // [XEROX]
     casiers: { titre: 'Casiers casques', icone: '🎧', div: 'cfgVueListe' }, // [CASIERS]
