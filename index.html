@@ -373,7 +373,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Mutual Connect TEST</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Tinos:wght@700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Tinos:wght@700&family=Caveat:wght@700&display=swap">
     <script>
     // [MODE SOMBRE] choix enregistré sur l'appareil, sinon réglage du téléphone / de la tablette
     (function () {
@@ -4075,12 +4075,60 @@ h3+.br-r{border-top:0}.br-r b{font-size:20px;font-variant-numeric:tabular-nums}
 .br-reglages #indNom{display:block;width:100%;max-width:340px;margin:6px 0 14px;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);color:var(--text)}
 @media(max-width:1000px){.br-g>.br-c{grid-column:1/-1!important}}
 #indMsg .alerte{margin:0 0 14px}
+/* [STAND OP] même brief au format « écran mural » : dessiné en 1920 x 1080, mis à l'échelle par zoom (soEchelle) */
+#soZone{margin-inline:calc(50% - 50vw + 20px)}
+#soZone:fullscreen{background:var(--page);padding:12px 16px;overflow:auto;margin:0}
+.so{--so-txt:#33322e;--so-gris:#6d695e;--so-fond:#fff;--so-tuile:#f3eddd;--so-trait:#e2dccb;--so-cadre:#a89b78;--so-barre:#cfc09a;--so-jour:#988761;--so-bande:#eef0c4;--so-l1:#2a78d6;--so-l2:#a8791c;--so-vert:#2f8f3a;--so-ambre:#b8860b;--so-rouge:#c0392b;--so-bleu:#2b4a9b;--so-info:#f7f8ea;--so-info2:#e6f0f8;--so-page:var(--page);
+ display:grid;grid-template-columns:250px minmax(0,1fr);gap:34px;color:var(--so-txt);font-variant-numeric:tabular-nums;padding-top:16px;box-sizing:border-box}
+html.mc-sombre .so{--so-txt:#eee9de;--so-gris:#b3aa98;--so-fond:#23201c;--so-tuile:#2f2a20;--so-trait:#4a4335;--so-cadre:#8c7a5a;--so-barre:#7d6f4f;--so-jour:#cbb67f;--so-bande:#3b3d22;--so-l1:#5b9bea;--so-l2:#cf9c38;--so-vert:#5fbf6a;--so-ambre:#dba935;--so-rouge:#e8705f;--so-bleu:#9db7f5;--so-info:#262a1d;--so-info2:#1d2733}
+.so *{box-sizing:border-box}
+.so-cote{display:flex;flex-direction:column;gap:13px;text-align:center}.so-cote>svg{height:92px}
+.so-nom{font-weight:800;font-size:22px;letter-spacing:.5px}.so-nom small{display:block;font:700 32px Caveat,'Segoe Print',cursive;color:var(--so-gris)}
+.so-lb{background:var(--so-tuile);border-radius:8px;padding:9px;font-weight:700;font-size:19px}
+.so-date{display:flex;justify-content:space-between;align-items:center;font-size:21px;font-weight:700}
+.so-cote button{font-family:inherit;color:var(--so-txt);cursor:pointer;border-radius:10px;border:2px solid var(--so-trait);background:var(--so-fond);font-weight:600;font-size:16px;padding:11px 8px;min-height:48px}
+.so-date button{width:48px;padding:0}.so-date button:disabled{opacity:.35;cursor:default}
+.so-cote button.so-br{font-size:22px;padding:13px;background:var(--so-tuile)}.so-cote button.so-br[aria-pressed=true]{background:#7a6a45;border-color:#7a6a45;color:#fff}
+.so-cote button.so-maj{background:#f5c518;border-color:#f5c518;color:#33322e;font-size:22px;padding:13px;margin-top:auto}
+.so-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.so-duo #soPlein{grid-column:1/-1}
+.so-main{display:grid;grid-template-rows:302px 296px minmax(330px,1fr) auto;gap:24px;min-width:0}
+.so-rg{display:grid;grid-template-columns:minmax(0,1fr) 640px;gap:26px}
+.so h3{font:700 34px/1 Caveat,'Segoe Print',cursive;margin:0;color:var(--so-txt)}
+.so-k{border:2px dashed var(--so-cadre);border-radius:4px;position:relative;padding:26px 14px 8px;min-width:0}
+.so-k>h3{position:absolute;top:-19px;left:20px;background:var(--so-page);padding:0 10px;white-space:nowrap}.so-k h3 small{font:500 17px Inter,Arial,sans-serif;color:var(--so-gris);margin-left:10px}
+.so-k>svg{width:100%;height:100%;display:block}
+.so text{fill:var(--so-txt);font-size:17px}.so text.v{font-size:19px;font-weight:600;text-anchor:middle}.so text.d{text-anchor:middle;fill:var(--so-gris)}.so text.a{font-weight:800;fill:var(--so-txt)}.so text.v.a{font-size:22px}.so text.x{font-size:15px;text-anchor:end;fill:var(--so-gris)}.so text.b{font-weight:800;font-size:19px}
+.so-obj{display:flex;align-items:center;gap:36px;height:100%;padding:0 14px}
+.so-rond{width:216px;height:216px;border-radius:50%;background:#3fae49;border:10px solid #d3ecd0;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;color:#10240f}.so-rond b{font-size:48px;letter-spacing:-1px;line-height:1.15}.so-rond span{font-size:22px;font-weight:600}
+.so-eq{flex:1;display:grid;gap:10px}.so-eq em{font-style:normal;font-size:17px;color:var(--so-gris)}.so-eq>div{display:flex;justify-content:space-between;align-items:center;font-size:23px}.so-eq b{font-size:30px}
+.so-tuiles{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px;min-width:0}
+.so-t{background:var(--so-tuile);border-radius:8px;text-align:center;padding:12px 6px}.so-t h3{font-size:36px;white-space:nowrap}.so-t>i{font-size:15px;color:var(--so-gris);font-style:normal;display:block;white-space:nowrap;margin-top:4px;min-height:18px}
+.so-an{position:relative;width:190px;height:190px;margin:12px auto 0}.so-an svg{width:100%;height:100%}
+.so-an>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.so-an b{font-size:52px;line-height:1.1}.so-an b.l{font-size:38px}.so-an span{font-size:15px;color:var(--so-gris);max-width:130px}
+.so-mi{display:grid;gap:14px;margin:26px 12px 0}.so-mi>div{background:var(--so-fond);border-radius:8px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;font-size:18px;min-height:52px}.so-mi b{font-size:24px}
+.so-5 .so-t h3{font-size:30px}.so-5 .so-an{width:160px;height:160px;margin-top:26px}.so-5 .so-an b,.so-5 .so-an b.l{font-size:34px}.so-5 .so-mi{margin-top:44px}
+.so-bas{display:flex;gap:22px;min-width:0}.so-nf{flex:1;display:flex;flex-direction:column;min-width:0}.so-nf.det{flex:2.1}.so-nf h3{font-size:32px;margin-bottom:8px;white-space:nowrap}
+.so-nf.det>div{flex:1;border:2px dashed var(--so-cadre);background:var(--so-fond);padding:8px 14px}
+.sc .so-nf textarea,.so-nf p{flex:1;width:100%;margin:0;border:2px dashed var(--so-bleu);border-radius:0;padding:14px;font:500 21px/1.35 Inter,Arial,sans-serif;color:var(--so-txt);background:var(--so-fond);resize:none;min-height:200px}
+.so-nf textarea::placeholder{color:var(--so-gris);opacity:1}.so-nf.b h3,.so-nf.w h3{color:var(--so-bleu)}.so-nf.v h3{color:var(--so-vert)}.sc .so-nf.v textarea,.so-nf.v p{background:var(--so-info)}.sc .so-nf.b textarea,.so-nf.b p{background:var(--so-info2)}
+.so table{width:100%;border-collapse:collapse}.so th{font-size:17px;color:var(--so-gris);font-weight:600}.so td,.so th{text-align:right;padding:9px 6px;border-bottom:1px solid var(--so-trait);font-size:18px;white-space:nowrap}.so td{font-weight:700}.so td:first-child,.so th:first-child{text-align:left;font-weight:500}.so tr:last-child td{border-bottom:0}.so .auj{background:var(--so-tuile)}
+.so-l{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}.so-l>div{display:flex;justify-content:space-between;align-items:center;font-size:18px;border-bottom:1px solid var(--so-trait);min-height:42px}.so-l b{font-size:21px}.so-l+table td,.so-l+table th{padding:3px 8px;font-size:18px}.so-l.un{grid-template-columns:1fr}.so-l.un>div{font-size:21px;min-height:56px}
+.sc .so input.br-s{min-height:38px;width:96px;font-size:18px;padding:0 6px;border-radius:9px}.so .br-u{font-size:18px}
+.so-pied{font-size:15px;color:var(--so-gris);display:flex;gap:8px;align-items:center;flex-wrap:wrap}.so-pied .br-src{margin:0}.so-pied .br-src span{padding:4px 12px;font-size:14px}
+.so-vide{display:flex;height:100%;align-items:center;justify-content:center;color:var(--so-gris);font-size:20px}
+#soMsg .alerte{margin:0 0 14px}
+/* téléphone, tablette, petite fenêtre : tout en colonne */
+.so.so-etroit{grid-template-columns:minmax(0,1fr)}.so-etroit .so-main{grid-template-rows:none;gap:34px}.so-etroit .so-rg{grid-template-columns:minmax(0,1fr);gap:34px}.so-etroit .so-tuiles{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.so-etroit .so-t{padding-bottom:16px}
+.so-etroit .so-bas{flex-direction:column}.so-etroit .so-nf.det>div{overflow-x:auto}.so-etroit .so-obj{flex-wrap:wrap;justify-content:center;gap:18px}.so-etroit .so-eq{min-width:240px}.so-etroit .so-brs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.so-brs{display:grid;gap:13px}
 #brImpression{display:none}
 
 @media print{
   html.br-imp body>*:not(#brImpression){display:none!important}
   html.br-imp body{background:#fff!important;padding:0!important}
   html.br-imp #brImpression{display:block;width:1100px;color:#222;--card:#fff;--line:#cfc6b2;--text:#222;--sel:#f5efe2;--muted:#6f6046;--green:#27500a;--red:#b03a2e;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html.br-imp #brImpression .so-pied{display:none}
+  html.br-imp #brImpression .so{--so-page:#fff;display:block;padding:20px 0 0}
   html.br-imp #brImpression h1{font-size:28px;margin:0 0 14px}
   html.br-imp #brImpression .br-g>.br-c{grid-column:span var(--w)!important;break-inside:avoid}
   html.br-imp #brImpression .br-src,html.br-imp #brImpression button{display:none}
@@ -4895,6 +4943,13 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <div class="menu-card-description">Brief quotidien des encadrants avec les opérateurs</div>
                     </div>
                 </div>
+                <div class="menu-card" onclick="showForm('formStandOp')">
+                    <div class="menu-card-icon">📺</div>
+                    <div class="menu-card-text">
+                        <div class="menu-card-title">Stand Op</div>
+                        <div class="menu-card-description">Les 4 briefs au format écran mural</div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -5334,6 +5389,29 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 <div class="tab"><table id="indFichiers" class="mini"></table></div>
                 <p class="note" style="margin-top:10px">Les fichiers sont lus sur ce poste, sans les ouvrir dans Excel : seuls les chiffres sont envoyés. Chemins : Configuration › Fichiers des briefs. À la première autorisation, choisir « Autoriser à chaque visite ».</p>
             </details>
+        </div>
+
+        <!-- ===== [STAND OP] les 4 mêmes briefs au format écran mural, à côté des briefs actuels ; « Fichiers et réglages » (#brReglages) suit l'écran ouvert ===== -->
+        <div id="formStandOp" class="form-section sc">
+            <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
+            <div class="form-header"><div class="form-icon">📺</div><div class="form-title">Stand Op</div></div>
+            <div id="soZone">
+                <div id="soMsg"></div>
+                <div class="so" id="soCadre">
+                    <aside class="so-cote">
+                        <svg viewBox="0 0 234 189" aria-hidden="true"><g transform="translate(-54,-69)"><polygon fill="#bdac7d" points="54,69.5 54,177.8 166.2,243.8 166.2,213 85,165 85,83.2"/><polygon fill="#988761" points="166.2,243.8 228.8,208.5 228.8,178 166.2,213"/><polygon fill="#bdac7d" points="168.8,153 114,122.5 114,152.5 168.8,183.8"/><polygon fill="#988761" points="168.8,153 168.8,183.8 287.8,114.8 287.8,83.5"/><polygon fill="#988761" points="287.8,143 257,160.2 257,257.8 287.8,244.5"/></g></svg>
+                        <div class="so-nom">MUTUAL LOGISTICS<small id="soNom"></small></div>
+                        <div class="so-lb">Date</div>
+                        <div class="so-date"><button type="button" id="soPrec" aria-label="Jour précédent">◀</button><span id="soDate"></span><button type="button" id="soSuiv" aria-label="Jour suivant">▶</button></div>
+                        <button type="button" id="soAuj" hidden>Aujourd'hui</button>
+                        <div class="so-lb">Briefs</div>
+                        <div class="so-brs"><button type="button" class="so-br" data-so="rae">RAE</button><button type="button" class="so-br" data-so="sqa">SQA</button><button type="button" class="so-br" data-so="gv">GV</button><button type="button" class="so-br" data-so="expe">Expédition</button></div>
+                        <button type="button" class="so-maj" id="soMaj">Mettre à jour</button>
+                        <div class="so-duo"><button type="button" id="soPlein">Plein écran</button><button type="button" id="soImprimer">Imprimer</button><button type="button" id="soExporter">Exporter</button></div>
+                    </aside>
+                    <div class="so-main" id="soCorps"></div>
+                </div>
+            </div>
         </div>
 
         <!-- ===== [EXPORTS] EXPORTS LE HAVRE + RUNGIS ===== -->
@@ -11497,6 +11575,7 @@ const FORM_TO_BLOC = {
     formExports: 'menuExport', formPlanExport: 'menuExport', // [EXPORTS] bloc Export
     formBorneChauffeur: 'menuExpedition', // [BORNE CHAUFFEUR]
     formIndicateurs: 'menuExploit', // [INDICATEURS]
+    formStandOp: 'menuExploit', // [STAND OP]
     formEntretien: 'menuEntretien', formInvEmb: 'menuEntretien', // [ENTRETIEN] bloc à 2 tuiles
     formPause: 'menuLocaux', formChambre: 'menuLocaux', formToilettes: 'menuLocaux', formVestiaire: 'menuLocaux', formDivers: 'menuLocaux',
     formVetements: 'menuVetements', formVetRep: 'menuVetements', formVetEpi: 'menuVetements', formRefEpi: 'menuVetements', formInvEpi: 'menuVetements',
@@ -11585,6 +11664,7 @@ function showForm(formId) {
     if (formId === 'formPlanExport') expPlanOuvrir(); // [PLANNING]
     if (formId === 'formBorneChauffeur') bcOuvrir(); // [BORNE CHAUFFEUR]
     if (formId === 'formIndicateurs') indOuvrir(); // [INDICATEURS]
+    if (formId === 'formStandOp') indOuvrir('so'); // [STAND OP]
     if (formId === 'formGares') gaOuvrirEcran();
     if (LOCAUX_FORMS[formId]) resetLocaux(formId);
     if (formId === 'formRemontees') {
@@ -18073,6 +18153,7 @@ const MC_ICONE_ECRAN = {
     formExports: 'expe', menuExport: 'expe', // [EXPORTS]
     formPlanExport: 'agenda', // [PLANNING]
     formIndicateurs: 'chart', // [INDICATEURS]
+    formStandOp: 'chart', // [STAND OP]
     formRemontees: 'chart', formDemande: 'idee',
     menuLocaux: 'locaux', formPause: 'tasse', formChambre: 'neige', formToilettes: 'wc', formVestiaire: 'cadenas', formDivers: 'crayon',
     menuVetements: 'tshirt', formVetements: 'liste', formVetEpi: 'botte', formVetRep: 'veste', formRefEpi: 'fiches', formInvEpi: 'inventaire',
@@ -18655,6 +18736,7 @@ const SY_ECRANS = {
     formChgSemaine:    { modules: ['chargement'], relire: () => chgRelireSemaine() },
     formExports:       { modules: ['exports', 'tournees'], relire: () => expRelire(), occupe: () => expOccupe() }, // [EXPORTS]
     formPlanExport:    { modules: ['exports'], relire: () => expPlanRelire(), occupe: () => expPlanOccupe() }, // [PLANNING]
+    formStandOp:       { modules: ['indicateurs'], relire: () => indRelire(), occupe: () => indOccupe() }, // [STAND OP]
     formIndicateurs:   { modules: ['indicateurs'], relire: () => indRelire(), occupe: () => indOccupe() } // [INDICATEURS]
 };
 let syVu = null;              // dernières heures de modification connues { module: version }
@@ -20754,6 +20836,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                      litiges: 'Litiges', chargement: 'Suivi chargement', mercareon: 'Mercareon', occupation: "Taux d'occupation" };
     const ALLEES = 20, SEUIL_OCC = 0.95, SEUIL_NC = 0.0002;
 
+    let ecran = 'brief'; // 'brief' = écran Briefs, 'so' = écran Stand Op : mêmes chiffres, mêmes saisies
+    const corps = () => $(ecran === 'so' ? '#soCorps' : '#brCorps');
     let jour = null, partie = 'rae', at = null, envoi = false, racine = null, racineLue = false, fichiers = null, donnees = null;
     let resultats = {};       // source → { ok, texte } du dernier passage sur ce poste
     let autorisationAPerdre = false; // autorisation non gardée par le navigateur : la mise à jour auto attend un clic
@@ -20777,8 +20861,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
     function nom() { try { return (localStorage.getItem(CLE_NOM) || '').trim(); } catch (e) { return ''; } }
     function derniereAuto() { try { return Number(localStorage.getItem(CLE_AUTO)) || 0; } catch (e) { return 0; } }
-    function message(html, type) { const m = $('#indMsg'); if (m) m.innerHTML = html ? '<div class="alerte ' + (type || 'a') + '">' + html + '</div>' : ''; }
-    const ecranOuvert = () => { const s = document.getElementById('formIndicateurs'); return !!(s && s.classList.contains('active')); };
+    function message(html, type) { const m = $(ecran === 'so' ? '#soMsg' : '#indMsg'); if (m) m.innerHTML = html ? '<div class="alerte ' + (type || 'a') + '">' + html + '</div>' : ''; }
+    const ecranOuvert = () => { const s = document.getElementById(ecran === 'so' ? 'formStandOp' : 'formIndicateurs'); return !!(s && s.classList.contains('active')); };
     // Repères {aaaa} {mm} {Mois}… remplacés par la date lue
     function remplir(modele, iso) {
         const a = Number(iso.slice(0, 4)), m = Number(iso.slice(5, 7)), j = Number(iso.slice(8, 10)), mois = MOIS[m - 1];
@@ -21028,9 +21112,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const n = at.jours - Math.round((serie(aujourdhui()) - serie(jour)));
         return n < 0 ? { n: VIDE, d: VIDE } : { n: nb(n), d: esc(at.dernier || VIDE) };
     }
-    function pastilles(partie) {
+    function pastilles(partie, sources) {
         const lec = (donnees || {}).lectures || {}, auj = aujourdhui();
-        return '<div class="br-src">' + PARTIES[partie].sources.filter(s => !fichiers || fichiers.some(f => f.source === s)).map(s => {
+        return '<div class="br-src">' + (sources || PARTIES[partie].sources).filter(s => !fichiers || fichiers.some(f => f.source === s)).map(s => {
             const l = lec[s], n = esc(COURTS[s]);
             if (!l) return '<span class="x">' + n + ' : pas encore lu</span>';
             const quand = l.jour === auj ? l.heure : l.jour === isoPlus(auj, -1) ? 'hier ' + l.heure : dateFr(l.jour).slice(0, 5) + ' ' + l.heure;
@@ -21098,16 +21182,17 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
     const VUES = { rae, gv, expe, sqa };
 
-    const saisieEnCours = () => { const a = document.activeElement; return !!(a && a.dataset && a.dataset.cle && a.closest('#brCorps')); };
+    const saisieEnCours = () => { const a = document.activeElement; return !!(a && a.dataset && a.dataset.cle && a.closest('#brCorps,#soCorps')); };
     let aRendre = false, enVol = 0;
     window.indOccupe = () => enVol > 0 || saisieEnCours();
     function rendre() {
         if (!jour) return;
+        if (ecran === 'so') soEntete();
         $('#indTitre').textContent = jourFr(jour);
         $('#brAuj').hidden = jour === jourDefaut();
         $('#indSuiv').disabled = jour >= lendemain(jourDefaut());
         if (saisieEnCours()) aRendre = true; // ne pas effacer un champ en cours de saisie : affichage repris à sa sortie
-        else { aRendre = false; $('#brCorps').innerHTML = donnees ? VUES[partie]() : '<p class="note">Chargement…</p>'; }
+        else { aRendre = false; corps().innerHTML = donnees ? (ecran === 'so' ? soVue() : VUES[partie]()) : '<p class="note">Chargement…</p>'; }
         rendreReglages();
     }
     function rendreReglages() {
@@ -21139,8 +21224,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const jourDefaut = () => { const a = aujourdhui(); return jourSem(a) ? a : lendemain(a); };
     function indCharger(signalerErreur) {
         if (!jour) return;
-        const j = jour, lun = lundiDe(j), v = veilleTravaillee(j);
-        const echec = m => { if (j !== jour) return; if (!donnees) $('#brCorps').innerHTML = ''; if (signalerErreur || !donnees) message('Chiffres indisponibles : ' + esc(m), 'r'); };
+        const j = jour, lun = lundiDe(j);
+        const echec = m => { if (j !== jour) return; if (!donnees) corps().innerHTML = ''; if (signalerErreur || !donnees) message('Chiffres indisponibles : ' + esc(m), 'r'); };
         google.script.run
             .withSuccessHandler(r => {
                 if (!r || !r.success) { echec((r && r.error) || '?'); return; }
@@ -21148,7 +21233,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 if (j === jour) { donnees = r; rendre(); } // réponse d'un jour quitté entre-temps : ignorée
             })
             .withFailureHandler(e => echec(e.message))
-            .briefLire(v < lun ? v : lun, isoPlus(lun, 5));
+            .briefLire(isoPlus(j, -8) < lun ? isoPlus(j, -8) : lun, isoPlus(lun, 5)); // 6 jours travaillés avant : graphiques Stand Op
     }
     function chargerFichiers() {
         return new Promise(ok => {
@@ -21194,11 +21279,11 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
 
     // ---------- plein écran, impression ----------
     function pleinEcran() {
-        const z = $('#brZone');
+        const z = $(ecran === 'so' ? '#soZone' : '#brZone');
         if (document.fullscreenElement) document.exitFullscreen();
         else if (z.requestFullscreen) z.requestFullscreen().catch(() => message('Plein écran refusé par le navigateur.', 'a'));
     }
-    document.addEventListener('fullscreenchange', () => { const b = $('#brPlein'); if (b) b.textContent = document.fullscreenElement ? '✕ Quitter le plein écran' : '⛶ Plein écran'; });
+    document.addEventListener('fullscreenchange', () => { const b = $('#brPlein'); if (b) b.textContent = document.fullscreenElement ? '✕ Quitter le plein écran' : '⛶ Plein écran'; $('#soPlein').textContent = document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran'; soEchelle(); });
     // Une page A4 : le brief est copié à part, champs remplacés par leur valeur, puis réduit à la taille de la feuille
     function imprimer() {
         const zone = $('#brImpression'), racineHtml = document.documentElement;
@@ -21214,6 +21299,183 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         setTimeout(() => { window.print(); setTimeout(fin, 1500); }, 60);
     }
 
+    // ===== [STAND OP] mêmes chiffres au format écran mural (maquette validée le 22/12/2026) =====
+    const SO_NOMS = { rae: 'Brief RAE', sqa: 'Brief SQA', gv: 'Brief GV', expe: 'Brief Expédition' };
+    const SO_INFO = { rae: 'rae_infos', sqa: 'sqa_infos', gv: 'gv_note', expe: 'expe_infos' }; // SQA et GV : même case que les briefs actuels
+    const soSources = () => PARTIES[partie].sources.concat(partie === 'rae' ? ['prevision'] : []); // RAE : capacité par équipe
+    const SEUIL_PONCT = 0.95;
+    const jj = iso => dateFr(iso).slice(0, 5), manque = v => v === null || v === undefined;
+
+    // Derniers jours travaillés jusqu'à « fin » ; un samedi sans chiffre n'est pas affiché
+    function soJours(fin, n, lire) {
+        const l = [];
+        for (let d = fin, i = 0; i < n; i++, d = veilleTravaillee(d)) if (jourSem(d) !== 6 || d === jour || lire(d).some(v => !manque(v))) l.unshift(d);
+        return l;
+    }
+    function soBarres(lire, unite) {
+        const jours = soJours(jour, 6, d => [lire(d)]), W = 880, H = 250, bas = 205, haut = 34, max = Math.max(1, ...jours.map(d => lire(d) || 0)) * 1.05, pas = (W - 30) / jours.length;
+        return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Volume par jour">' + jours.map((d, i) => {
+            const v = lire(d), a = d === jour ? ' a' : '', x = 15 + i * pas, l = Math.min(76, pas - 26), h = (v || 0) / max * (bas - haut), X = x + (pas - l) / 2, y = bas - h, m = x + pas / 2, c = Math.min(4, h);
+            return '<g><title>' + jourFr(d) + ' : ' + nb(v) + ' ' + unite + '</title>'
+                + (a ? '<rect x="' + (x + 2) + '" y="0" width="' + (pas - 4) + '" height="' + H + '" rx="8" style="fill:var(--so-bande)"/>' : '')
+                + (v ? '<path d="M' + X + ' ' + bas + 'V' + (y + c) + 'q0-' + c + ' 4-' + c + 'h' + (l - 8) + 'q4 0 4 ' + c + 'V' + bas + 'z" style="fill:var(--so-' + (a ? 'jour' : 'barre') + ')"/>' : '')
+                + '<text x="' + m + '" y="' + (y - 8) + '" class="v' + a + '">' + nb(v) + '</text><text x="' + m + '" y="' + (bas + 28) + '" class="d' + a + '">' + jj(d) + '</text></g>';
+        }).join('') + '<path d="M15 ' + bas + 'H' + (W - 15) + '" style="stroke:var(--so-cadre)"/></svg>';
+    }
+    // series = [[nom, couleur, jour → valeur]] ; pas = graduation ; seuil facultatif
+    function soCourbe(fin, series, pas, seuil) {
+        const jours = soJours(fin, 6, d => series.map(s => s[2](d))), vals = series.flatMap(s => jours.map(s[2])).filter(v => !manque(v));
+        if (!vals.length) return '<div class="so-vide">Pas encore de chiffres</div>';
+        let min = Math.floor(Math.min(...vals) / pas) * pas, max = Math.ceil(Math.max(...vals, seuil || 0) / pas) * pas;
+        if (max === min) max += pas;
+        const W = 640, H = 250, g = 52, dr = series.length > 1 ? 138 : 34, haut = 22, bas = 212;
+        const X = i => g + 18 + i * (W - g - dr - 18) / Math.max(1, jours.length - 1), Y = v => bas - (v - min) / (max - min) * (bas - haut);
+        let h = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Évolution par jour">';
+        [min, (min + max) / 2, max].forEach(v => { h += '<path d="M' + g + ' ' + Y(v) + 'H' + (W - dr + 14) + '" style="stroke:var(--so-trait)"/><text x="' + (g - 8) + '" y="' + (Y(v) + 5) + '" class="x">' + nb(v, 1) + '</text>'; });
+        if (seuil) h += '<path d="M' + g + ' ' + Y(seuil) + 'H' + (W - dr + 14) + '" style="stroke:var(--so-rouge)" stroke-width="2" stroke-dasharray="7 5"/><text x="' + (g + 6) + '" y="' + (Y(seuil) + 20) + '">Seuil ' + seuil + ' %</text>';
+        jours.forEach((d, i) => { h += '<text x="' + X(i) + '" y="' + (bas + 28) + '" class="d">' + jj(d) + '</text>'; });
+        const fins = [];
+        series.forEach(([n, coul, lire]) => {
+            const p = jours.map((d, i) => [X(i), lire(d), d]).filter(q => !manque(q[1])).map(q => [q[0], Y(q[1]), q[1], q[2]]);
+            if (!p.length) return;
+            h += '<path d="M' + p.map(q => q[0] + ' ' + q[1]).join('L') + '" fill="none" style="stroke:var(--so-' + coul + ')" stroke-width="3"/>'
+                + p.map(q => '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="5" style="fill:var(--so-' + coul + ');stroke:var(--so-page)" stroke-width="2"><title>' + n + ', ' + jourFr(q[3]) + ' : ' + nb(q[2], 1) + '</title></circle>').join('');
+            const e = p[p.length - 1];
+            if (series.length > 1) fins.push({ n, y: e[1], v: e[2], coul });
+            else p.forEach(q => { h += '<text x="' + q[0] + '" y="' + (q[1] - 13) + '" class="v">' + nb(q[2], 1) + '</text>'; });
+        });
+        // noms au bout des courbes, écartés s'ils se touchent et gardés dans le cadre
+        fins.sort((a, b) => a.y - b.y);
+        if (fins.length === 2 && fins[1].y - fins[0].y < 46) { const m = (fins[0].y + fins[1].y) / 2; fins[0].y = m - 23; fins[1].y = m + 23; }
+        const dec = fins.length ? Math.max(0, 18 - fins[0].y) - Math.max(0, fins[fins.length - 1].y - (bas - 14)) : 0;
+        fins.forEach(f => { const x = W - dr + 20, y = f.y + dec; h += '<circle cx="' + (x + 5) + '" cy="' + (y - 8) + '" r="5" style="fill:var(--so-' + f.coul + ')"/><text x="' + (x + 15) + '" y="' + (y - 3) + '">' + f.n + '</text><text x="' + (x + 15) + '" y="' + (y + 18) + '" class="b">' + nb(f.v, 1) + '</text>'; });
+        return h + '</svg>';
+    }
+    // Anneau : part de 0 à 1 remplie ; vide si pas de chiffre
+    function soAnneau(titre, sous, valeur, bas, part, coul) {
+        const p = manque(part) ? 0 : Math.max(0, Math.min(1, part));
+        return '<div class="so-t"><h3>' + titre + '</h3><i>' + sous + '</i><div class="so-an"><svg viewBox="0 0 170 170" aria-hidden="true"><circle cx="85" cy="85" r="78" style="fill:var(--so-fond);stroke:var(--so-trait)" stroke-width="7"/>'
+            + (p ? '<circle cx="85" cy="85" r="78" fill="none" style="stroke:var(--so-' + coul + ')" stroke-width="7" stroke-dasharray="' + 490.1 * p + ' 491" transform="rotate(-90 85 85)"/>' : '')
+            + '</svg><div><b class="' + (valeur.length > 4 ? 'l' : '') + '">' + valeur + '</b>' + (bas ? '<span>' + bas + '</span>' : '') + '</div></div></div>';
+    }
+    const soVal = v => v.charAt(0) === '<' ? v : '<b>' + v + '</b>';
+    const soLignes = l => l.map(([t, v]) => '<div><span>' + t + '</span>' + soVal(v) + '</div>').join('');
+    const soMini = (titre, sous, l) => '<div class="so-t"><h3>' + titre + '</h3><i>' + sous + '</i><div class="so-mi">' + soLignes(l) + '</div></div>';
+    const soCadre = (titre, unite, h) => '<section class="so-k"><h3>' + titre + (unite ? '<small>' + unite + '</small>' : '') + '</h3>' + h + '</section>';
+    const soObjectif = (v, unite, l, titre) => soCadre('Objectif du jour', '', '<div class="so-obj"><div class="so-rond"><b>' + v + '</b><span>' + unite + '</span></div><div class="so-eq">' + (titre ? '<em>' + titre + '</em>' : '') + soLignes(l) + '</div></div>');
+    const soDetail = (titre, h) => '<section class="so-nf det"><h3>' + titre + '</h3><div>' + h + '</div></section>';
+    const soTable = (th, tr, auj) => { const c = i => i === auj ? ' class="auj"' : ''; return '<table><tr>' + th.map((x, i) => '<th' + c(i) + '>' + x + '</th>').join('') + '</tr>' + tr.map(r => '<tr>' + r.map((x, i) => '<td' + c(i) + '>' + x + '</td>').join('') + '</tr>').join('') + '</table>'; };
+    function soInfos() {
+        const bloc = (cle, titre, cl) => '<section class="so-nf ' + cl + '"><h3>' + titre + '</h3><textarea data-cle="' + cle + '" maxlength="500" placeholder="À saisir" aria-label="' + titre + '"' + (jour < isoPlus(aujourdhui(), -60) ? ' disabled' : '') + '>\n' + esc(saisi(cle)) + '</textarea></section>';
+        return bloc(SO_INFO[partie], "Info' du jour", 'v') + bloc(partie + '_info_enc', "Info' encadrement", 'b') + bloc(partie + '_info_sup', "Info' services supports", 'w');
+    }
+    function soAt() {
+        const s = chiffresAt();
+        return soAnneau('Jours sans AT', s.d === VIDE ? '' : 'Dernier le ' + s.d.slice(0, 5), s.n, 'jours', s.n === VIDE ? 0 : 1, 'vert');
+    }
+    const soCapacites = () => { const x = calculActivite(jour); return [['Nuit', nb(x.a.capacite_nuit)], ['Matin', nb(x.p.capacite_5h)], ['Après-midi', nb(x.p.capacite_13h)]]; };
+    const soProd = (v, k1, n1, k2, n2, pas) => soCourbe(v, [[n1, 'l1', d => val(d, 'colis_heure')[k1]], [n2, 'l2', d => val(d, 'colis_heure')[k2]]], pas);
+
+    const SO = {
+        rae() {
+            const v = veilleTravaillee(jour), ch = val(v, 'colis_heure'), lun = lundiDe(jour), jours = [0, 1, 2, 3, 4, 5].map(i => isoPlus(lun, i));
+            const m = jours.map(d => val(d, 'planning_matin')), a = jours.map(d => val(d, 'planning_am'));
+            const cumul = l => l.reduce((t, x) => manque(x.effectif) ? t : { e: t.e + x.effectif, a: t.a + (x.absents || 0) }, { e: 0, a: 0 });
+            const tj = jours.map((d, i) => cumul([m[i], a[i]])), ts = cumul(m.concat(a)), auj = cumul([val(jour, 'planning_matin'), val(jour, 'planning_am')]), taux = tauxAbs(auj.a, auj.e);
+            const ligne = (t, l, k) => { const n = l.map(x => x[k]).filter(x => !manque(x)); return [t].concat(l.map(x => nb(x[k])), [n.length ? nb(n.reduce((x, y) => x + y, 0)) : VIDE]); };
+            const nuit = ch.colis_h_nuit;
+            return { volume: soBarres(d => val(d, 'activite').total, 'colis'), unite: 'colis à préparer', objectif: soObjectif(nb(val(jour, 'activite').total), 'colis', soCapacites(), 'Capacité par équipe'),
+                tuiles: [soAt(), soAnneau('Absents', 'du jour', auj.e ? nb(auj.a) : VIDE, 'Effectif ' + (auj.e ? nb(auj.e) : VIDE), auj.e ? (auj.a ? taux : 1) : 0, auj.a ? 'ambre' : 'vert'),
+                    soAnneau('Absentéisme', 'du jour', pc(taux), 'Semaine ' + pc(tauxAbs(ts.a, ts.e)), taux === null ? 0 : taux || 1, taux ? 'ambre' : 'vert'),
+                    soMini('Réappro', 'stockage, ' + jj(v), [['Matin', nb(ch.reappro_matin, 1)], ['Après-midi', nb(ch.reappro_am, 1)], ['Nuit', nb(ch.reappro_nuit, 1)]])],
+                prod: ["Point Prod'", 'colis par heure' + (manque(nuit) ? '' : ', nuit ' + nb(nuit, 1)), soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10)],
+                detail: soDetail('Personnel de la semaine ' + remplir('{s}', jour), soTable([''].concat(jours.map(d => { const j = JOURS[jourSem(d)]; return j.charAt(0).toUpperCase() + j.slice(1, 3); }), ['Total']), [
+                    ligne('Effectif matin', m, 'effectif'), ligne('Absents matin', m, 'absents'), ligne('Effectif après-midi', a, 'effectif'), ligne('Absents après-midi', a, 'absents'),
+                    ['Absentéisme'].concat(tj.map(x => pc(tauxAbs(x.a, x.e))), [pc(tauxAbs(ts.a, ts.e))])], jours.indexOf(jour) + 1 || -1)) };
+        },
+        sqa() {
+            const v = veilleTravaillee(jour), l = val(v, 'litiges'), tot = somme(l.matin, l.am, l.nuit), x = calculActivite(jour);
+            const deux = (t, k) => [t, S('sqa_' + k + '_5h', t + ' 5h'), S('sqa_' + k + '_13h', t + ' 13h')];
+            return { volume: soBarres(d => val(d, 'activite').total, 'colis'), unite: 'colis à préparer', objectif: soObjectif(nb(x.a.total), 'colis', soCapacites(), 'Capacité par équipe'),
+                tuiles: [soAt(), soMini('Absents', 'du jour', [['5h', S('sqa_absents_5h', 'Absents 5h')], ['13h', S('sqa_absents_13h', 'Absents 13h')]]),
+                    soAnneau('Litiges', 'client, ' + jj(v), nb(tot), 'Matin ' + nb(l.matin) + ', AM ' + nb(l.am) + ', Nuit ' + nb(l.nuit), manque(tot) ? 0 : 1, tot ? 'ambre' : 'vert'),
+                    soAnneau('Avance', 'théorique', nb(x.avance), 'colis', x.avance === null ? 0 : 1, x.avance < 0 ? 'rouge' : 'vert')],
+                prod: ["Point Prod'", 'colis par heure', soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10)],
+                detail: soDetail('Activité du jour', '<div class="so-l">' + soLignes([['Avance de la veille', nb(x.a.avance)], ['Reste à faire à 5h', nb(x.reste)], ['Export du jour', nb(x.a.export)], ['Reste après-midi', nb(x.a.reste_am)], ['Export après-midi', nb(x.a.export_am)], ['Heure de fin', S('sqa_heure_fin', 'Heure de fin', 'texte')]]) + '</div>'
+                    + soTable(['', '5h', '13h'], [deux('Effectif', 'effectif'), deux('Débords au démarrage', 'debords'), ['Situations à risque', S('sqa_situations', 'Situations à risque'), '']])) };
+        },
+        gv() {
+            const v = veilleTravaillee(jour), nc = calculNc(v), me = val(jour, 'mercareon'), occ = val(jour, 'occupation').taux, al = saisiNb('gv_allees');
+            return { volume: soBarres(d => val(d, 'mercareon').reception, 'palettes'), unite: 'palettes en réception',
+                objectif: soObjectif(nb(me.reception), 'palettes', [['Dont flux', nb(me.flux)], ['Conso', S('gv_conso', 'Conso')], ['Ménissez', S('gv_menissez', 'Ménissez')], ['Gerbés S', S('gv_gerbes_s', 'Gerbés S')]]),
+                tuiles: [soAt(), soAnneau('Taux NC', 'Objectif &lt; 0,02 %', pc(nc, 3), nb(val(v, 'litiges').gv) + ' colis en litige', nc === null ? 0 : 1, nc < SEUIL_NC ? 'vert' : 'rouge'),
+                    soAnneau('Occupation', 'du stock', pc(occ), 'Seuil 95 %', occ, occ >= SEUIL_OCC ? 'rouge' : 'vert'),
+                    soAnneau('Inventaire', 'allées contrôlées', pc(al === null ? null : al / ALLEES, 0), (al === null ? '' : nb(al) + ' ') + 'sur ' + ALLEES + ' allées', al === null ? 0 : al / ALLEES, 'vert')],
+                prod: ['Point Stock', "taux d'occupation en %", soCourbe(jour, [['Occupation', 'l1', d => { const t = val(d, 'occupation').taux; return manque(t) ? null : t * 100; }]], 10, SEUIL_OCC * 100)],
+                detail: soDetail('Qualité et stock', '<div class="so-l un">' + soLignes([['Colis préparés le ' + jj(v), nb(val(v, 'colis_heure').colis_prepares)], ['Taux de service', S('gv_taux_service', 'Taux de service', '', '%')], ['Allées contrôlées', S('gv_allees', 'Allées contrôlées')], ['Fiabilité pickings', S('gv_fiabilite', 'Fiabilité pickings', '', '%')], ['Casse', S('gv_casse', 'Casse')]]) + '</div>') };
+        },
+        expe() {
+            const v = veilleTravaillee(jour), ch = val(v, 'colis_heure'), s = val(v, 'chargement'), ponct = (t, x) => soAnneau(t, 'ponctualité, ' + jj(v), pc(x), '', x, x >= SEUIL_PONCT ? 'vert' : 'ambre');
+            return { cinq: true, volume: soBarres(d => val(d, 'chargement').camions, 'camions'), unite: 'camions à charger',
+                objectif: soObjectif(nb(val(jour, 'chargement').camions), 'camions', [['Réception', nb(ch.pal_h_reception, 1)], ['Expédition', nb(ch.pal_h_expedition, 1)]], 'Palettes par heure, ' + jj(v)),
+                tuiles: [soAt(), ponct('Transport', s.ponct_transport), ponct('Entrepôt', s.ponct_entrepot),
+                    soAnneau('Pal. cherchées', jj(v), pc(s.pal_cherchees), '', manque(s.pal_cherchees) ? 0 : s.pal_cherchees || 1, s.pal_cherchees ? 'ambre' : 'vert'), soMini('RAQ / RAL', jj(v), [['RAQ', pc(s.raq)], ['RAL', pc(s.ral)]])],
+                prod: ["Point Prod'", 'palettes par heure', soProd(v, 'pal_h_reception', 'Réception', 'pal_h_expedition', 'Expédition', 5)], detail: '' };
+        }
+    };
+    function soVue() {
+        const b = SO[partie]();
+        return '<div class="so-rg">' + soCadre('Point Volume', b.unite, b.volume) + b.objectif + '</div><div class="so-rg"><div class="so-tuiles' + (b.cinq ? ' so-5' : '') + '">' + b.tuiles.join('') + '</div>' + soCadre(b.prod[0], b.prod[1], b.prod[2]) + '</div>'
+            + '<div class="so-bas">' + b.detail + soInfos() + '</div><div class="so-pied"><span>Dernière mise à jour des données :</span>' + pastilles(partie, soSources()) + '</div>';
+    }
+    function soEntete() {
+        $('#soNom').textContent = SO_NOMS[partie];
+        $('#soDate').textContent = dateFr(jour);
+        $('#soAuj').hidden = jour === jourDefaut();
+        $('#soSuiv').disabled = jour >= lendemain(jourDefaut());
+        document.querySelectorAll('#formStandOp [data-so]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.so === partie)));
+    }
+    // Dessin fait pour 1920 x 1080 : agrandi ou réduit à la largeur disponible ; en plein écran, tient en entier
+    function soEchelle() {
+        const z = $('#soZone'), c = $('#soCadre'), st = getComputedStyle(z), plein = document.fullscreenElement === z;
+        const w = z.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight), h = window.innerHeight - 24;
+        if (w <= 0) return;
+        const etroit = w < 1100;
+        c.classList.toggle('so-etroit', etroit);
+        const k = etroit ? 0.8 : plein ? Math.min(w / 1860, h / 1070) : w / 1860;
+        c.style.zoom = k;
+        c.style.minHeight = plein && !etroit ? Math.floor(h / k) + 'px' : '';
+    }
+    new ResizeObserver(soEchelle).observe($('#soZone'));
+    // Impression : une page A4 paysage, sans la colonne de gauche
+    function soImprimer() {
+        const zone = $('#brImpression'), racineHtml = document.documentElement, page = document.createElement('style');
+        zone.innerHTML = '<h1>' + SO_NOMS[partie] + ' · ' + esc(jourFr(jour)) + '</h1><div class="so">' + $('#soCorps').outerHTML.replace(' id="soCorps"', '') + '</div>';
+        const saisies = $('#soCorps').querySelectorAll('[data-cle]');
+        zone.querySelectorAll('[data-cle]').forEach((i, k) => { const t = i.tagName === 'TEXTAREA', b = document.createElement(t ? 'p' : 'b'); b.textContent = saisies[k].value || (t ? '' : '…………'); if (t) b.style.whiteSpace = 'pre-wrap'; i.replaceWith(b); });
+        page.textContent = '@page{size:A4 landscape;margin:8mm}#brImpression{width:1636px!important}';
+        document.head.appendChild(page);
+        zone.style.cssText = 'display:block;position:absolute;left:-9999px;top:0;width:1636px';
+        const echelle = Math.min(1050 / 1636, 700 / zone.scrollHeight);
+        const sombre = racineHtml.classList.contains('mc-sombre');
+        racineHtml.classList.remove('mc-sombre');
+        zone.style.cssText = 'zoom:' + echelle;
+        racineHtml.classList.add('br-imp');
+        let fait = false;
+        const fin = () => { if (fait) return; fait = true; racineHtml.classList.remove('br-imp'); if (sombre) racineHtml.classList.add('mc-sombre'); page.remove(); zone.innerHTML = ''; zone.style.cssText = ''; window.removeEventListener('afterprint', fin); };
+        window.addEventListener('afterprint', fin);
+        setTimeout(() => { window.print(); setTimeout(fin, 1500); }, 60);
+    }
+    $('#soPrec').onclick = () => allerJour(veilleTravaillee(jour));
+    $('#soSuiv').onclick = () => allerJour(lendemain(jour));
+    $('#soAuj').onclick = () => allerJour(jourDefaut());
+    $('#soMaj').onclick = () => majTout(false, soSources());
+    $('#soPlein').onclick = pleinEcran;
+    $('#soPlein').hidden = !document.fullscreenEnabled;
+    $('#soImprimer').onclick = soImprimer;
+    $('#soExporter').onclick = () => indExporter();
+    document.querySelectorAll('#formStandOp [data-so]').forEach(b => { b.onclick = () => { partie = b.dataset.so; message(''); rendre(); }; });
+
     // [EXPORT XLS] brief affiché, une ligne par jour
     window.indExporter = async () => {
         if (document.fullscreenElement) await document.exitFullscreen().catch(() => null);
@@ -21228,7 +21490,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const v = (s, k) => d => (((r.jours || {})[d] || {})[s] || {})[k];
             const m = (k, diviseur) => d => { const x = ((r.saisies || {})[d] || {})[k]; return !x ? '' : diviseur === undefined ? x.v : Number(x.v) / diviseur; };
             const frac = (a, b) => a === null || a === undefined || !b ? '' : a / b;
+            let colsSup = [];
             const feuille = (nomF, cols) => {
+                cols = cols.concat(colsSup);
                 const lignes = jours.map(d => [d].concat(cols.map(c => { const x = c[1](d); return x === null || x === undefined ? '' : x; }))).filter(l => l.slice(1).some(x => x !== ''));
                 return { nom: nomF, colonnes: [{ t: 'Date', type: 'date', l: 12 }].concat(cols.map(c => c[0])), lignes: lignes, total: { libelle: 'TOTAL / MOYENNE' }, vide: 'Aucun chiffre sur la période.' };
             };
@@ -21253,6 +21517,11 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
               expe: () => feuille('Expédition', [
                 [ch('Camions'), v('chargement', 'camions')], [ch('Pal/h réception', 1), v('colis_heure', 'pal_h_reception')], [ch('Pal/h expédition', 1), v('colis_heure', 'pal_h_expedition')],
                 [p('Ponctualité transport'), v('chargement', 'ponct_transport')], [p('Ponctualité entrepôt'), v('chargement', 'ponct_entrepot')], [p('Taux RAQ'), v('chargement', 'raq')], [p('Taux RAL'), v('chargement', 'ral')], [p('Palettes cherchées'), v('chargement', 'pal_cherchees')]]) };
+            if (ecran === 'so') { // cases Info' propres à l'écran Stand Op
+                const base = feuilles[quoi], infos = (SO_INFO[quoi] === quoi + '_infos' && quoi !== 'sqa' ? [[txt('Info du jour', 40), m(quoi + '_infos')]] : [])
+                    .concat([[txt('Info encadrement', 40), m(quoi + '_info_enc')], [txt('Info services supports', 40), m(quoi + '_info_sup')]]);
+                feuilles[quoi] = () => { colsSup = infos; const f = base(); colsSup = []; return f; };
+            }
             return { fichier: mcxNomFichier({ rae: 'Brief_RAE', gv: 'Brief_GV', expe: 'Brief_Expedition', sqa: 'Brief_SQA' }[quoi], per.du, per.au), titre: titre, sousTitre: mcxPeriodeTexte(per.du, per.au), feuilles: [feuilles[quoi]()] };
         }, 'Lecture des briefs…');
     };
@@ -21264,10 +21533,11 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     $('#brPlein').onclick = pleinEcran;
     $('#brPlein').hidden = !document.fullscreenEnabled;
     $('#brImprimer').onclick = imprimer;
+    const zones = [$('#brCorps'), $('#soCorps')];
     $('#brCorps').addEventListener('click', e => { const b = e.target.closest('button[data-maj]'); if (b) majTout(false, PARTIES[b.dataset.maj].sources); });
-    $('#brCorps').addEventListener('change', e => { const i = e.target; if (i.dataset.cle) { i.classList.toggle('vide', !i.value.trim()); enregistrerSaisie(jour, i.dataset.cle, i.value.trim()); } });
-    $('#brCorps').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.cle) e.target.blur(); });
-    $('#brCorps').addEventListener('focusout', () => setTimeout(() => { if (aRendre && !enVol && !saisieEnCours()) rendre(); }, 0));
+    zones.forEach(z => z.addEventListener('change', e => { const i = e.target; if (i.dataset.cle) { i.classList.toggle('vide', !i.value.trim()); enregistrerSaisie(jour, i.dataset.cle, i.value.trim()); } }));
+    zones.forEach(z => z.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.cle && e.target.tagName !== 'TEXTAREA') e.target.blur(); }));
+    zones.forEach(z => z.addEventListener('focusout', () => setTimeout(() => { if (aRendre && !enVol && !saisieEnCours()) rendre(); }, 0)));
     $('#indMaj').onclick = () => { majTout(false); };
     $('#indDossier').onclick = async () => {
         try { if (await choisirRacine()) message('Dossier autorisé : ' + esc(racine.name) + '. Cliquez sur « Tout mettre à jour ».', 'v'); }
@@ -21299,7 +21569,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         bande.querySelector('.back-button').textContent = '← ' + nomBloc.nom;
         titre.querySelector('.fh-crumb').textContent = 'Accueil › ' + nomBloc.nom;
     };
-    window.indOuvrir = () => {
+    window.indOuvrir = quel => {
+        ecran = quel === 'so' ? 'so' : 'brief';
+        $(ecran === 'so' ? '#formStandOp' : '#formIndicateurs').appendChild($('#brReglages'));
         jour = jourDefaut(); donnees = vus[jour] || null; message('');
         $('#indNom').value = nom();
         rendre(); indCharger(true);
