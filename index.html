@@ -21304,6 +21304,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const SO_INFO = { rae: 'rae_infos', sqa: 'sqa_infos', gv: 'gv_note', expe: 'expe_infos' }; // SQA et GV : même case que les briefs actuels
     const soSources = () => PARTIES[partie].sources.concat(partie === 'rae' ? ['prevision'] : []); // RAE : capacité par équipe
     const SEUIL_PONCT = 0.95;
+    const soJourCourt = iso => { const j = JOURS[jourSem(iso)]; return j.charAt(0).toUpperCase() + j.slice(1, 3); };
     const jj = iso => dateFr(iso).slice(0, 5), manque = v => v === null || v === undefined;
 
     // Derniers jours travaillés jusqu'à « fin » ; un samedi sans chiffre n'est pas affiché
@@ -21312,14 +21313,15 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         for (let d = fin, i = 0; i < n; i++, d = veilleTravaillee(d)) if (jourSem(d) !== 6 || d === jour || lire(d).some(v => !manque(v))) l.unshift(d);
         return l;
     }
+    // Semaine du brief, du lundi au samedi : le jour affiché est surligné à sa place
     function soBarres(lire, unite) {
-        const jours = soJours(jour, 6, d => [lire(d)]), W = 880, H = 250, bas = 205, haut = 34, max = Math.max(1, ...jours.map(d => lire(d) || 0)) * 1.05, pas = (W - 30) / jours.length;
+        const jours = [0, 1, 2, 3, 4, 5].map(i => isoPlus(lundiDe(jour), i)), W = 880, H = 250, bas = 205, haut = 34, max = Math.max(1, ...jours.map(d => lire(d) || 0)) * 1.05, pas = (W - 30) / jours.length;
         return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Volume par jour">' + jours.map((d, i) => {
             const v = lire(d), a = d === jour ? ' a' : '', x = 15 + i * pas, l = Math.min(76, pas - 26), h = (v || 0) / max * (bas - haut), X = x + (pas - l) / 2, y = bas - h, m = x + pas / 2, c = Math.min(4, h);
             return '<g><title>' + jourFr(d) + ' : ' + nb(v) + ' ' + unite + '</title>'
                 + (a ? '<rect x="' + (x + 2) + '" y="0" width="' + (pas - 4) + '" height="' + H + '" rx="8" style="fill:var(--so-bande)"/>' : '')
                 + (v ? '<path d="M' + X + ' ' + bas + 'V' + (y + c) + 'q0-' + c + ' 4-' + c + 'h' + (l - 8) + 'q4 0 4 ' + c + 'V' + bas + 'z" style="fill:var(--so-' + (a ? 'jour' : 'barre') + ')"/>' : '')
-                + '<text x="' + m + '" y="' + (y - 8) + '" class="v' + a + '">' + nb(v) + '</text><text x="' + m + '" y="' + (bas + 28) + '" class="d' + a + '">' + jj(d) + '</text></g>';
+                + '<text x="' + m + '" y="' + (y - 8) + '" class="v' + a + '">' + nb(v) + '</text><text x="' + m + '" y="' + (bas + 28) + '" class="d' + a + '">' + soJourCourt(d) + ' ' + jj(d) + '</text></g>';
         }).join('') + '<path d="M15 ' + bas + 'H' + (W - 15) + '" style="stroke:var(--so-cadre)"/></svg>';
     }
     // series = [[nom, couleur, jour → valeur]] ; pas = graduation ; seuil facultatif
@@ -21389,7 +21391,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                     soAnneau('Absentéisme', 'du jour', pc(taux), 'Semaine ' + pc(tauxAbs(ts.a, ts.e)), taux === null ? 0 : taux || 1, taux ? 'ambre' : 'vert'),
                     soMini('Réappro', 'stockage, ' + jj(v), [['Matin', nb(ch.reappro_matin, 1)], ['Après-midi', nb(ch.reappro_am, 1)], ['Nuit', nb(ch.reappro_nuit, 1)]])],
                 prod: ["Point Prod'", 'colis par heure' + (manque(nuit) ? '' : ', nuit ' + nb(nuit, 1)), soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10)],
-                detail: soDetail('Personnel de la semaine ' + remplir('{s}', jour), soTable([''].concat(jours.map(d => { const j = JOURS[jourSem(d)]; return j.charAt(0).toUpperCase() + j.slice(1, 3); }), ['Total']), [
+                detail: soDetail('Personnel de la semaine ' + remplir('{s}', jour), soTable([''].concat(jours.map(soJourCourt), ['Total']), [
                     ligne('Effectif matin', m, 'effectif'), ligne('Absents matin', m, 'absents'), ligne('Effectif après-midi', a, 'effectif'), ligne('Absents après-midi', a, 'absents'),
                     ['Absentéisme'].concat(tj.map(x => pc(tauxAbs(x.a, x.e))), [pc(tauxAbs(ts.a, ts.e))])], jours.indexOf(jour) + 1 || -1)) };
         },
@@ -21425,7 +21427,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     };
     function soVue() {
         const b = SO[partie]();
-        return '<div class="so-rg">' + soCadre('Point Volume', b.unite, b.volume) + b.objectif + '</div><div class="so-rg"><div class="so-tuiles' + (b.cinq ? ' so-5' : '') + '">' + b.tuiles.join('') + '</div>' + soCadre(b.prod[0], b.prod[1], b.prod[2]) + '</div>'
+        return '<div class="so-rg">' + soCadre('Point Volume', b.unite + ', semaine ' + remplir('{s}', jour), b.volume) + b.objectif + '</div><div class="so-rg"><div class="so-tuiles' + (b.cinq ? ' so-5' : '') + '">' + b.tuiles.join('') + '</div>' + soCadre(b.prod[0], b.prod[1], b.prod[2]) + '</div>'
             + '<div class="so-bas">' + b.detail + soInfos() + '</div><div class="so-pied"><span>Dernière mise à jour des données :</span>' + pastilles(partie, soSources()) + '</div>';
     }
     function soEntete() {
