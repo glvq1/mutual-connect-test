@@ -1074,6 +1074,9 @@ label.field-label {
 .cfg-td-act { width: 56px; }
 .cfg-libre { display: flex; flex-direction: column; gap: 4px; }
 .cfg-libre-txt { border-color: var(--border-color); }
+.cfg-test { display: inline-block; font-weight: 700; font-size: 14px; text-align: left; white-space: normal; min-width: 130px; }
+.cfg-test.ok { color: var(--green); }
+.cfg-test.ko { color: var(--red); }
 .cfg-suppr { min-width: 52px; min-height: 52px; border: 0; background: transparent; font-size: 20px; cursor: pointer; color: #b5503c; }
 .cfg-tab tr.modif td { background: rgba(201,138,43,.13); }
 .cfg-tab tr.nouv td { background: rgba(30,107,79,.11); }
@@ -2435,6 +2438,18 @@ body { background: var(--page); padding: 0; }
 @media (min-width: 768px) { .form-section.active { padding: 0; } }
 
 /* Bandeau titre */
+/* [MODIFIER] crayon discret des écrans */
+.form-header .md-btn { margin-left: auto; flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text-muted); opacity: .35; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.form-header .md-btn:hover, .form-header .md-btn:focus-visible { opacity: 1; background: rgba(0,0,0,.06); }
+.form-header .md-btn .ic { width: 20px; height: 20px; }
+@media print { .md-btn { display: none !important; } }
+.md-titre { font-size: 20px; font-weight: 800; margin-bottom: 16px; text-align: left; }
+#modifModal .modal-content { text-align: left; }
+.md-choix { width: 100%; min-height: 52px; margin-bottom: 8px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 2px solid var(--line); border-radius: 12px; background: transparent; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.md-choix:hover { border-color: var(--secondary); }
+.md-choix .ic { width: 18px; height: 18px; flex: none; }
+.cfg-lc-act { display: flex; gap: 4px; }
+.cfg-lc-act button:disabled { opacity: .3; cursor: default; }
 .fh-band { background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 @media (min-width: 768px) { .fh-band { padding: 16px 22px; } }
 .fh-band .back-button { width: auto; height: 56px; margin: 0; padding: 0 18px; border-radius: 12px; background: #f0ebe0; color: var(--dark); font-size: 15px; font-weight: 800; flex: none; }
@@ -4300,6 +4315,19 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
     </div>
 
     <!-- ===== [SIGNALER] CHOIX DU MODULE (bouton « Signaler un problème » de l'en-tête) ===== -->
+    <!-- [MODIFIER] réglages d'un écran, avec le code Admin -->
+    <div class="modal-overlay" id="modifModal" onclick="if (event.target === this) mdFermer()">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="mdTitre">
+            <div class="md-titre" id="mdTitre"></div>
+            <div id="mdVerrou">
+                <label class="field-label" for="mdMdp">Code Admin</label>
+                <input type="password" id="mdMdp" class="op-input" autocomplete="off" onkeydown="if(event.key==='Enter')mdDeverrouiller()">
+                <button type="button" class="btn-submit" onclick="mdDeverrouiller()">🔓 Déverrouiller</button>
+            </div>
+            <div id="mdListe"></div>
+            <button type="button" class="btn-reset" style="width:100%" onclick="mdFermer()">Fermer</button>
+        </div>
+    </div>
     <div class="modal-overlay" id="signalerModal" onclick="if (event.target === this) fermerSignaler()">
         <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="signalerTitre">
             <div class="modal-header" id="signalerTitre">Signaler un problème</div>
@@ -6334,7 +6362,8 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('garesDispo')"><span class="cfg-bloc-ico c-mod">🅿️</span><span><b>Plan des gares</b><small>Rangées, portes rouges, chambres, cases, saturation</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('gares')"><span class="cfg-bloc-ico c-gare">🅿️</span><span><b>Capacités des gares</b><small>Places, caissons, motifs de blocage</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('contacts')"><span class="cfg-bloc-ico c-cont">📞</span><span><b>Contacts dépannage</b><small>Xerox, PC Mutual, CRF</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('fichiers')"><span class="cfg-bloc-ico c-fich">📂</span><span><b>Fichiers des briefs</b><small>Chemins des fichiers Excel, mots d'absence des plannings</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('fichiers')"><span class="cfg-bloc-ico c-fich">📂</span><span><b>Fichiers des briefs</b><small>Fichiers Excel, objectifs, horaires des équipes, cases lues</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('coordonnees')"><span class="cfg-bloc-ico c-site">🏢</span><span><b>Coordonnées du site</b><small>Société, adresse, téléphone</small></span></button>
                     </div>
                     </div>
                     <div class="cfg-cat" data-cat="mails" style="display:none;">
@@ -6355,6 +6384,8 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                     <div class="cfg-blocs">
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('entretien')"><span class="cfg-bloc-ico c-util">🧹</span><span><b>Entretien</b><small>Tâches des agents, fréquences, rappels de pause</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('casiers')"><span class="cfg-bloc-ico c-cont">🎧</span><span><b>Casiers casques</b><small>Armoires, équipes, nombre de casiers, demandes</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('bennes')"><span class="cfg-bloc-ico c-cont">🗑️</span><span><b>Bennes</b><small>Prestataire, bennes proposées</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('emballages')"><span class="cfg-bloc-ico c-cont">📦</span><span><b>Inventaire des emballages</b><small>Emballages comptés, jours, années</small></span></button>
                     </div>
                     </div>
                     <div class="cfg-cat" data-cat="suivi" style="display:none;">
@@ -6396,6 +6427,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <div class="cfg-barre">
                             <input type="text" id="cfgFiltre" class="op-input" placeholder="🔍 Rechercher…" oninput="cfgFiltrer()">
                             <button type="button" class="btn-reset cfg-btn-ajout" id="cfgBtnAjout" onclick="cfgAjouterLigne()">＋ Ajouter une ligne</button>
+                            <button type="button" class="btn-reset cfg-btn-ajout" id="cfgBtnTest" style="display:none;" onclick="cfgTesterCases()">🔎 Tester la lecture</button>
                         </div>
                         <div class="cfg-tab-zone"><table class="cfg-tab" id="cfgTab"></table></div>
                         <div class="cfg-legende"><span class="cfg-pas cfg-pas-modif">modifiée</span><span class="cfg-pas cfg-pas-nouv">ajoutée</span><span class="cfg-pas cfg-pas-suppr">supprimée à l'enregistrement</span></div>
@@ -10840,10 +10872,11 @@ function iemRendre_() {
     const iso = document.getElementById('iemDate').value || iemEtat.aujourdhui;
     const jour = iemJourDe_(iso);
     const weekend = jour === 0 || jour === 6;
-    const prevus = iemEtat.catalogue.filter(t => weekend || iemDuJour_(t, jour));
-    const autres = iemEtat.catalogue.filter(t => prevus.indexOf(t) === -1);
+    const catalogue = iemEtat.catalogue.filter(t => t.actif !== false);
+    const prevus = catalogue.filter(t => weekend || iemDuJour_(t, jour));
+    const autres = catalogue.filter(t => prevus.indexOf(t) === -1);
     // un emballage hors programme déjà saisi reste affiché
-    const affiches = iemEtat.catalogue.filter(t => prevus.indexOf(t) !== -1 || iemTous || Object.keys(iemSaisie).some(k => k.indexOf(t.id + '|') === 0));
+    const affiches = catalogue.filter(t => prevus.indexOf(t) !== -1 || iemTous || Object.keys(iemSaisie).some(k => k.indexOf(t.id + '|') === 0));
     document.getElementById('iemProg').innerHTML = '<b>' + IEM_JOURS[jour] + '</b> : ' + (weekend || !autres.length ? 'tous les emballages' : dbEsc(prevus.filter(t => t.lieux.length).map(t => t.libelle.replace(/^Palettes /, '')).join(', ')));
     const plus = document.getElementById('iemPlus');
     const caches = autres.filter(t => affiches.indexOf(t) === -1);
@@ -10917,7 +10950,7 @@ function iemTotaux_() {
 function iemBasculerTous() {
     const iso = document.getElementById('iemDate').value || iemEtat.aujourdhui;
     const jour = iemJourDe_(iso);
-    const caches = iemEtat.catalogue.filter(t => !iemDuJour_(t, jour) && !document.querySelector('#iemTypes [data-type="' + t.id + '"]'));
+    const caches = iemEtat.catalogue.filter(t => t.actif !== false && !iemDuJour_(t, jour) && !document.querySelector('#iemTypes [data-type="' + t.id + '"]'));
     iemTous = caches.length > 0;
     iemRendre_();
 }
@@ -11053,7 +11086,7 @@ function entFenPause_(t, suite) {
     const fond = entFenetre_('⏸ Mettre en pause',
         '<div class="ent-fen-encart">' + dbEsc(t ? t.libelle : '') + '</div>'
         + '<div><label class="ent-l">Pourquoi ?</label><div class="ent-choix" id="entPauseMotif">'
-        + ENT_MOTIFS_PAUSE.map(m => '<button type="button" data-v="' + dbEsc(m) + '">' + dbEsc(m) + '</button>').join('') + '</div></div>'
+        + mcListe('ent_pauses').map(m => '<button type="button" data-v="' + dbEsc(m) + '">' + dbEsc(m) + '</button>').join('') + '</div></div>'
         + (t && t.quantite_libelle ? entZoneQte_(t, 'ce lot') : '')
         + '<div class="ent-fen-aide">Le temps de pause ne compte pas dans la durée. La tâche doit être terminée (ou notée « non faite ») aujourd\'hui : '
         + 'un rappel part sur les téléphones de l\'entretien, puis 1 h avant la fin de poste.</div>',
@@ -11630,7 +11663,8 @@ function backToAccueil() {
     window.scrollTo(0, 0);
 }
 
-function showForm(formId) {
+function showForm(formId, direct) {
+    cfgDirect = formId === 'formConfig' && direct ? direct : null; // [MODIFIER]
     if (mcFormMasque(formId)) { showToast('Écran pas encore disponible.', 'info'); return; } // [ENV]
     if (window.chgQuitter) chgQuitter(); // [CHARGEMENT] synthèse en cours enregistrée avant de changer d'écran
     bcFermer(); // [BORNE CHAUFFEUR]
@@ -11748,7 +11782,7 @@ let cfgVue = 'accueil';
 // Catégories de l'accueil Configuration : '' = liste des catégories
 let cfgCat = '';
 const CFG_CATS = {site: { titre: 'Site', icone: '🏭' }, mails: { titre: 'Formulaires et mails', icone: '📨' }, acces: { titre: 'Utilisateurs et accès', icone: '👥' }, materiel: { titre: 'Matériel et entretien', icone: '🧹' }, suivi: { titre: 'Suivi', icone: '🩺' }};
-const CFG_VUE_CAT = {sites: 'site', modules: 'site', regles: 'site', listesChoix: 'site', garesDispo: 'site', gares: 'site', contacts: 'site', fichiers: 'site', forms: 'mails', mails: 'mails', envoi: 'mails', util: 'acces', mdp: 'acces', droits: 'acces', entretien: 'materiel', casiers: 'materiel', sante: 'suivi', journal: 'suivi'};
+const CFG_VUE_CAT = {sites: 'site', modules: 'site', regles: 'site', listesChoix: 'site', garesDispo: 'site', gares: 'site', contacts: 'site', fichiers: 'site', coordonnees: 'site', bennes: 'materiel', emballages: 'materiel', forms: 'mails', mails: 'mails', envoi: 'mails', util: 'acces', mdp: 'acces', droits: 'acces', entretien: 'materiel', casiers: 'materiel', sante: 'suivi', journal: 'suivi'};
 function cfgOuvrirCat(c) { cfgCat = CFG_CATS[c] ? c : ''; cfgOuvrirVue('accueil'); }
 function cfgBadgeSuivi_() {
     const sa = document.getElementById('cfgBadgeSante'), jo = document.getElementById('cfgBadgeJournal'), b = document.getElementById('cfgBadgeSuivi');
@@ -11765,6 +11799,9 @@ const CFG_VUES = {
     fichiers: { titre: 'Fichiers des briefs', icone: '📂', div: 'cfgVueListe' }, // [INDICATEURS]
     contacts: { titre: 'Contacts dépannage', icone: '📞', div: 'cfgVueListe' }, // [XEROX]
     casiers: { titre: 'Casiers casques', icone: '🎧', div: 'cfgVueListe' }, // [CASIERS]
+    coordonnees: { titre: 'Coordonnées du site', icone: '🏢', div: 'cfgVueListe' }, // [MODULABLE]
+    bennes:  { titre: 'Bennes', icone: '🗑️', div: 'cfgVueListe' },
+    emballages: { titre: 'Inventaire des emballages', icone: '📦', div: 'cfgVueListe' },
     entretien: { titre: 'Entretien', icone: '🧹', div: 'cfgVueEntretien' }, // [ENTRETIEN GESTION]
     mdp:     { titre: 'Gestion des mots de passe', icone: '🔑', div: 'cfgVueMdp' },
     droits:  { titre: 'Droits des codes', icone: '🛡️', div: 'cfgVueDroits' }, // [DROITS]
@@ -11787,6 +11824,9 @@ const CFG_J_BLOCS = {
     fichiers: { nom: 'Fichiers briefs', coul: '#5b6f8a' },
     contacts: { nom: 'Contacts dépannage', coul: '#16a085' }, // [XEROX]
     casiers: { nom: 'Casiers casques', coul: '#7d6608' }, // [CASIERS]
+    coordonnees: { nom: 'Coordonnées', coul: '#4a6572' }, // [MODULABLE]
+    bennes: { nom: 'Bennes', coul: '#8a5a2b' },
+    emballages: { nom: 'Emballages', coul: '#a0522d' },
     entretien: { nom: 'Entretien', coul: '#1e8449' }, // [ENTRETIEN GESTION]
     mails: { nom: 'Destinataires', coul: '#2c5d93' },
     mdp:   { nom: 'Mots de passe', coul: '#8e3b7a' },
@@ -11794,8 +11834,104 @@ const CFG_J_BLOCS = {
 };
 const CFG_J_ACTIONS = { ajout: 'Ajout', modif: 'Modification', suppr: 'Suppression', mdp: 'Mot de passe', maint: 'Maintenance' };
 
+// ===== [MODIFIER] Crayon discret de chaque écran : code Admin, puis directement les réglages de cet écran =====
+// { nom, vue, table (liste de la vue), groupe (listes de choix), form (formulaire de l'appli) }
+const MD_BRIEFS = [{ nom: 'Objectifs et seuils', vue: 'fichiers', table: 'objectifsBriefs' }, { nom: 'Horaires des équipes', vue: 'fichiers', table: 'horairesBriefs' },
+    { nom: 'Cases lues', vue: 'fichiers', table: 'casesBriefs' }, { nom: 'Fichiers Excel', vue: 'fichiers', table: 'fichiersBriefs' }, { nom: "Mots d'absence", vue: 'fichiers', table: 'motsAbsence' }];
+const MD_LISTE = (nom, groupe) => ({ nom: nom, vue: 'listesChoix', groupe: groupe });
+const MD_MAILS = { nom: 'Destinataires des mails', vue: 'mails' }, MD_COORD = { nom: 'Coordonnées du site', vue: 'coordonnees' };
+const MD_ECRANS = {
+    form1: [MD_LISTE('Niveaux et côtés', 'Tournées gerbées')],
+    formAnomalie: [MD_LISTE('Raisons et niveaux', 'Zone anomalie')],
+    formNettoyage: [MD_LISTE('Zones et tâches', 'Organisation du nettoyage')],
+    formGares: [{ nom: 'Plan des gares', vue: 'garesDispo' }, { nom: 'Capacités', vue: 'gares', table: 'gares' }, { nom: 'Motifs de blocage', vue: 'gares', table: 'motifsGares' }],
+    formBennes: [{ nom: 'Bennes', vue: 'bennes', table: 'bennesTypes' }, { nom: 'Prestataire', vue: 'bennes', table: 'bennesPrestataire' }, MD_COORD, MD_MAILS],
+    form4: [MD_LISTE('Filmeuses', 'Technique')], form6: [MD_LISTE('Imprimantes', 'Technique'), { nom: 'Contacts dépannage', vue: 'contacts' }],
+    formEngins: [MD_LISTE('Engins', 'Technique')], form8: [MD_LISTE('Portes et sas', 'Technique'), { nom: 'Nombre de portes de quai', vue: 'regles' }],
+    formMateriel: [{ nom: 'Casiers casques', vue: 'casiers' }, { nom: 'Contacts dépannage', vue: 'contacts' }],
+    formEntretien: [{ nom: 'Tâches et fréquences', vue: 'entretien' }, MD_LISTE('Motifs de pause', 'Entretien')],
+    formInvEmb: [{ nom: 'Emballages comptés', vue: 'emballages' }, { nom: 'Délai de correction', vue: 'regles' }, MD_MAILS],
+    formBonEmballage: [MD_LISTE('Matériel du bon', "Bon d'emballages"), MD_COORD, MD_MAILS],
+    formRollsIso: [MD_MAILS], formInvEpi: [MD_MAILS],
+    formChgBureau: [MD_LISTE('Transporteurs', 'Synthèses de chargement')], formChgSemaine: [MD_LISTE('Transporteurs', 'Synthèses de chargement')],
+    formQhse: [MD_LISTE('Personnes prévenues', 'QHSE')],
+    formIndicateurs: MD_BRIEFS, formStandOp: MD_BRIEFS,
+    formRemontees: [{ nom: 'Relances et délais', vue: 'regles' }],
+    formPerso: [{ nom: 'Formulaires créés', vue: 'forms', crees: true }],
+    formExports: [MD_MAILS], formPlanExport: [MD_MAILS]
+};
+let mdEcran = '';       // écran d'où vient le crayon
+let cfgDirect = null;   // { ecran, nom, choix } tant qu'on est dans la Configuration ouverte par le crayon
+function mdChoix_(id) {
+    const l = [];
+    if (FA_FORMS.indexOf(id) !== -1) l.push({ nom: 'Champs et choix du formulaire', vue: 'forms', form: id });
+    (MD_ECRANS[id] || []).forEach(x => l.push(x));
+    l.push({ nom: /^menu/.test(id) ? 'Tuiles du bloc' : "Nom et place de l'écran", vue: 'modules', bloc: /^menu/.test(id) ? id : FORM_TO_BLOC[id] || '' });
+    return l;
+}
+function mdNom_(id) { const sec = document.getElementById(id); return sec ? faTitre_(sec) : ''; }
+function mdPoser_() {
+    document.querySelectorAll('.fh-band > .form-header, .form-section > .form-header').forEach(h => {
+        const sec = h.closest('.form-section, .sous-menu');
+        if (!sec.id || sec.id === 'formConfig' || h.querySelector('.md-btn')) return;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'md-btn'; b.title = 'Modifier'; b.setAttribute('aria-label', 'Modifier cet écran');
+        b.innerHTML = mcIc('crayon');
+        b.onclick = () => mdOuvrir(sec.id);
+        h.appendChild(b);
+    });
+}
+function mdOuvrir(id) {
+    mdEcran = id;
+    if (!cfgMdpSession && typeof utSession !== 'undefined' && utSession && utSession.admin) cfgMdpSession = utSession.jeton; // [COMPTES PC]
+    document.getElementById('mdTitre').textContent = 'Modifier · ' + mdNom_(id);
+    document.getElementById('mdMdp').value = '';
+    mdRendre_();
+    document.getElementById('modifModal').classList.add('show');
+    if (!cfgMdpSession) document.getElementById('mdMdp').focus();
+}
+function mdFermer() { document.getElementById('modifModal').classList.remove('show'); document.getElementById('mdMdp').value = ''; }
+function mdRendre_() {
+    document.getElementById('mdVerrou').style.display = cfgMdpSession ? 'none' : '';
+    const box = document.getElementById('mdListe');
+    const l = cfgMdpSession ? mdChoix_(mdEcran) : [];
+    box.innerHTML = l.map((x, i) => '<button type="button" class="md-choix" data-i="' + i + '"><span>' + dbEsc(x.nom) + '</span>' + mcIc('chev') + '</button>').join('');
+    box.querySelectorAll('.md-choix').forEach(b => { b.onclick = () => mdAller_(l[Number(b.dataset.i)]); });
+}
+function mdDeverrouiller() {
+    const mdp = document.getElementById('mdMdp').value;
+    if (!requireFields([[mdp, 'Saisir le code Admin.']])) return;
+    showLoading();
+    google.script.run.withSuccessHandler(res => {
+        hideLoading();
+        if (!res || !res.success) { showError((res && res.error) || 'Code refusé.'); return; }
+        cfgMdpSession = mdp;
+        cfgActivite_();
+        mdRendre_();
+    }).withFailureHandler(cfgEchec_).cfgOuvrir(mdp);
+}
+function mdAller_(choix) {
+    const ecran = mdEcran;
+    mdFermer();
+    showForm('formConfig', { ecran: ecran, nom: mdNom_(ecran), choix: choix });
+}
+// Vue demandée par le crayon : prépare la catégorie, la liste ou le formulaire à ouvrir
+function mdPreparer_() {
+    const c = cfgDirect.choix;
+    cfgVue = c.vue;
+    if (c.vue === 'forms') { cfgFaId = c.form || null; cfgFaEdit = null; cfgFpOnglet(c.crees ? 'crees' : 'appli'); }
+    if (c.vue === 'modules' && c.bloc) { cfgModOuverts[c.bloc] = true; }
+}
+async function mdRetour_() {
+    if (cfgModifie() && !(await askConfirm('Des changements ne sont pas enregistrés. Les abandonner ?', { title: 'Quitter' }))) return;
+    const e = cfgDirect.ecran;
+    cfgDirect = null; cfgFaId = null; cfgTable = null; cfgVue = 'accueil'; cfgCat = '';
+    if (/^menu/.test(e)) showBloc(e); else showForm(e);
+}
+
 function cfgOuvrir() {
     if (!cfgMdpSession && typeof utSession !== 'undefined' && utSession && utSession.admin) cfgMdpSession = utSession.jeton; // [COMPTES PC]
+    if (cfgMdpSession && cfgDirect) { mdPreparer_(); cfgChargerAccueil(); return; } // [MODIFIER]
     if (cfgMdpSession) { cfgCat = ''; cfgOuvrirVue('accueil'); cfgChargerAccueil(true); return; }
     cfgEntete_('accueil');
     document.getElementById('cfgVerrou').style.display = '';
@@ -11811,6 +11947,7 @@ function cfgDeverrouiller() {
 }
 
 function cfgVerrouiller() {
+    cfgDirect = null; // [MODIFIER]
     cfgMdpSession = '';
     cfgSuperAdmin = false;
     cfgTable = null;
@@ -11839,11 +11976,17 @@ function cfgEntete_(vue) {
     const crumb = document.querySelector('#formConfig .fh-crumb');
     const racine = vue === 'accueil' && !cfgCat;
     if (crumb) crumb.textContent = racine ? 'Accueil' : 'Accueil › Configuration';
+    if (cfgDirect && cfgMdpSession) { // [MODIFIER]
+        if (crumb) crumb.textContent = 'Modifier › ' + cfgDirect.nom;
+        document.getElementById('cfgRetour').textContent = '← ' + cfgDirect.nom;
+        return;
+    }
     document.getElementById('cfgRetour').textContent = racine || !cfgMdpSession ? '← Accueil'
         : vue !== 'accueil' && CFG_CATS[cfgCat] ? '← ' + CFG_CATS[cfgCat].titre : '← Configuration';
 }
 
 async function cfgRetour() {
+    if (cfgDirect && cfgMdpSession) { mdRetour_(); return; } // [MODIFIER] retour à l'écran d'où vient le crayon
     if (cfgMdpSession && cfgVue === 'accueil' && cfgCat) { cfgCat = ''; cfgOuvrirVue('accueil'); return; }
     if (cfgMdpSession && cfgVue !== 'accueil') {
         if (cfgModifie() && !(await askConfirm('Des changements ne sont pas enregistrés. Les abandonner ?', { title: 'Quitter la liste' }))) return;
@@ -11870,7 +12013,7 @@ function cfgOuvrirVue(vue) {
         document.getElementById('cfgEditeur').style.display = 'none';
         cfgAfficherTuiles(tuiles);
         if (cfgVue === 'util') utCfgOuvrir(); // [COMPTES PC] Encadrement et comptes PC : premier écran
-        else if (tuiles.length) cfgChargerTable(tuiles[0].id, true);
+        else if (tuiles.length) cfgChargerTable((tuiles.find(t => cfgDirect && t.id === cfgDirect.choix.table) || tuiles[0]).id, true);
     }
     if (cfgVue === 'journal') { cfgJFiltre = ''; cfgJTout = false; cfgAfficherJournal(); }
     if (cfgVue === 'sites') cfgChargerSites();
@@ -11999,6 +12142,7 @@ function cfgAfficherTable() {
     document.getElementById('cfgEdTitre').textContent = t.titre + ' (' + cfgTable.lignes.length + ')';
     document.getElementById('cfgEdAide').textContent = t.aide || '';
     document.getElementById('cfgBtnAjout').style.display = t.fixe ? 'none' : '';
+    document.getElementById('cfgBtnTest').style.display = t.test === 'cases' ? '' : 'none'; // [BRIEFS RÉGLABLES]
     document.getElementById('cfgFiltre').value = '';
     const tab = document.getElementById('cfgTab');
     tab.innerHTML = '<thead><tr>' + t.cols.map(c => '<th>' + dbEsc(c.nom) + (c.requis ? ' *' : '') + '</th>').join('') + '<th></th></tr></thead><tbody>'
@@ -12007,6 +12151,21 @@ function cfgAfficherTable() {
     // [NAVIGATION] catégorie gardée après un enregistrement de la même table
     if (cfgGroupeTable !== cfgTable.id) { cfgGroupeTable = cfgTable.id; cfgGroupe = -1; }
     cfgAfficherGroupes_();
+}
+
+// [BRIEFS RÉGLABLES] « Tester la lecture » : chaque case affichée, même pas encore enregistrée, est lue dans son fichier sur ce poste
+async function cfgTesterCases() {
+    const lignes = Array.from(document.querySelectorAll('#cfgTab tbody tr[data-l]'));
+    const ecrire = (tr, r) => { tr.lastElementChild.innerHTML = '<span class="cfg-test ' + (r.ok ? 'ok' : 'ko') + '">' + (r.ok ? '✓ ' : '✕ ') + dbEsc(r.texte) + '</span>'; };
+    showLoading('Lecture des fichiers…');
+    try {
+        const res = await indTesterCases(lignes.map(tr => { const v = cfgValeurs_(tr); return { nom: v[0], col: v[2], ligne: v[3] }; }));
+        hideLoading();
+        if (!res) return; // dossier non choisi
+        lignes.forEach((tr, i) => ecrire(tr, res[i]));
+        const ko = res.filter(r => !r.ok).length;
+        showToast(ko ? ko + ' case(s) à vérifier' : 'Toutes les cases sont lues', ko ? 'error' : 'success');
+    } catch (e) { hideLoading(); showError(dbEsc((e && e.message) || e)); }
 }
 
 // ===== [NAVIGATION] Tuiles par catégorie : filtre sur la 1re colonne (Liste, Contact…) =====
@@ -12424,8 +12583,19 @@ const MC_LISTES_DEF = {
                         champs: [{ k: 'code', nom: 'Code (préfixe)' }, { k: 'label', nom: 'Famille' }, { k: 'numeros', nom: 'Numéros, séparés par des virgules', liste: true }],
                         aide: 'Identifiant d\'un engin = code + numéro (ex. P12). Changer un code coupe le lien avec les anciennes remontées.' },
     portes_sas:       { groupe: 'Technique', nom: 'Portes et sas', type: 'table', defaut: () => PORTES_SAS,
-                        champs: [{ k: 'label', nom: 'Nom court' }, { k: 'detail', nom: 'Détail' }, { k: 'value', nom: 'Libellé complet' }] }
+                        champs: [{ k: 'label', nom: 'Nom court' }, { k: 'detail', nom: 'Détail' }, { k: 'value', nom: 'Libellé complet' }] },
+    // [MODULABLE] champs cachés (ref, id) : repère gardé quand une ligne est renommée ou déplacée
+    be_materiel:      { groupe: 'Bon d\'emballages', nom: 'Matériel', type: 'table', defaut: () => BE_MATERIEL.map((n, i) => ({ nom: n, ref: String(i) })), ordre: true,
+                        champs: [{ k: 'nom', nom: 'Matériel' }], fige: o => o.ref === '10',
+                        aide: '13 lignes au maximum, comme sur le carnet. La palette isotherme ne se retire pas : elle ouvre la saisie des n° de série. Une ligne ajoutée est rangée dans « Autre matériel » du registre.' },
+    nettoyage:        { groupe: 'Organisation du nettoyage', nom: 'Tâches', type: 'table', ordre: true,
+                        defaut: () => NETTOYAGE_STRUCTURE.reduce((l, z) => l.concat(z.tasks.map(t => ({ zone: z.section, tache: t.label, id: t.id }))), []),
+                        champs: [{ k: 'zone', nom: 'Zone' }, { k: 'tache', nom: 'Tâche' }],
+                        aide: 'Les tâches d\'une même zone sont regroupées. Une tâche retirée disparaît aussi des jours passés.' },
+    ent_pauses:       { groupe: 'Entretien', nom: 'Motifs de pause', defaut: () => ENT_MOTIFS_PAUSE },
+    transporteurs:    { groupe: 'Synthèses de chargement', nom: 'Transporteurs suivis', defaut: () => CHG_TRANSPORTEURS, aide: 'Écrits comme dans le plan de chargement. Un transporteur absent de la liste reste compté dans l\'export.' }
 };
+const CHG_TRANSPORTEURS = ['CARREFOUR', 'STEF', 'MUTUAL', 'SOFRILOG', 'PERRENOT', 'BESNIER', 'FIRST', 'BERTO'];
 function mcListe(cle) {
     const o = mcConfigSite && mcConfigSite.listesChoix && mcConfigSite.listesChoix[cle];
     return Array.isArray(o) && o.length ? o : MC_LISTES_DEF[cle].defaut();
@@ -12437,6 +12607,7 @@ function mcNomSite() {
     const s = (typeof mcSitesConnus !== 'undefined' ? mcSitesConnus : []).find(x => x.id === mcSiteAppareil());
     return s ? s.nom : (mcSiteAppareil() === 'allonnes' ? 'Mutual Logistics Allonnes' : mcSiteAppareil());
 }
+function mcRegle(cle, defaut) { const v = Number(((mcConfigSite && mcConfigSite.regles) || {})[cle]); return v > 0 ? v : defaut; }
 function mcIdentite() {
     return (mcConfigSite && mcConfigSite.identite) || (mcSiteAppareil() === 'allonnes'
         ? { adresse1: 'ZAC du Monné', adresse2: 'Rue du Châtelet', cpVille: '72700 ALLONNES' } : {});
@@ -13338,6 +13509,10 @@ function cfgChargerConfigSite(vue) {
 }
 function cfgAfficherVueSite(vue) {
     if (vue === 'modules') cfgAfficherModules();
+    if (vue === 'modules' && cfgDirect && cfgDirect.choix.bloc) { // [MODIFIER] tuiles du bloc à l'écran
+        const g = document.querySelector('#cfgTabModules tr[data-grp="' + CSS.escape(cfgDirect.choix.bloc) + '"]');
+        if (g) setTimeout(() => g.scrollIntoView({ block: 'center' }), 50);
+    }
     if (vue === 'regles') cfgAfficherRegles();
     if (vue === 'forms') cfgAfficherForms();
     if (vue === 'envoi') { cfgAfficherMails(); cfgAfficherListes(); }
@@ -14154,7 +14329,8 @@ let cfgLcEdit = {};
 function cfgLcAfficher() {
     const conf = cfgSiteDonnees.listesChoix || {};
     const groupes = {};
-    Object.keys(MC_LISTES_DEF).forEach(k => { const g = MC_LISTES_DEF[k].groupe; (groupes[g] = groupes[g] || []).push(k); });
+    const seul = cfgDirect && cfgDirect.choix.groupe; // [MODIFIER] seulement les listes de l'écran
+    Object.keys(MC_LISTES_DEF).forEach(k => { const g = MC_LISTES_DEF[k].groupe; if (seul && g !== seul) return; (groupes[g] = groupes[g] || []).push(k); });
     cfgLcEdit = {};
     document.getElementById('cfgLcListe').innerHTML = Object.keys(groupes).map(g => '<div class="cfg-fa-bloc">' + dbEsc(g) + '</div>' + groupes[g].map(k => {
         const d = MC_LISTES_DEF[k], perso = Array.isArray(conf[k]) && conf[k].length;
@@ -14185,13 +14361,20 @@ function cfgLcAfficher() {
 function cfgLcTable_(div, k) {
     const d = MC_LISTES_DEF[k], l = cfgLcEdit[k], box = div.querySelector('.cfg-lc-table');
     box.innerHTML = l.map((o, i) => '<div class="cfg-lc-ligne" data-i="' + i + '" style="grid-template-columns:repeat(' + d.champs.length + ',minmax(0,1fr)) auto">' + d.champs.map(c => '<input type="text" class="op-input" data-c="' + c.k + '" placeholder="' + dbEsc(c.nom) + '" aria-label="' + dbEsc(c.nom) + '" value="'
-        + dbEsc(c.liste ? (o[c.k] || []).join(', ') : (o[c.k] || '')) + '">').join('') + '<button type="button" class="btn-reset" data-x="1" aria-label="Supprimer">🗑️</button></div>').join('');
+        + dbEsc(c.liste ? (o[c.k] || []).join(', ') : (o[c.k] || '')) + '">').join('') + '<div class="cfg-lc-act">' + (d.ordre ? '<button type="button" class="btn-reset" data-mv="-1" aria-label="Monter">▲</button><button type="button" class="btn-reset" data-mv="1" aria-label="Descendre">▼</button>' : '')
+        + '<button type="button" class="btn-reset" data-x="1" aria-label="Supprimer"' + (d.fige && d.fige(o) ? ' disabled' : '') + '>🗑️</button></div></div>').join('');
     box.querySelectorAll('.cfg-lc-ligne').forEach(ligne => {
         const o = l[Number(ligne.dataset.i)];
         ligne.querySelectorAll('[data-c]').forEach(inp => {
             const c = d.champs.find(x => x.k === inp.dataset.c);
             inp.oninput = () => { o[c.k] = c.liste ? inp.value.split(',').map(s => s.trim()).filter(Boolean) : inp.value; };
         });
+        ligne.querySelectorAll('[data-mv]').forEach(b => { b.onclick = () => {
+            const i = Number(ligne.dataset.i), j = i + Number(b.dataset.mv);
+            if (j < 0 || j >= l.length) return;
+            [l[i], l[j]] = [l[j], l[i]];
+            cfgLcTable_(div, k);
+        }; });
         ligne.querySelector('[data-x]').onclick = () => { l.splice(Number(ligne.dataset.i), 1); cfgLcTable_(div, k); };
     });
 }
@@ -14992,14 +15175,14 @@ function bnnRendreChoix() {
 function bnnApercu() {
     const c = bnnConfig, el = document.getElementById('bnnApercu');
     if (!c) { el.innerHTML = '<div class="op-vide">Chargement…</div>'; return; }
-    const ligne = t => '<div class="bt-l">' + dbEsc(t.benne.replace(/ m3$/, '')) + ' m<sup>3</sup> <b class="bt-mot">' + dbEsc(t.contenu) + '</b>'
+    const ligne = t => '<div class="bt-l">' + dbEsc(t.benne.replace(/ m3$/, '')) + (/ m3$/.test(t.benne) ? ' m<sup>3</sup>' : '') + ' <b class="bt-mot">' + dbEsc(t.contenu) + '</b>'
         + (bnnSel.indexOf(t.id) !== -1 ? ' <span class="bt-x">X</span>' : '') + '</div>';
     const em = c.emetteur || { nom: '', lignes: [] }; // [MULTI-SITE] identité du site
     const emL = em.lignes || [];
     el.innerHTML = '<table class="bt-hd"><tr><td class="bt-soc"><b class="bt-n">' + dbEsc(em.nom) + '</b>' + emL.slice(0, 2).map(l => '<br><b>' + dbEsc(l) + '</b>').join('')
         + (emL[2] ? '<br><small>' + dbEsc(emL[2]) + '</small>' : '') + '</td><td class="bt-logo" rowspan="2"><b>Mutual</b>logistics</td></tr><tr><td class="bt-vide"></td></tr>'
         + '<tr><td class="bt-c" colspan="2"><table class="bt-ref"><tr><th>Référence :</th><th>Date :</th><th>Page</th></tr><tr><td>(à l\'envoi)</td><td>' + bnnFr(bnnAujourdhui()) + '</td><td>1/ 1</td></tr></table></td></tr></table>'
-        + '<div class="bt-co"><b>De :</b><span><b>Mutual Logistics EFR</b></span><b>A :</b><span><b>' + dbEsc(c.prestataire.nom) + '</b></span>'
+        + '<div class="bt-co"><b>De :</b><span><b>' + dbEsc(em.de || 'Mutual Logistics EFR') + '</b></span><b>A :</b><span><b>' + dbEsc(c.prestataire.nom) + '</b></span>'
         + '<b>Numéro :</b><span>' + dbEsc(c.prestataire.tel) + '</span><b>Email :</b><span class="bt-mail">' + dbEsc(c.prestataire.email) + '</span></div>'
         + '<div class="bt-pi"><b>Pour information :</b></div><div class="bt-obj"><b>Objet :</b> <b class="bt-s">Commande de rotations</b></div>'
         + '<div class="bt-t">COMMANDE DE ROTATION</div>'
@@ -15377,7 +15560,13 @@ let beCourant = null;         // trait en cours de tracé
 // Correspondance matériel affiché → colonne du registre (Code.gs garde ses 12 colonnes historiques ;
 // 'lpr' = colonnes « PALETTES LPR » ajoutées à part)
 const BE_SLOTS = [0, 1, 2, 'lpr', 4, 5, 6, 7, 8, 9, 11];
-const BE_ISO = BE_MATERIEL.indexOf('PALETTE ISOTHERME');
+// [MODULABLE] lignes du bon : liste du site, relue à l'ouverture. ref = place dans BE_MATERIEL ; sans ref = ligne ajoutée (rangée dans « Autre matériel »)
+const BE_REF_ISO = '10';       // palette isotherme : ouvre les n° de série
+const BE_LIGNES = 13;          // lignes « matériel » du carnet
+let beMat = BE_MATERIEL.map((nom, i) => ({ nom: nom, ref: String(i) }));
+const beCleMat = m => m.ref ? 'r' + m.ref : 'n' + m.nom;
+const beIso = () => beMat.findIndex(m => m.ref === BE_REF_ISO);
+const beMaxAutres = () => Math.max(0, Math.min(BE_MAX_AUTRES, BE_LIGNES - beMat.length));
 const BE_MAX_AUTRES = 2;       // lignes libres restantes sur le carnet (13 lignes − 11 matériels)
 const BE_MAX_SUPPORTS = 54;    // 6 colonnes × 9 lignes sur le carnet
 const BE_STOCKAGE = 'mc_bonEmballage_v2';
@@ -15502,7 +15691,7 @@ function beAujourdhui() {
 function beEtatVide() {
     return {
         mouvement: '', livrePar: '', lv: '', donneur: '', interDepot: '', date: beAujourdhui(),
-        qte: BE_MATERIEL.map(() => 0), autres: [],
+        qte: beMat.map(() => 0), cles: beMat.map(beCleMat), autres: [],
         supports: [], obsMode: 'clavier', obsTexte: '', traits: [],
         pasLv: false // [PAS-LV]
     };
@@ -15511,18 +15700,23 @@ function beSauver() {
     try { localStorage.setItem(BE_STOCKAGE, JSON.stringify(beEtat)); } catch (e) {}
 }
 function beCharger() {
+    beMat = mcListe('be_materiel').map(m => ({ nom: String(m.nom || ''), ref: String(m.ref || '') }));
     let d = null;
     try { d = JSON.parse(localStorage.getItem(BE_STOCKAGE) || 'null'); } catch (e) {}
     beEtat = Object.assign(beEtatVide(), d || {});
     beLvCharger();
-    if (!Array.isArray(beEtat.qte) || beEtat.qte.length !== BE_MATERIEL.length) beEtat.qte = BE_MATERIEL.map(() => 0);
+    // Brouillon commencé avec une autre liste : chaque quantité suit son matériel
+    const clesAvant = d && Array.isArray(d.cles) ? d.cles : BE_MATERIEL.map((_, i) => 'r' + i);
+    const qteAvant = d && Array.isArray(d.qte) && d.qte.length === clesAvant.length ? d.qte : [];
+    beEtat.cles = beMat.map(beCleMat);
+    beEtat.qte = beEtat.cles.map(c => Number(qteAvant[clesAvant.indexOf(c)]) || 0);
     if (d && !Array.isArray(d.autres) && (d.autreNom || d.autreQte)) {
         // ancien brouillon : une seule ligne « Autre matériel »
         beEtat.autres = [{ nom: d.autreNom || '', qte: d.autreQte || 0 }];
     }
     if (!Array.isArray(beEtat.autres)) beEtat.autres = [];
     delete beEtat.autreNom; delete beEtat.autreQte;
-    beEtat.autres = beEtat.autres.slice(0, BE_MAX_AUTRES);
+    beEtat.autres = beEtat.autres.slice(0, beMaxAutres());
     if (!Array.isArray(beEtat.supports)) beEtat.supports = [];
     beEtat.supports = beEtat.supports.map(x => ({ serie: String((x && x.serie) || '').replace(/\D/g, '').slice(0, 4), date: '' }));
     if (!Array.isArray(beEtat.traits)) beEtat.traits = [];
@@ -15576,9 +15770,9 @@ function beRendreMateriel() {
     document.getElementById('beMatVide').style.display = actif ? 'none' : 'block';
     const liste = document.getElementById('beMatListe');
     liste.innerHTML = '';
-    BE_MATERIEL.forEach((nom, i) => liste.appendChild(beCreerLigne(nom, () => beEtat.qte[i], v => {
+    beMat.forEach((m, i) => liste.appendChild(beCreerLigne(m.nom, () => beEtat.qte[i], v => {
         beEtat.qte[i] = v;
-        if (i === BE_ISO) { beSyncSupports(); beRendreSupports(); }
+        if (i === beIso()) { beSyncSupports(); beRendreSupports(); }
     }, actif)));
     beRendreAutres();
 }
@@ -15605,12 +15799,13 @@ function beRendreAutres() {
         zone.appendChild(row);
     });
     const ajout = document.getElementById('beAjoutLigne');
-    const plein = beEtat.autres.length >= BE_MAX_AUTRES;
+    const max = beMaxAutres(), plein = beEtat.autres.length >= max;
+    ajout.style.display = max ? '' : 'none';
     ajout.disabled = !actif || plein;
-    ajout.textContent = plein ? 'Les 2 lignes libres du carnet sont utilisées' : '+ Support exceptionnel';
+    ajout.textContent = plein ? (max > 1 ? 'Les ' + max + ' lignes libres du carnet sont utilisées' : 'La ligne libre du carnet est utilisée') : '+ Support exceptionnel';
 }
 function beAjouterLigne() {
-    if (!beEtat.mouvement || beEtat.autres.length >= BE_MAX_AUTRES) return;
+    if (!beEtat.mouvement || beEtat.autres.length >= beMaxAutres()) return;
     beEtat.autres.push({ nom: '', qte: 0 });
     beSauver(); beRendreAutres();
     const champs = document.querySelectorAll('#beAutres .bn-autre-nom');
@@ -15654,7 +15849,7 @@ function beCreerStepper(nom, lire, ecrire, actif) {
     return wrap;
 }
 function beSyncSupports() {
-    const n = Math.min(beEtat.qte[BE_ISO] || 0, BE_MAX_SUPPORTS);
+    const n = Math.min(beEtat.qte[beIso()] || 0, BE_MAX_SUPPORTS);
     while (beEtat.supports.length < n) beEtat.supports.push({ serie: '', date: '' });
     if (beEtat.supports.length > n) beEtat.supports.length = n;
 }
@@ -15719,7 +15914,7 @@ function beChoisirMouvement(m) {
     if (beEtat.mouvement === m) return;
     const appliquer = () => {
         beEtat.mouvement = m;
-        beEtat.qte = BE_MATERIEL.map(() => 0);
+        beEtat.qte = beMat.map(() => 0);
         beEtat.autres.forEach(a => { a.qte = 0; });
         beEtat.supports = [];
         beSauver();
@@ -15873,7 +16068,12 @@ function beDrawForm(ctx, s, numero) {
     text('SUPPORTS ISOTHERME', 1091, 270, { align: 'center' });
     text('No série :', 583, 296);
     text('Date validité :', 583, 320);
-    BE_MATERIEL.forEach((m, i) => text(m, 45, BE_ROW0 + BE_STEP * i + 27));
+    beMat.forEach((m, i) => {
+        let size = 19;
+        ctx.font = '400 19px Arimo, Arial, sans-serif';
+        while (ctx.measureText(m.nom).width > 230 && size > 10) { size--; ctx.font = '400 ' + size + 'px Arimo, Arial, sans-serif'; } // nom long : réduit à la case
+        text(m.nom, 45, BE_ROW0 + BE_STEP * i + 27, { size: size });
+    });
     text('OBSERVATIONS', 45, 966);
     text('NOM ET VISA DU CHAUFFEUR,', 423, 1092, { align: 'center' });
     text('NOM ET VISA DU RÉCEPTIONNAIRE,', 1216, 1092, { align: 'center' });
@@ -15903,7 +16103,7 @@ function beDrawValeurs(ctx) {
     const ligne = i => [BE_ROW0 + BE_STEP * i + 3, BE_ROW0 + BE_STEP * (i + 1) - 3];
     beEtat.qte.forEach((q, i) => { if (q > 0) { const y = ligne(i); ecrire(q, cx1, cx2, y[0], y[1], 'c'); } });
     beEtat.autres.filter(a => a.nom.trim() || a.qte > 0).forEach((a, k) => {
-        const y = ligne(BE_MATERIEL.length + k);
+        const y = ligne(beMat.length + k);
         ecrire(a.nom.trim(), 36, 276, y[0], y[1]);
         if (a.qte > 0) ecrire(a.qte, cx1, cx2, y[0], y[1], 'c');
     });
@@ -16025,12 +16225,14 @@ function beDonnees() {
     const materiel = [];
     for (let s = 0; s < 12; s++) materiel.push({ materiel: '', livre: '', repris: '' });
     const lpr = { materiel: 'PALETTES LPR', livre: '', repris: '' };
-    BE_MATERIEL.forEach((nom, i) => {
-        const m = BE_SLOTS[i] === 'lpr' ? lpr : materiel[BE_SLOTS[i]];
-        m.materiel = nom;
+    beMat.forEach((x, i) => {
+        if (!x.ref) return; // ligne ajoutée : voir « autres »
+        const m = BE_SLOTS[x.ref] === 'lpr' ? lpr : materiel[BE_SLOTS[x.ref]];
+        m.materiel = x.nom;
         if (beEtat.qte[i] > 0) m[reception ? 'livre' : 'repris'] = beEtat.qte[i];
     });
-    const autres = beEtat.autres.filter(a => a.nom.trim() || a.qte > 0);
+    const autres = beMat.map((x, i) => ({ nom: x.nom, qte: beEtat.qte[i], ref: x.ref })).filter(x => !x.ref && x.qte > 0)
+        .concat(beEtat.autres.filter(a => a.nom.trim() || a.qte > 0));
     const autre = { materiel: autres.map(a => (a.nom.trim() || 'Sans nom') + (a.qte > 0 ? ' (' + a.qte + ')' : '')).join(' ; '), livre: '', repris: '' };
     const totalAutres = autres.reduce((t, a) => t + (a.qte || 0), 0);
     if (totalAutres > 0) autre[reception ? 'livre' : 'repris'] = totalAutres;
@@ -16085,7 +16287,7 @@ function beRecapHtml() {
     if (beLvPhotos.length || !bePasLv()) ajout('Photo(s) de la LV', beLvPhotos.length + ' page(s), ajoutée(s) au PDF');
     ajout('Donneur d\'ordre', beEtat.donneur.trim());
     if (beEtat.interDepot.trim()) ajout('Inter-dépôt', beEtat.interDepot.trim());
-    BE_MATERIEL.forEach((m, i) => { if (beEtat.qte[i] > 0) ajout(m, beEtat.qte[i]); });
+    beMat.forEach((m, i) => { if (beEtat.qte[i] > 0) ajout(m.nom, beEtat.qte[i]); });
     beEtat.autres.filter(a => a.qte > 0).forEach(a => ajout(a.nom.trim(), a.qte));
     ajout('Total ' + (beEtat.mouvement === 'Réception' ? 'livré' : 'repris'), beTotal());
     if (beEtat.supports.length) ajout('Supports isothermes', beEtat.supports.map(x => x.serie).join(', '));
@@ -17248,10 +17450,10 @@ function majResumePanne(resumeId, rowsSelector) {
     }
 }
 
-const PORTES_ITEMS = [{ groupe: 'Sas et accès quais' }]
+const portesItems = () => [{ groupe: 'Sas et accès quais' }]
     .concat(mcListe('portes_sas').map(p => ({ id: p.value, label: p.label, detail: p.detail })))
     .concat([{ groupe: 'Portes de quai' }])
-    .concat(Array.from({ length: NB_PORTES_QUAI }, (_, k) => ({ id: 'Porte de quai ' + (k + 1), label: 'Quai ' + (k + 1) })));
+    .concat(Array.from({ length: mcRegle('nb_portes_quai', NB_PORTES_QUAI) }, (_, k) => ({ id: 'Porte de quai ' + (k + 1), label: 'Quai ' + (k + 1) })));
 
 function renderFilmeuseTable()   { return renderMachineTable('filmeuseTableBody',   mcListe('filmeuses'),   4, 'Filmeuse(s)', 'resumeFilmeuse'); }
 function renderImprimanteTable() {
@@ -17259,7 +17461,7 @@ function renderImprimanteTable() {
     return renderMachineTable('imprimanteTableBody', mcListe('imprimantes'), 6, 'Imprimante',  'resumeImprimante');
 }
 function renderXeroxTable()      { return renderMachineTable('xeroxTableBody',      XEROX_ITEMS,     6, 'Imprimante',  'resumeXerox'); } // [XEROX]
-function renderPorteTable()      { return renderMachineTable('porteTableBody',      PORTES_ITEMS,    8, 'Porte',       'resumePortes'); }
+function renderPorteTable()      { return renderMachineTable('porteTableBody',      portesItems(),    8, 'Porte',       'resumePortes'); }
 
 // Soumission commune filmeuses / imprimantes / portes
 function submitMachines(cfg) {
@@ -17819,6 +18021,19 @@ const NETTOYAGE_STRUCTURE = [
     ]}
 ];
 
+// [MODULABLE] tâches réglées (Configuration › Listes de choix), regroupées par zone
+function nettoyageStructure() {
+    const conf = mcConfigSite && mcConfigSite.listesChoix && mcConfigSite.listesChoix.nettoyage;
+    if (!Array.isArray(conf) || !conf.length) return NETTOYAGE_STRUCTURE;
+    const zones = [];
+    conf.forEach(t => {
+        let z = zones.find(x => x.section === t.zone);
+        if (!z) zones.push(z = { section: t.zone, icon: (NETTOYAGE_STRUCTURE.find(x => x.section === t.zone) || { icon: '🧹' }).icon, tasks: [] });
+        z.tasks.push({ id: String(t.id).replace(/[^a-z0-9_]/g, ''), label: t.tache });
+    });
+    return zones;
+}
+
 var nettoyageDate = new Date();
 var nettoyageEquipe = 'matin';
 var nettoyageCache = {};
@@ -17889,10 +18104,10 @@ function renderNettoyage(forceRefresh, silencieux) {
         container.className = lecture ? 'nettoyage-lecture' : '';
         container.innerHTML = '';
         var totalTasks = 0, doneTasks = 0;
-        NETTOYAGE_STRUCTURE.forEach(function(section) {
+        nettoyageStructure().forEach(function(section) {
             var sectionDiv = document.createElement('div');
             sectionDiv.className = 'nettoyage-section';
-            var html = '<div class="nettoyage-section-header">' + section.icon + ' ' + section.section + '</div>';
+            var html = '<div class="nettoyage-section-header">' + section.icon + ' ' + dbEsc(section.section) + '</div>';
             section.tasks.forEach(function(task) {
                 var taskData = saved[task.id] || { done: false };
                 totalTasks++;
@@ -17903,7 +18118,7 @@ function renderNettoyage(forceRefresh, silencieux) {
                 html += '<div class="nettoyage-task-row' + doneClass + '" id="taskrow_' + task.id + '">'
                       + '<div class="task-check-zone' + checkClass + '" id="check_' + task.id
                       + (lecture ? '">' : '" onclick="toggleNettoyageTask(\'' + task.id + '\')">') + checkMark + '</div>'
-                      + '<div class="task-label">' + task.label + '</div>'
+                      + '<div class="task-label">' + dbEsc(task.label) + '</div>'
                       + '</div>';
             });
             sectionDiv.innerHTML = html;
@@ -17937,7 +18152,7 @@ function toggleNettoyageTask(taskId) {
 function recalcNettoyageProgress() {
     var total = 0, done = 0;
     var key = getNettoyageDateKey();
-    NETTOYAGE_STRUCTURE.forEach(function(s) {
+    nettoyageStructure().forEach(function(s) {
         s.tasks.forEach(function(t) {
             total++;
             if (nettoyageCache[key] && nettoyageCache[key][t.id] && nettoyageCache[key][t.id].done) done++;
@@ -18235,6 +18450,7 @@ function mcEnhanceV3() {
     document.querySelectorAll('.success-icon').forEach(t => { t.innerHTML = mcIc('ok'); });
 }
 mcEnhanceV3();
+mdPoser_(); // [MODIFIER]
 
 // ===== BANDEAU "INSTALLER L'APPLI" =====
 // Le lien GitHub charge l'appli avec ?pwa=1 : dans ce cas, pas de bandeau.
@@ -20760,6 +20976,13 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         return null;
     }
     const absent = (iso, n) => new Error('jour ' + dateFr(iso) + ' introuvable dans l\'onglet « ' + n + ' »');
+    // [BRIEFS RÉGLABLES] cases lues, réglées dans Configuration › Fichiers des briefs › Cases lues (valeurs de départ : Indicateurs.gs)
+    // source → clé → { col: 'E', ligne: 'jour' | n | [de, a], depuis: 'aaaa-mm-jj' | '' }
+    let cases = null;
+    const colNo = c => XLSX.utils.decode_col(c.col);
+    const caseLue = (ws, c, r) => cel(ws, c.ligne === 'jour' ? r : c.ligne, colNo(c)); // r = ligne de la date lue
+    // Premier jour lisible d'un fichier dont une case a changé : les jours d'avant avaient l'ancienne forme, leurs chiffres restent
+    const depuisSource = source => Object.values((cases || {})[source] || {}).reduce((m, c) => c.depuis > m ? c.depuis : m, '');
     const taux = c => { const n = c && typeof c.v === 'number' && c.t !== 'e' && isFinite(c.v) ? c.v : null; return n === null ? null : Math.round(n * 1e6) / 1e6; };
     const div = (a, b) => (a === null || !b) ? null : Math.round(a / b * 1e6) / 1e6;
     // Mots d'absence réglés dans Configuration : ABS compte aussi ABSENT, ABSENTE… ; 1 ou 2 lettres = mot exact
@@ -20789,69 +21012,72 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         return res;
     }
     function planning(ligneNb) {
-        return { recul: 14, avance: 7, lire(ws, iso, n) {
+        return { recul: 14, avance: 7, lire(ws, iso, n, k) {
             const js = new Date(iso + 'T12:00:00').getDay();
             if (!js) throw absent(iso, n);
-            const col = 2 + 6 * (js - 1), titre = r => { const c = cel(ws, r, 0); return c && /^\s*nombre de personnes/i.test(String(c.v)); };
+            const col = colNo(k.lundi) + 6 * (js - 1), titre = r => { const c = cel(ws, r, 0); return c && /^\s*nombre de personnes/i.test(String(c.v)); };
             let r = titre(ligneNb) ? ligneNb : null;
             for (let i = 20; !r && i <= 200; i++) if (titre(i)) r = i;
             if (!r) throw new Error('ligne « Nombre de personnes » introuvable dans l\'onglet « ' + n + ' »');
             let absents = 0;
-            for (let i = 7; i < r; i++) { const c = cel(ws, i, col); // toute l'équipe, jusqu'à la ligne du total (la liste s'allonge)
+            for (let i = k.lundi.ligne; i < r; i++) { const c = cel(ws, i, col); // toute l'équipe, jusqu'à la ligne du total (la liste s'allonge)
                 if (c && estAbsence(c.v)) absents++; }
             const nb = nombre(cel(ws, r, col));
             return nb === null ? { effectif: null, absents: null } : { effectif: nb + absents, absents };
         } };
     }
+    // Cases non vides d'une colonne, comme NBVAL dans l'Excel : n° ou texte
+    function nbRemplies(ws, c) {
+        let nb = 0;
+        for (let r = c.ligne[0]; r <= c.ligne[1]; r++) { const x = cel(ws, r, colNo(c)); if (x && x.t !== 'z' && String(x.v ?? '').trim() !== '') nb++; }
+        return nb;
+    }
     const PARSEURS = {
+        // lire(onglet, jour, nom de l'onglet, cases de la source)
         // Ligne du jour en colonne A (lignes 8 à 56)
-        colis_heure: {
-            colonnes: { colis_h_matin: 4, colis_h_am: 7, colis_h_nuit: 10, reappro_matin: 17, reappro_am: 20, reappro_nuit: 23,
-                        colis_prepares: 11, pal_h_reception: 31, pal_h_expedition: 27 }, // E H K R U X L AF AB
-            lire(ws, iso, n) {
-                const r = ligneJour(ws, iso, 8, 56), v = {};
-                if (!r) throw absent(iso, n);
-                Object.keys(this.colonnes).forEach(k => { v[k] = nombre(cel(ws, r, this.colonnes[k])); });
-                return v;
-            }
-        },
-        // Un onglet par jour ; totaux ligne 265, export ligne 255 (colonnes F, I, O, Z)
-        activite: { recul: 10, lire: ws => ({
-            total: nombre(cel(ws, 265, 5)), avance: nombre(cel(ws, 265, 8)), capacite_nuit: nombre(cel(ws, 265, 14)), reste_am: nombre(cel(ws, 265, 25)),
-            export: nombre(cel(ws, 255, 5)), export_am: nombre(cel(ws, 255, 25)) }) },
-        // Date en colonne N ; O = capacité 5h, P = capacité 13h ; heures : petit tableau LUNDI…SAM de l'onglet
-        prevision: { recul: 10, avance: 7, lire(ws, iso, n) {
-            const r = ligneDate(ws, 13, iso);
+        colis_heure: { lire(ws, iso, n, k) {
+            const r = ligneJour(ws, iso, 8, 56), v = {};
             if (!r) throw absent(iso, n);
-            return { capacite_5h: nombre(cel(ws, r, 14)), capacite_13h: nombre(cel(ws, r, 15)), heures: (heuresSemaine(ws) || [])[jourSem(iso) - 1] ?? null };
+            Object.keys(k).forEach(x => { v[x] = nombre(caseLue(ws, k[x], r)); });
+            return v;
+        } },
+        // Un onglet par jour
+        activite: { recul: 10, lire(ws, iso, n, k) {
+            const v = {};
+            Object.keys(k).forEach(x => { v[x] = nombre(caseLue(ws, k[x])); });
+            return v;
+        } },
+        // Capacités sur la ligne de la date ; heures : petit tableau LUNDI…SAM de l'onglet
+        prevision: { recul: 10, avance: 7, lire(ws, iso, n, k) {
+            const r = ligneDate(ws, colNo(k.dates), iso);
+            if (!r) throw absent(iso, n);
+            return { capacite_5h: nombre(caseLue(ws, k.capacite_5h, r)), capacite_13h: nombre(caseLue(ws, k.capacite_13h, r)), heures: (heuresSemaine(ws) || [])[jourSem(iso) - 1] ?? null };
         } },
         planning_matin: planning(78),
         planning_am: planning(80),
-        // Équipes : A = date, B après-midi, C matin, D nuit ; GV : I = date, J = colis. Jour récent sans ligne = 0 litige
-        litiges: { lire(ws, iso, n) {
-            const a = ligneDate(ws, 0, iso), g = ligneDate(ws, 8, iso), recent = iso >= isoPlus(aujourdhui(), -10);
+        // Deux tableaux, équipes et GV, chacun avec sa colonne de dates. Jour récent sans ligne = 0 litige
+        litiges: { lire(ws, iso, n, k) {
+            const a = ligneDate(ws, colNo(k.dates), iso), g = ligneDate(ws, colNo(k.dates_gv), iso), recent = iso >= isoPlus(aujourdhui(), -10);
             if (!a && !g && !recent) throw absent(iso, n);
-            const lu = (r, c) => r ? (nombre(cel(ws, r, c)) || 0) : (recent ? 0 : null);
-            return { am: lu(a, 1), matin: lu(a, 2), nuit: lu(a, 3), gv: lu(g, 9) };
+            const lu = (r, c) => r ? (nombre(caseLue(ws, c, r)) || 0) : (recent ? 0 : null);
+            return { am: lu(a, k.am), matin: lu(a, k.matin), nuit: lu(a, k.nuit), gv: lu(g, k.gv) };
         } },
         // Un onglet par jour de la semaine, réutilisé chaque semaine : seuls la veille travaillée et aujourd'hui sont sûrs
-        chargement: { jours: () => [veilleTravaillee(aujourdhui()), aujourdhui()], lire(ws) {
-            let camions = 0;
-            for (let r = 21; r <= 81; r++) { const c = cel(ws, r, 1); if (c && c.t !== 'z' && String(c.v ?? '').trim() !== '') camions++; } // NBVAL, comme l'Excel : n° ou texte
-            const pal = nombre(cel(ws, 77, 26));
+        chargement: { jours: () => [veilleTravaillee(aujourdhui()), aujourdhui()], lire(ws, iso, n, k) {
+            const camions = nbRemplies(ws, k.camions), pal = nombre(caseLue(ws, k.palettes));
             // case vide = 0, comme dans l'Excel
-            return { camions, raq: div(nombre(cel(ws, 15, 19)) || 0, pal), ral: div(nombre(cel(ws, 14, 19)) || 0, pal),
-                     ponct_transport: taux(cel(ws, 11, 22)), ponct_entrepot: taux(cel(ws, 11, 24)), pal_cherchees: taux(cel(ws, 77, 27)) };
+            return { camions, raq: div(nombre(caseLue(ws, k.raq)) || 0, pal), ral: div(nombre(caseLue(ws, k.ral)) || 0, pal),
+                     ponct_transport: taux(caseLue(ws, k.ponct_transport)), ponct_entrepot: taux(caseLue(ws, k.ponct_entrepot)), pal_cherchees: taux(caseLue(ws, k.pal_cherchees)) };
         } },
-        mercareon: { lire(ws, iso, n) {
-            const r = ligneDate(ws, 0, iso);
+        mercareon: { lire(ws, iso, n, k) {
+            const r = ligneDate(ws, colNo(k.dates), iso);
             if (!r) throw absent(iso, n);
-            return { reception: nombre(cel(ws, r, 1)), flux: nombre(cel(ws, r, 14)) };
+            return { reception: nombre(caseLue(ws, k.reception, r)), flux: nombre(caseLue(ws, k.flux, r)) };
         } },
-        occupation: { recul: 35, lire(ws, iso, n) {
+        occupation: { recul: 35, lire(ws, iso, n, k) {
             const r = ligneJour(ws, iso, 15, 45);
             if (!r) throw absent(iso, n);
-            return { taux: taux(cel(ws, r, 6)) };
+            return { taux: taux(caseLue(ws, k.taux, r)) };
         } }
     };
     // Parties des briefs → fichiers utilisés
@@ -20863,7 +21089,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     };
     const COURTS = { colis_heure: 'Colis Heure', activite: 'Activité', prevision: 'Prévision', planning_matin: 'Planning matin', planning_am: 'Planning après-midi',
                      litiges: 'Litiges', chargement: 'Suivi chargement', mercareon: 'Mercareon', occupation: "Taux d'occupation" };
-    const ALLEES = 20, SEUIL_OCC = 0.95, SEUIL_NC = 0.0002;
+    // [BRIEFS RÉGLABLES] valeurs de Configuration › Fichiers des briefs › Objectifs et seuils ; ici, celles affichées avant leur lecture
+    let ALLEES = 20, SEUIL_OCC = 0.95, SEUIL_NC = 0.0002, SEUIL_PONCT = 0.95, OBJ_COLIS_H = 130, BASCULE = 12 * 60 + 45;
+    let horaires = []; // [{ samedi, heures, debut, matin, fin }], heures de la journée en minutes
 
     let ecran = 'brief'; // 'brief' = écran Briefs, 'so' = écran Stand Op : mêmes chiffres, mêmes saisies
     const corps = () => $(ecran === 'so' ? '#soCorps' : '#brCorps');
@@ -20883,9 +21111,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     // (sans recul : depuis le 1er janvier, celui de l'année précédente pendant le premier mois)
     function plage(f) {
         const auj = aujourdhui(), p = PARSEURS[f.source] || {}, jours = [];
-        if (p.jours) return p.jours();
+        const depuis = depuisSource(f.source);
+        if (p.jours) return p.jours().filter(d => d >= depuis);
         const fin = isoPlus(auj, p.avance || 0), debut = p.recul ? isoPlus(auj, -p.recul) : isoPlus(auj, -31).slice(0, 4) + '-01-01';
-        for (let d = debut; d <= fin; d = isoPlus(d, 1)) if (jourSem(d)) jours.push(d);
+        for (let d = debut; d <= fin; d = isoPlus(d, 1)) if (jourSem(d) && d >= depuis) jours.push(d);
         return jours;
     }
     function nom() { try { return (localStorage.getItem(CLE_NOM) || '').trim(); } catch (e) { return ''; } }
@@ -20987,7 +21216,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     async function extraire(f, fichier, jours) {
         await chargerSheetjs();
         const parseur = PARSEURS[f.source];
-        if (!parseur) throw new Error('lecture non prévue pour ce fichier');
+        if (!parseur || !cases || !cases[f.source]) throw new Error('lecture non prévue pour ce fichier');
         const parOnglet = {};
         jours.forEach(d => { const o = remplir(f.onglet, d); (parOnglet[o] = parOnglet[o] || []).push(d); });
         const contenu = await fichier.arrayBuffer();
@@ -21001,7 +21230,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             if (n === null || !wb.Sheets[n]) { manquants.push(o); return; }
             parOnglet[o].forEach(d => {
                 let v;
-                try { v = parseur.lire(wb.Sheets[n], d, n); } catch (e) { if (!motif) motif = e.message; return; }
+                try { v = parseur.lire(wb.Sheets[n], d, n, cases[f.source]); } catch (e) { if (!motif) motif = e.message; return; }
                 if (Object.values(v).some(x => x !== null)) lignes.push({ jour: d, valeurs: v });
             });
         });
@@ -21113,7 +21342,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const mois = {}; // aaaa-mm → source → jours manquants
             aFaire.forEach(f => {
                 const fin = isoPlus(auj, -PARSEURS[f.source].recul);
-                for (let d = debut; d < fin; d = isoPlus(d, 1)) if (jourSem(d) && !(base[d] || {})[f.source]) {
+                for (let d = debut; d < fin; d = isoPlus(d, 1)) if (jourSem(d) && d >= depuisSource(f.source) && !(base[d] || {})[f.source]) {
                     const m = mois[d.slice(0, 7)] = mois[d.slice(0, 7)] || {}; (m[f.source] = m[f.source] || []).push(d);
                 }
             });
@@ -21237,11 +21466,11 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const v = veilleTravaillee(jour), nc = calculNc(v), me = val(jour, 'mercareon'), occ = val(jour, 'occupation').taux, al = saisiNb('gv_allees');
         return section('gv',
             C(5, 'Q', 'Qualité', L('Colis en litige', nb(val(v, 'litiges').gv)) + L('Colis préparés', nb(val(v, 'colis_heure').colis_prepares))
-                + L('Taux NC', pc(nc, 3), nc === null ? '' : nc < SEUIL_NC ? 'g' : 'r') + L('Objectif', '&lt; 0,02 %') + L('Taux de service', S('gv_taux_service', 'Taux de service', '', '%')), veilleFr())
+                + L('Taux NC', pc(nc, 3), nc === null ? '' : nc < SEUIL_NC ? 'g' : 'r') + L('Objectif', '&lt; ' + pc(SEUIL_NC, 3)) + L('Taux de service', S('gv_taux_service', 'Taux de service', '', '%')), veilleFr())
             + C(7, 'D', 'Réception du jour', '<div class="br-d">' + N('Réception', nb(me.reception), 'palettes') + N('Dont flux', nb(me.flux), 'palettes') + '</div>'
                 + L('Conso', S('gv_conso', 'Conso')) + L('Ménissez', S('gv_menissez', 'Ménissez')) + L('Gerbés S', S('gv_gerbes_s', 'Gerbés S')))
             + C(5, 'I', 'Inventaire', N('Avancement', pc(al === null ? null : al / ALLEES, 0)) + L('Allées à contrôler', String(ALLEES)) + L('Allées contrôlées', S('gv_allees', 'Allées contrôlées')) + L('Casse', S('gv_casse', 'Casse')))
-            + C(7, '📦', 'Stock', N("Taux d'occupation", pc(occ), '', occ !== null && occ !== undefined && occ >= SEUIL_OCC ? 'r' : '') + L('Seuil critique', '95 %')
+            + C(7, '📦', 'Stock', N("Taux d'occupation", pc(occ), '', occ !== null && occ !== undefined && occ >= SEUIL_OCC ? 'r' : '') + L('Seuil critique', pc(SEUIL_OCC))
                 + L('Fiabilité pickings', S('gv_fiabilite', 'Fiabilité pickings', '', '%')) + '<div class="br-l br-suite">Note</div>' + S('gv_note', 'Note', 'large')));
     }
     function expe() {
@@ -21325,11 +21554,19 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             .withFailureHandler(e => echec(e.message))
             .briefLire(isoPlus(j, -8) < lun ? isoPlus(j, -8) : lun, isoPlus(lun, 5)); // 6 jours travaillés avant : graphiques Stand Op
     }
+    // [BRIEFS RÉGLABLES] objectifs, horaires et cases reçus avec la liste des fichiers
+    function reglages(r) {
+        const o = r.objectifs || {}, n = (v, d) => typeof v === 'number' && isFinite(v) ? v : d;
+        OBJ_COLIS_H = n(o.colis_h, OBJ_COLIS_H); SEUIL_PONCT = n(o.ponct, SEUIL_PONCT); SEUIL_OCC = n(o.occupation, SEUIL_OCC);
+        SEUIL_NC = n(o.nc, SEUIL_NC); ALLEES = n(o.allees, ALLEES); BASCULE = n(o.bascule, BASCULE);
+        if (Array.isArray(r.horaires)) horaires = r.horaires;
+        cases = r.cases || null;
+    }
     function chargerFichiers() {
         return new Promise(ok => {
             const echec = m => { fichiers = null; if (ecranOuvert()) message('Liste des fichiers indisponible : ' + esc(m), 'r'); rendre(); ok(); };
             google.script.run
-                .withSuccessHandler(r => { if (!r || !r.success) { echec((r && r.error) || '?'); return; } fichiers = r.fichiers || []; if (Array.isArray(r.absences) && r.absences.length) motsAbsence = r.absences; rendre(); ok(); })
+                .withSuccessHandler(r => { if (!r || !r.success) { echec((r && r.error) || '?'); return; } fichiers = r.fichiers || []; reglages(r); if (Array.isArray(r.absences) && r.absences.length) motsAbsence = r.absences; rendre(); ok(); })
                 .withFailureHandler(e => echec(e.message))
                 .indFichiers();
         });
@@ -21393,7 +21630,6 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const SO_NOMS = { rae: 'Brief RAE', sqa: 'Brief SQA', gv: 'Brief GV', expe: 'Brief Expédition' };
     const SO_INFO = { rae: 'rae_infos', sqa: 'sqa_infos', gv: 'gv_note', expe: 'expe_infos' }; // SQA et GV : même case que les briefs actuels
     const soSources = () => PARTIES[partie].sources.concat({ rae: ['prevision'], sqa: ['planning_matin', 'planning_am'] }[partie] || []); // RAE : capacité par équipe ; SQA : absents par équipe
-    const SEUIL_PONCT = 0.95;
     const soJourCourt = iso => { const j = JOURS[jourSem(iso)]; return j.charAt(0).toUpperCase() + j.slice(1, 3); };
     const jj = iso => dateFr(iso).slice(0, 5), manque = v => v === null || v === undefined;
 
@@ -21416,8 +21652,6 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
     // Titre d'un chiffre qui n'est pas du jour : J-1, ou le vrai décalage (le lundi : J-2 pour le samedi)
     const ilYa = d => { const n = Math.round(serie(jour) - serie(d)); return ' J' + (n ? (n > 0 ? '-' : '+') + Math.abs(n) : ''); };
-    // Objectif des équipes en colis par heure (Gaël, 22/12/2026)
-    const OBJ_COLIS_H = 130;
     // series = [[nom, couleur, jour → valeur]] ; pas = graduation ; seuil (à ne pas dépasser) ou obj (à atteindre) facultatifs
     // sem : semaine de « fin », du lundi au samedi comme le Point Volume (le lundi, c'est la semaine d'avant) ; sinon 6 derniers jours
     const semaineDe = d => [0, 1, 2, 3, 4, 5].map(i => isoPlus(lundiDe(d), i));
@@ -21433,7 +21667,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         if (auj >= 0) h += '<rect x="' + (X(auj) - 37) + '" y="0" width="74" height="' + H + '" rx="8" style="fill:var(--so-bande)"/>';
         if (obj) h += '<path d="M' + g + ' ' + haut + 'H' + (W - dr + 14) + 'V' + Y(obj) + 'H' + g + 'z" style="fill:var(--so-vert);opacity:.1"/>';
         [min, (min + max) / 2, max].filter(v => !obj || Math.abs(Y(v) - Y(obj)) > 20).forEach(v => { h += '<path d="M' + g + ' ' + Y(v) + 'H' + (W - dr + 14) + '" style="stroke:var(--so-trait)"/><text x="' + (g - 8) + '" y="' + (Y(v) + 5) + '" class="x">' + nb(v, 1) + '</text>'; });
-        if (seuil) h += '<path d="M' + g + ' ' + Y(seuil) + 'H' + (W - dr + 14) + '" style="stroke:var(--so-rouge)" stroke-width="2" stroke-dasharray="7 5"/><text x="' + (g + 6) + '" y="' + (Y(seuil) + 20) + '">Seuil ' + seuil + ' %</text>';
+        if (seuil) h += '<path d="M' + g + ' ' + Y(seuil) + 'H' + (W - dr + 14) + '" style="stroke:var(--so-rouge)" stroke-width="2" stroke-dasharray="7 5"/><text x="' + (g + 6) + '" y="' + (Y(seuil) + 20) + '">Seuil ' + nb(seuil, 2) + ' %</text>';
         if (obj) h += '<path d="M' + g + ' ' + Y(obj) + 'H' + (W - dr + 14) + '" style="stroke:var(--so-vert)" stroke-width="2.5" stroke-dasharray="7 5"/><text x="' + (g - 8) + '" y="' + (Y(obj) + 6) + '" class="x o">' + obj + '</text>';
         jours.forEach((d, i) => { h += '<text x="' + X(i) + '" y="' + (bas + 28) + '" class="d' + a(i) + '">' + (sem ? soJourCourt(d) + ' ' + Number(d.slice(8)) : jj(d)) + '</text>'; });
         const fins = [];
@@ -21469,17 +21703,18 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '</svg><div><b>' + nb(tot) + '</b></div></div><div class="so-leg">' + (samedi(jour) ? leg('l1', 'Équipe', m, champs && champs[0]) : leg('l1', champs ? '5h' : 'Matin', m, champs && champs[0]) + leg('l2', champs ? '13h' : 'AM', a, champs && champs[1])) + '</div></div>';
     }
     // Heures du jour (Prévision) → fins de poste, règle de Gaël : 5,5 = 11h et 19h ; 6,5 = 12h et 20h ; 7,5 = 13h et 21h ; 8,5 = démarrage 4h et fin 22h
-    // (30 min de pause comprises). Samedi : une seule équipe, démarrage 7h (6,5 = fin 14h)
+    // (30 min de pause comprises). Samedi : une seule équipe, démarrage 7h (6,5 = fin 14h). Réglable : Configuration › Horaires des équipes
     const heureTxt = mn => Math.floor(mn / 60) % 24 + 'h' + (mn % 60 ? p2(mn % 60) : '');
     function soFins(p, sam) {
         if (manque(p.heures) || p.heures <= 0) return null;
-        const duree = p.heures * 60 + 30;
+        const h = horaires.find(x => x.samedi === sam && x.heures === p.heures);
+        if (h) return { debut: h.debut, matin: h.matin, fin: h.fin };
+        const duree = p.heures * 60 + 30; // durée absente de la liste
         if (sam) return { debut: 7 * 60, matin: 7 * 60 + duree, fin: 7 * 60 + duree };
         const matin = Math.min(13 * 60, 5 * 60 + duree);
         return { debut: matin - duree, matin, fin: 13 * 60 + duree };
     }
-    // Équipe concernée : aujourd'hui, le matin jusqu'à 12h45 puis l'après-midi (début 13h) ; jour passé = après-midi, jour à venir = matin
-    const BASCULE = 12 * 60 + 45;
+    // Équipe concernée : aujourd'hui, le matin jusqu'à BASCULE puis l'après-midi (début 13h) ; jour passé = après-midi, jour à venir = matin
     function soEquipe(iso) {
         const auj = aujourdhui(), h = new Date();
         return samedi(iso) ? 'samedi' : iso < auj ? 'am' : iso > auj ? 'matin' : h.getHours() * 60 + h.getMinutes() < BASCULE ? 'matin' : 'am';
@@ -21557,7 +21792,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const v = veilleTravaillee(jour), l = val(v, 'litiges'), tot = somme(l.matin, l.am, l.nuit), x = calculActivite(jour);
             const pm = val(jour, 'planning_matin').absents, pa = val(jour, 'planning_am').absents; // plannings, corrigés par la saisie
             const abs5 = saisiNb('sqa_absents_5h') ?? pm, abs13 = samedi(jour) ? null : saisiNb('sqa_absents_13h') ?? pa, fin = soFins(val(jour, 'prevision'), samedi(jour)), finEq = fin && (soEquipe(jour) === 'am' ? fin.fin : fin.matin);
-            const sam = samedi(jour), h1 = sam ? '7h' : '5h'; // samedi : une seule équipe, donc une seule colonne
+            const sam = samedi(jour), h1 = sam ? heureTxt((horaires.find(x => x.samedi) || { debut: 7 * 60 }).debut) : '5h'; // samedi : une seule équipe, donc une seule colonne
             const deux = (t, k, c5, c13) => [t, soChamp(S('sqa_' + k + '_5h', t + ' ' + h1), c5)].concat(sam ? [] : [soChamp(S('sqa_' + k + '_13h', t + ' 13h'), c13)]);
             const present = (s, abs) => { const e = val(jour, s).effectif; return manque(e) ? null : nb(Math.max(0, e - (abs || 0))); }; // prévu au planning moins les absents
             return { cinq: true, volume: soBarres(d => val(d, 'activite').total, 'colis'), unite: 'colis à préparer', objectif: soObjectif(nb(x.a.total), 'colis', soCapacites(), 'Capacité par équipe'),
@@ -21572,10 +21807,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const v = veilleColis(), nc = calculNc(v), me = val(jour, 'mercareon'), occ = val(jour, 'occupation').taux, al = saisiNb('gv_allees');
             return { volume: soBarres(d => val(d, 'mercareon').reception, 'palettes'), unite: 'palettes en réception',
                 objectif: soObjectif(nb(me.reception), 'palettes', [['Dont flux', nb(me.flux)], ['Conso', S('gv_conso', 'Conso')], ['Ménissez', S('gv_menissez', 'Ménissez')], ['Gerbés S', S('gv_gerbes_s', 'Gerbés S')]]),
-                tuiles: [soAt(), soAnneau('Taux NC' + ilYa(v), 'Objectif &lt; 0,02 %', pc(nc, 3), nb(val(v, 'litiges').gv) + ' en litige le ' + jj(v), nc === null ? 0 : 1, nc < SEUIL_NC ? 'vert' : 'rouge'),
-                    soAnneau('Occupation', 'du stock', pc(occ), 'Seuil 95 %', occ, occ >= SEUIL_OCC ? 'rouge' : 'vert'),
+                tuiles: [soAt(), soAnneau('Taux NC' + ilYa(v), 'Objectif &lt; ' + pc(SEUIL_NC, 3), pc(nc, 3), nb(val(v, 'litiges').gv) + ' en litige le ' + jj(v), nc === null ? 0 : 1, nc < SEUIL_NC ? 'vert' : 'rouge'),
+                    soAnneau('Occupation', 'du stock', pc(occ), 'Seuil ' + pc(SEUIL_OCC), occ, occ >= SEUIL_OCC ? 'rouge' : 'vert'),
                     soAnneau('Inventaire', 'allées contrôlées', pc(al === null ? null : al / ALLEES, 0), (al === null ? '' : nb(al) + ' ') + 'sur ' + ALLEES + ' allées', al === null ? 0 : al / ALLEES, 'vert')],
-                prod: ['Point Stock', "taux d'occupation en %", soCourbe(jour, [['Occupation', 'l1', d => { const t = val(d, 'occupation').taux; return manque(t) ? null : t * 100; }]], 10, SEUIL_OCC * 100)],
+                prod: ['Point Stock', "taux d'occupation en %", soCourbe(jour, [['Occupation', 'l1', d => { const t = val(d, 'occupation').taux; return manque(t) ? null : t * 100; }]], 10, Math.round(SEUIL_OCC * 1e4) / 100)],
                 detail: soDetail('Qualité et stock', '<div class="so-l un">' + soLignes([['Colis préparés' + ilYa(v) + ', ' + jj(v), nb(val(v, 'colis_heure').colis_prepares)], ['Taux de service', S('gv_taux_service', 'Taux de service', '', '%')], ['Allées contrôlées', S('gv_allees', 'Allées contrôlées')], ['Fiabilité pickings', S('gv_fiabilite', 'Fiabilité pickings', '', '%')], ['Casse', S('gv_casse', 'Casse')]]) + '</div>') };
         },
         expe() {
@@ -21748,6 +21983,63 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         google.script.run.withSuccessHandler(r => { if (r && r.success) { at = r; rendre(); } }).withFailureHandler(() => {}).getCompteurAt();
         racineCharger().then(() => { rendre(); auto(); });
     };
+    // [BRIEFS RÉGLABLES] Configuration › Cases lues : valeur trouvée pour chaque case demandée, sans rien enregistrer.
+    // Jour testé : le plus récent où l'onglet existe et où la case est remplie, sur les 8 derniers jours travaillés.
+    window.indTesterCases = async demandes => {
+        await chargerFichiers();
+        if (!fichiers || !cases) throw new Error('Liste des fichiers indisponible.');
+        if (!fsOk) throw new Error('Ce navigateur ne sait pas lire un dossier : ouvrir l\'appli dans Chrome ou Edge.');
+        const h = await racineCharger() || await choisirRacine();
+        if (!h) return null;
+        if (await h.queryPermission({ mode: 'read' }) !== 'granted' && await h.requestPermission({ mode: 'read' }) !== 'granted') throw new Error('Lecture du dossier refusée.');
+        await chargerSheetjs();
+        const parNom = {}, classeurs = {}, res = [];
+        Object.keys(cases).forEach(src => Object.keys(cases[src]).forEach(k => { parNom[cases[src][k].nom] = [src, k]; }));
+        const onglet = async (f, iso) => { // onglet du jour, ouvert une seule fois
+            const chemin = remplir(f.chemin, iso), voulu = remplir(f.onglet, iso), cle = chemin + '|' + voulu;
+            if (!classeurs[cle]) classeurs[cle] = (async () => {
+                const contenu = await (await ouvrir(chemin)).arrayBuffer();
+                const n = ongletReel(XLSX.read(contenu, { type: 'array', bookSheets: true }).SheetNames || [], voulu);
+                if (n === null) throw new Error('onglet « ' + voulu + ' » absent');
+                return XLSX.read(contenu, { type: 'array', sheets: [n], cellFormula: false, cellHTML: false, cellText: false }).Sheets[n];
+            })();
+            return classeurs[cle];
+        };
+        const jours = [jourDefaut()];
+        while (jours.length < 8) jours.push(veilleTravaillee(jours[jours.length - 1]));
+        // Cases de la source telles qu'affichées à l'écran
+        const essai = {};
+        demandes.forEach(d => {
+            const p = parNom[d.nom]; if (!p) return;
+            const m = /^(\d+)\s*(?:à|a|-)\s*(\d+)$/i.exec(d.ligne), ligne = /^jour$/i.test(d.ligne) ? 'jour' : m ? [+m[1], +m[2]] : Number(d.ligne);
+            (essai[p[0]] = essai[p[0]] || {})[p[1]] = { col: d.col.toUpperCase(), ligne };
+        });
+        const valable = (c, dep) => /^[A-Z]{1,2}$/.test(c.col) && (dep.ligne === 'jour' ? c.ligne === 'jour' : Array.isArray(dep.ligne) ? Array.isArray(c.ligne) && c.ligne[0] >= 1 && c.ligne[1] >= c.ligne[0] : Number.isInteger(c.ligne) && c.ligne >= 1);
+        const lireCase = (src, k, ws, iso, n) => {
+            const kk = essai[src], c = kk[k];
+            if (k === 'lundi') { const v = PARSEURS[src].lire(ws, iso, n, kk); return v.effectif === null ? null : nb(v.effectif) + ' prévus, ' + nb(v.absents) + ' absents'; }
+            if (k === 'dates' || k === 'dates_gv') { const r = ligneDate(ws, colNo(c), iso); return r ? 'ligne ' + r : null; }
+            if (Array.isArray(c.ligne)) { const x = nbRemplies(ws, c); return x ? nb(x) + ' remplies' : null; }
+            const r = c.ligne !== 'jour' ? null : src === 'colis_heure' ? ligneJour(ws, iso, 8, 56) : src === 'occupation' ? ligneJour(ws, iso, 15, 45) : ligneDate(ws, colNo(kk[k === 'gv' ? 'dates_gv' : 'dates']), iso);
+            if (c.ligne === 'jour' && !r) return null;
+            const x = caseLue(ws, c, r);
+            if (/^(taux|ponct_|pal_cherchees)/.test(k)) return taux(x) === null ? null : pc(taux(x));
+            return nombre(x) === null ? null : nb(nombre(x), 2);
+        };
+        for (const d of demandes) {
+            const p = parNom[d.nom], f = p && fichiers.find(x => x.source === p[0]);
+            if (!p) { res.push({ ok: false, texte: 'case inconnue' }); continue; }
+            if (!f) { res.push({ ok: false, texte: 'fichier désactivé' }); continue; }
+            if (!valable(essai[p[0]][p[1]], cases[p[0]][p[1]])) { res.push({ ok: false, texte: 'colonne ou ligne à corriger' }); continue; }
+            let texte = null, motif = '';
+            for (const j of p[0] === 'chargement' ? jours.slice(0, 2) : jours) { // suivi chargement : onglets réutilisés chaque semaine
+                try { texte = lireCase(p[0], p[1], await onglet(f, j), j, remplir(f.onglet, j)); } catch (e) { motif = motif || String((e && e.message) || e); }
+                if (texte !== null) { texte += ' · ' + dateFr(j).slice(0, 5); break; }
+            }
+            res.push(texte !== null ? { ok: true, texte } : { ok: false, texte: motif || 'case vide' });
+        }
+        return res;
+    };
     window.indRelire = () => indCharger(false);
 
     // Mise à jour automatique : au démarrage de l'appli puis à chaque retour au premier plan
@@ -21767,7 +22059,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const ok = m => showToast(esc(m), 'success', 1800);
     const err = m => showError(esc(m));
     const EMB = [['055', 'Palettes EUR'], ['052', 'Palettes CHEP'], ['026', 'Palettes Demi-CHEP'], ['1450', 'Palettes ISO'], ['340', 'Roll classique'], ['243', 'Palette LPR'], ['058', 'Palette PERDUE'], ['888', 'Palette EUR CASSÉE']];
-    const TRANSP = ['CARREFOUR', 'STEF', 'MUTUAL', 'SOFRILOG', 'PERRENOT', 'BESNIER', 'FIRST', 'BERTO'];
+    const transporteurs = () => mcListe('transporteurs');
     const MOTIFS = [['DEMI', 'Pas assez de ½ palettes dans la cde'], ['VOLUME', 'Volume ½ CHEP trop grand'], ['AUTRE', 'Autre (précisez)']];
     const motifTxt = r => r.motif === 'AUTRE' ? r.precision : r.motif === 'EUROPE' ? 'Palettes Europe dans le camion' : ((MOTIFS.find(m => m[0] === r.motif) || [])[1] || ''); // EUROPE : anciens restes
     const CLE_AGENT = 'mc_chg_agent';
@@ -22517,11 +22809,11 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const rows = vs.map(ligneExcel);
         $('#chgTXl').innerHTML = '<tr>' + COLS.map(([c, l]) => '<th>' + c + '<br>' + l + '</th>').join('') + '</tr>'
             + (rows.length ? rows.map(r => '<tr>' + COLS.map(([c]) => '<td>' + esc(r[c]) + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="' + COLS.length + '" class="note">Aucun voyage.</td></tr>');
-        const k = TRANSP.map(t => { const rs = rows.filter(r => r.B === t); return [t, rs.length, rs.filter(r => r.J === t).length, rs.filter(r => r.Q === t).length]; });
+        const k = transporteurs().map(t => { const rs = rows.filter(r => r.B === t); return [t, rs.length, rs.filter(r => r.J === t).length, rs.filter(r => r.Q === t).length]; });
         const U = k.reduce((s, x) => s + x[1], 0), V = k.reduce((s, x) => s + x[2], 0), X = k.reduce((s, x) => s + x[3], 0);
         const pct = (n, d) => d ? Math.round((d - n) / d * 100) + ' %' : '';
         $('#chgTKpi').innerHTML = '<tr><th>Transporteur</th><th>Nb camions</th><th>Cas retard</th><th>Ponctualité</th><th>Chgt en retard</th><th>Chgt à l\'heure</th></tr>'
-            + k.map(([t, u, v, x]) => '<tr><td>' + t + '</td><td>' + u + '</td><td>' + v + '</td><td>' + pct(v, u) + '</td><td>' + x + '</td><td>' + pct(x, u) + '</td></tr>').join('')
+            + k.map(([t, u, v, x]) => '<tr><td>' + esc(t) + '</td><td>' + u + '</td><td>' + v + '</td><td>' + pct(v, u) + '</td><td>' + x + '</td><td>' + pct(x, u) + '</td></tr>').join('')
             + '<tr style="font-weight:800"><td>TOTAL SITE</td><td>' + U + '</td><td>' + V + '</td><td>' + pct(V, U) + '</td><td>' + X + '</td><td>' + pct(X, U) + '</td></tr>';
     }
 
@@ -22554,7 +22846,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 j.nonCharges.forEach(x => nc.push([j.journee, x.tournees, x.voyage, x.raison]));
             });
             const pct = (n, d) => d ? (d - n) / d : '';
-            const transp = TRANSP.filter(t => kpi[t]).concat(Object.keys(kpi).filter(t => !TRANSP.includes(t)));
+            const suivis = transporteurs(), transp = suivis.filter(t => kpi[t]).concat(Object.keys(kpi).filter(t => !suivis.includes(t)));
             const tot = transp.reduce((a, t) => [a[0] + kpi[t][0], a[1] + kpi[t][1], a[2] + kpi[t][2]], [0, 0, 0]);
             const kpis = transp.map(t => [t, kpi[t][0], kpi[t][1], pct(kpi[t][1], kpi[t][0]), kpi[t][2], pct(kpi[t][2], kpi[t][0])]);
             if (kpis.length) kpis.push({ s: 'total', v: ['TOTAL SITE', tot[0], tot[1], pct(tot[1], tot[0]), tot[2], pct(tot[2], tot[0])] });
