@@ -10771,9 +10771,9 @@ function iemRendre_() {
 }
 function iemCase_(k) {
     const v = iemSaisie[k] !== undefined ? iemSaisie[k] : '';
-    const avant = iemEtat.derniers && iemEtat.derniers[k];
+    // Pas de rappel du dernier inventaire dans les cases (Gaël 22/12 : évite la confusion)
     return '<input type="number" inputmode="numeric" min="0" max="99999" data-k="' + dbEsc(k) + '"' + (v !== '' ? ' class="rempli"' : '')
-        + ' value="' + dbEsc(v) + '"' + (avant ? ' placeholder="' + dbEsc(String(avant.v)) + '" title="Dernier inventaire : ' + dbEsc(String(avant.v)) + '"' : '') + '>';
+        + ' value="' + dbEsc(v) + '">';
 }
 function iemCarte_(t, horsJour) {
     const annees = t.annees || null;
