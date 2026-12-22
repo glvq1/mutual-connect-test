@@ -21408,12 +21408,14 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '</svg><div><b>' + nb(tot) + '</b></div></div><div class="so-leg">' + (samedi(jour) ? leg('l1', 'Équipe', m, champs && champs[0]) : leg('l1', champs ? '5h' : 'Matin', m, champs && champs[0]) + leg('l2', champs ? '13h' : 'AM', a, champs && champs[1])) + '</div></div>';
     }
     // Heures du jour (Prévision) → fins de poste, règle de Gaël : 5,5 = 11h et 19h ; 6,5 = 12h et 20h ; 7,5 = 13h et 21h ; 8,5 = démarrage 4h et fin 22h
-    // (30 min de pause comprises). Samedi : une seule équipe, fin du matin
+    // (30 min de pause comprises). Samedi : une seule équipe, démarrage 7h (6,5 = fin 14h)
     const heureTxt = mn => Math.floor(mn / 60) % 24 + 'h' + (mn % 60 ? p2(mn % 60) : '');
     function soFins(p, sam) {
         if (manque(p.heures) || p.heures <= 0) return null;
-        const duree = p.heures * 60 + 30, matin = Math.min(13 * 60, 5 * 60 + duree);
-        return { debut: matin - duree, matin, fin: sam ? matin : 13 * 60 + duree };
+        const duree = p.heures * 60 + 30;
+        if (sam) return { debut: 7 * 60, matin: 7 * 60 + duree, fin: 7 * 60 + duree };
+        const matin = Math.min(13 * 60, 5 * 60 + duree);
+        return { debut: matin - duree, matin, fin: 13 * 60 + duree };
     }
     // Équipe concernée : aujourd'hui, le matin jusqu'à 12h45 puis l'après-midi (début 13h) ; jour passé = après-midi, jour à venir = matin
     const BASCULE = 12 * 60 + 45;
@@ -21431,7 +21433,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         }
         if (!f) return null;
         const mn = eq === 'am' ? f.fin : f.matin;
-        return { mn, sous: eq !== 'am' && f.debut < 5 * 60 ? 'matin, démarrage ' + heureTxt(f.debut) : nomEq, tard: mn > 21 * 60 };
+        return { mn, sous: eq === 'samedi' ? 'samedi, démarrage ' + heureTxt(f.debut) : eq === 'matin' && f.debut < 5 * 60 ? 'matin, démarrage ' + heureTxt(f.debut) : nomEq, tard: mn > 21 * 60 };
     }
     // Écran laissé ouvert (TV) : l'horloge change d'équipe toute seule
     let equipeVue = '';
@@ -21488,14 +21490,15 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const v = veilleTravaillee(jour), l = val(v, 'litiges'), tot = somme(l.matin, l.am, l.nuit), x = calculActivite(jour);
             const pm = val(jour, 'planning_matin').absents, pa = val(jour, 'planning_am').absents; // plannings, corrigés par la saisie
             const abs5 = saisiNb('sqa_absents_5h') ?? pm, abs13 = samedi(jour) ? null : saisiNb('sqa_absents_13h') ?? pa, fin = soFins(val(jour, 'prevision'), samedi(jour)), finEq = fin && (soEquipe(jour) === 'am' ? fin.fin : fin.matin);
-            const deux = (t, k) => [t, S('sqa_' + k + '_5h', t + ' 5h'), S('sqa_' + k + '_13h', t + ' 13h')];
+            const sam = samedi(jour), h1 = sam ? '7h' : '5h'; // samedi : une seule équipe, donc une seule colonne
+            const deux = (t, k) => [t, S('sqa_' + k + '_5h', t + ' ' + h1)].concat(sam ? [] : [S('sqa_' + k + '_13h', t + ' 13h')]);
             return { cinq: true, volume: soBarres(d => val(d, 'activite').total, 'colis'), unite: 'colis à préparer', objectif: soObjectif(nb(x.a.total), 'colis', soCapacites(), 'Capacité par équipe'),
                 tuiles: [soAt(), soEquipes('Absents', 'du jour', abs5, abs13, [soChamp(S('sqa_absents_5h', 'Absents 5h'), nb(pm)).replace('À saisir', '?'), soChamp(S('sqa_absents_13h', 'Absents 13h'), nb(pa)).replace('À saisir', '?')]),
                     soAnneau('Litiges', 'client, ' + jj(v), nb(tot), 'Matin ' + nb(l.matin) + ', AM ' + nb(l.am) + ', Nuit ' + nb(l.nuit), manque(tot) ? 0 : 1, tot ? 'ambre' : 'vert'),
                     soAnneau('Avance', 'théorique', nb(x.avance), 'colis', x.avance === null ? 0 : 1, x.avance < 0 ? 'rouge' : 'vert'), soHorloge()],
                 prod: ["Point Prod'", 'colis par heure, objectif ' + OBJ_COLIS_H, soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10, OBJ_COLIS_H)],
-                detail: soDetail('Activité du jour', '<div class="so-l">' + soLignes([['Avance de la veille', nb(x.a.avance)], ['Reste à faire à 5h', nb(x.reste)], ['Export du jour', nb(x.a.export)], ['Reste après-midi', nb(x.a.reste_am)], ['Export après-midi', nb(x.a.export_am)], ['Heure de fin', soChamp(S('sqa_heure_fin', 'Heure de fin', 'texte'), fin && heureTxt(finEq))]]) + '</div>'
-                    + soTable(['', '5h', '13h'], [deux('Effectif', 'effectif'), deux('Débords au démarrage', 'debords'), ['Situations à risque', S('sqa_situations', 'Situations à risque'), '']])) };
+                detail: soDetail('Activité du jour', '<div class="so-l">' + soLignes([['Avance de la veille', nb(x.a.avance)], ['Reste à faire à ' + h1, nb(x.reste)], ['Export du jour', nb(x.a.export)], ['Reste après-midi', nb(x.a.reste_am)], ['Export après-midi', nb(x.a.export_am)], ['Heure de fin', soChamp(S('sqa_heure_fin', 'Heure de fin', 'texte'), fin && heureTxt(finEq))]]) + '</div>'
+                    + soTable(sam ? ['', h1] : ['', h1, '13h'], [deux('Effectif', 'effectif'), deux('Débords au démarrage', 'debords'), ['Situations à risque', S('sqa_situations', 'Situations à risque')].concat(sam ? [] : [''])])) };
         },
         gv() {
             const v = veilleTravaillee(jour), nc = calculNc(v), me = val(jour, 'mercareon'), occ = val(jour, 'occupation').taux, al = saisiNb('gv_allees');
