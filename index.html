@@ -4106,6 +4106,10 @@ html.mc-sombre .so{--so-txt:#eee9de;--so-gris:#b3aa98;--so-fond:#23201c;--so-tui
 .so-an{position:relative;width:190px;height:190px;margin:12px auto 0}.so-an svg{width:100%;height:100%}
 .so-an>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.so-an b{font-size:52px;line-height:1.1}.so-an b.l{font-size:38px}.so-an span{font-size:15px;color:var(--so-gris);max-width:130px}
 .so-mi{display:grid;gap:14px;margin:26px 12px 0}.so-mi>div{background:var(--so-fond);border-radius:8px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;font-size:18px;min-height:52px}.so-mi b{font-size:24px}
+.so-an.eq{width:150px;height:150px;margin-top:8px}.so-an.eq b{font-size:46px}
+.so-leg{display:flex;justify-content:center;gap:14px;margin-top:12px;font-size:17px}.so-leg>div{display:flex;align-items:center;gap:6px;white-space:nowrap}.so-leg i{width:12px;height:12px;border-radius:50%;flex:none}.so-leg b{font-size:20px}
+.so-5 .so-leg{gap:8px;font-size:15px}.so-5 .so-leg>div{gap:4px}.sc .so .so-leg input.br-s{width:38px;padding:0;min-height:36px}.so-5 .so-an.eq{width:136px;height:136px;margin-top:14px}.so-5 .so-an.eq b{font-size:36px}
+.so-hor{width:150px;margin:14px auto 0}.so-hor svg{width:100%;display:block}.so-hor text{font-size:19px;font-weight:700;text-anchor:middle}.so-heure{display:block;font-size:34px;line-height:1.1;margin-top:8px}.so-heure.tard{color:var(--so-rouge)}
 .so-5 .so-t h3{font-size:30px}.so-5 .so-an{width:160px;height:160px;margin-top:26px}.so-5 .so-an b,.so-5 .so-an b.l{font-size:34px}.so-5 .so-mi{margin-top:44px}
 .so-bas{display:flex;gap:22px;min-width:0}.so-nf{flex:1;display:flex;flex-direction:column;min-width:0}.so-nf.det{flex:2.1}.so-nf h3{font-size:32px;margin-bottom:8px;white-space:nowrap}
 .so-nf.det>div{flex:1;border:2px dashed var(--so-cadre);background:var(--so-fond);padding:8px 14px}
@@ -21302,7 +21306,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     // ===== [STAND OP] mêmes chiffres au format écran mural (maquette validée le 22/12/2026) =====
     const SO_NOMS = { rae: 'Brief RAE', sqa: 'Brief SQA', gv: 'Brief GV', expe: 'Brief Expédition' };
     const SO_INFO = { rae: 'rae_infos', sqa: 'sqa_infos', gv: 'gv_note', expe: 'expe_infos' }; // SQA et GV : même case que les briefs actuels
-    const soSources = () => PARTIES[partie].sources.concat(partie === 'rae' ? ['prevision'] : []); // RAE : capacité par équipe
+    const soSources = () => PARTIES[partie].sources.concat({ rae: ['prevision'], sqa: ['planning_matin', 'planning_am'] }[partie] || []); // RAE : capacité par équipe ; SQA : absents par équipe
     const SEUIL_PONCT = 0.95;
     const soJourCourt = iso => { const j = JOURS[jourSem(iso)]; return j.charAt(0).toUpperCase() + j.slice(1, 3); };
     const jj = iso => dateFr(iso).slice(0, 5), manque = v => v === null || v === undefined;
@@ -21360,6 +21364,42 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + (p ? '<circle cx="85" cy="85" r="78" fill="none" style="stroke:var(--so-' + coul + ')" stroke-width="7" stroke-dasharray="' + 490.1 * p + ' 491" transform="rotate(-90 85 85)"/>' : '')
             + '</svg><div><b class="' + (valeur.length > 4 ? 'l' : '') + '">' + valeur + '</b>' + (bas ? '<span>' + bas + '</span>' : '') + '</div></div></div>';
     }
+    // Absents répartis par équipe : anneau partagé (couleurs des équipes de « Point Prod' »), vert plein sans absent
+    function soEquipes(titre, sous, m, a, champs) {
+        const tot = manque(m) && manque(a) ? null : (m || 0) + (a || 0), arc = (part, debut, coul) => part ? '<circle cx="85" cy="85" r="76" fill="none" style="stroke:var(--so-' + coul + ')" stroke-width="12" stroke-dasharray="' + (477.5 * part - (part < 1 ? 5 : 0)) + ' 478" transform="rotate(' + (debut * 360 - 90) + ' 85 85)"/>' : '';
+        const leg = (coul, n, v, ch) => '<div><i style="background:var(--so-' + coul + ')"></i><span>' + n + '</span>' + (ch || '<b>' + nb(v) + '</b>') + '</div>';
+        return '<div class="so-t"><h3>' + titre + '</h3><i>' + sous + '</i><div class="so-an eq"><svg viewBox="0 0 170 170" role="img" aria-label="Matin ' + nb(m) + ', après-midi ' + nb(a) + '"><circle cx="85" cy="85" r="76" style="fill:var(--so-fond);stroke:var(--so-trait)" stroke-width="12"/>'
+            + (tot === 0 ? arc(1, 0, 'vert') : tot ? arc((m || 0) / tot, 0, 'l1') + arc((a || 0) / tot, (m || 0) / tot, 'l2') : '')
+            + '</svg><div><b>' + nb(tot) + '</b></div></div><div class="so-leg">' + leg('l1', champs ? '5h' : 'Matin', m, champs && champs[0]) + leg('l2', champs ? '13h' : 'AM', a, champs && champs[1]) + '</div></div>';
+    }
+    // Heure de fin en minutes : saisie si elle est remplie, sinon reste à faire ÷ cadence (capacité de l'équipe sur 8 h, équipes 5h-13h et 13h-21h)
+    const DUREE_POSTE = 480;
+    const heureTxt = mn => Math.floor(mn / 60) % 24 + 'h' + p2(mn % 60);
+    function soFinPrevue(iso) {
+        const x = calculActivite(iso), c5 = x.p.capacite_5h, c13 = x.p.capacite_13h, am = x.a.reste_am;
+        let mn = null, limite = 21 * 60;
+        if (c13 > 0 && am > 0) mn = 13 * 60 + am / c13 * DUREE_POSTE;
+        else if (x.reste !== null && c5 > 0) {
+            if (!c13) limite = 13 * 60; // samedi : une seule équipe
+            mn = x.reste <= c5 || !c13 ? 5 * 60 + Math.max(0, x.reste) / c5 * DUREE_POSTE : 13 * 60 + (x.reste - c5) / c13 * DUREE_POSTE;
+        }
+        return mn === null || mn > 5 * 60 + 1440 ? null : { mn: Math.round(mn / 5) * 5, tard: mn > limite };
+    }
+    function soFin(iso) {
+        const t = /^\s*(\d{1,2})\s*(?:h|:)\s*(\d{2})?/i.exec(saisi('sqa_heure_fin')), calc = soFinPrevue(iso);
+        if (t && +t[1] < 24 && +(t[2] || 0) < 60) { const mn = +t[1] * 60 + +(t[2] || 0); return { mn, source: 'saisie', tard: mn > 21 * 60 || mn < 5 * 60 }; }
+        return calc && Object.assign(calc, { source: 'calculée' });
+    }
+    function soHorloge() {
+        const f = soFin(jour), aig = (deg, l, ep, coul) => '<path d="M85 85V' + (85 - l) + '" transform="rotate(' + deg + ' 85 85)" style="stroke:var(--so-' + coul + ')" stroke-width="' + ep + '" stroke-linecap="round"/>', coul = f && f.tard ? 'rouge' : 'jour';
+        let h = '<svg viewBox="0 0 170 170" role="img" aria-label="Heure de fin ' + (f ? heureTxt(f.mn) : 'inconnue') + '"><circle cx="85" cy="85" r="79" style="fill:var(--so-fond);stroke:var(--so-' + (f ? coul : 'trait') + ')" stroke-width="8"/>';
+        for (let i = 0; i < 12; i++) h += '<path d="M85 14V' + (i % 3 ? 20 : 24) + '" transform="rotate(' + i * 30 + ' 85 85)" style="stroke:var(--so-gris)" stroke-width="' + (i % 3 ? 2 : 4) + '"/>';
+        h += '<text x="85" y="42">12</text><text x="136" y="92">3</text><text x="85" y="143">6</text><text x="34" y="92">9</text>';
+        if (f) h += aig(f.mn % 720 / 2, 38, 8, 'txt') + aig(f.mn % 60 * 6, 58, 5, coul) + '<circle cx="85" cy="85" r="7" style="fill:var(--so-txt)"/>';
+        return '<div class="so-t"><h3>Heure de fin</h3><i>' + (f ? f.source : '') + '</i><div class="so-hor">' + h + '</svg></div><b class="so-heure' + (f && f.tard ? ' tard' : '') + '">' + (f ? heureTxt(f.mn) : VIDE) + '</b></div>';
+    }
+    // Champ de saisie qui montre en grisé la valeur connue de l'appli tant que rien n'est saisi
+    const soChamp = (h, connu) => connu === null || connu === undefined || connu === VIDE ? h : h.replace('placeholder="À saisir"', 'placeholder="' + connu + '"');
     const soVal = v => v.charAt(0) === '<' ? v : '<b>' + v + '</b>';
     const soLignes = l => l.map(([t, v]) => '<div><span>' + t + '</span>' + soVal(v) + '</div>').join('');
     const soMini = (titre, sous, l) => '<div class="so-t"><h3>' + titre + '</h3><i>' + sous + '</i><div class="so-mi">' + soLignes(l) + '</div></div>';
@@ -21387,7 +21427,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const ligne = (t, l, k) => { const n = l.map(x => x[k]).filter(x => !manque(x)); return [t].concat(l.map(x => nb(x[k])), [n.length ? nb(n.reduce((x, y) => x + y, 0)) : VIDE]); };
             const nuit = ch.colis_h_nuit;
             return { volume: soBarres(d => val(d, 'activite').total, 'colis'), unite: 'colis à préparer', objectif: soObjectif(nb(val(jour, 'activite').total), 'colis', soCapacites(), 'Capacité par équipe'),
-                tuiles: [soAt(), soAnneau('Absents', 'du jour', auj.e ? nb(auj.a) : VIDE, 'Effectif ' + (auj.e ? nb(auj.e) : VIDE), auj.e ? (auj.a ? taux : 1) : 0, auj.a ? 'ambre' : 'vert'),
+                tuiles: [soAt(), soEquipes('Absents', 'du jour, effectif ' + (auj.e ? nb(auj.e) : VIDE), val(jour, 'planning_matin').absents, val(jour, 'planning_am').absents),
                     soAnneau('Absentéisme', 'du jour', pc(taux), 'Semaine ' + pc(tauxAbs(ts.a, ts.e)), taux === null ? 0 : taux || 1, taux ? 'ambre' : 'vert'),
                     soMini('Réappro', 'stockage, ' + jj(v), [['Matin', nb(ch.reappro_matin, 1)], ['Après-midi', nb(ch.reappro_am, 1)], ['Nuit', nb(ch.reappro_nuit, 1)]])],
                 prod: ["Point Prod'", 'colis par heure' + (manque(nuit) ? '' : ', nuit ' + nb(nuit, 1)), soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10)],
@@ -21397,13 +21437,15 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         },
         sqa() {
             const v = veilleTravaillee(jour), l = val(v, 'litiges'), tot = somme(l.matin, l.am, l.nuit), x = calculActivite(jour);
+            const pm = val(jour, 'planning_matin').absents, pa = val(jour, 'planning_am').absents; // plannings, corrigés par la saisie
+            const abs5 = saisiNb('sqa_absents_5h') ?? pm, abs13 = saisiNb('sqa_absents_13h') ?? pa, fin = soFinPrevue(jour);
             const deux = (t, k) => [t, S('sqa_' + k + '_5h', t + ' 5h'), S('sqa_' + k + '_13h', t + ' 13h')];
-            return { volume: soBarres(d => val(d, 'activite').total, 'colis'), unite: 'colis à préparer', objectif: soObjectif(nb(x.a.total), 'colis', soCapacites(), 'Capacité par équipe'),
-                tuiles: [soAt(), soMini('Absents', 'du jour', [['5h', S('sqa_absents_5h', 'Absents 5h')], ['13h', S('sqa_absents_13h', 'Absents 13h')]]),
+            return { cinq: true, volume: soBarres(d => val(d, 'activite').total, 'colis'), unite: 'colis à préparer', objectif: soObjectif(nb(x.a.total), 'colis', soCapacites(), 'Capacité par équipe'),
+                tuiles: [soAt(), soEquipes('Absents', 'du jour', abs5, abs13, [soChamp(S('sqa_absents_5h', 'Absents 5h'), nb(pm)).replace('À saisir', '?'), soChamp(S('sqa_absents_13h', 'Absents 13h'), nb(pa)).replace('À saisir', '?')]),
                     soAnneau('Litiges', 'client, ' + jj(v), nb(tot), 'Matin ' + nb(l.matin) + ', AM ' + nb(l.am) + ', Nuit ' + nb(l.nuit), manque(tot) ? 0 : 1, tot ? 'ambre' : 'vert'),
-                    soAnneau('Avance', 'théorique', nb(x.avance), 'colis', x.avance === null ? 0 : 1, x.avance < 0 ? 'rouge' : 'vert')],
+                    soAnneau('Avance', 'théorique', nb(x.avance), 'colis', x.avance === null ? 0 : 1, x.avance < 0 ? 'rouge' : 'vert'), soHorloge()],
                 prod: ["Point Prod'", 'colis par heure', soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10)],
-                detail: soDetail('Activité du jour', '<div class="so-l">' + soLignes([['Avance de la veille', nb(x.a.avance)], ['Reste à faire à 5h', nb(x.reste)], ['Export du jour', nb(x.a.export)], ['Reste après-midi', nb(x.a.reste_am)], ['Export après-midi', nb(x.a.export_am)], ['Heure de fin', S('sqa_heure_fin', 'Heure de fin', 'texte')]]) + '</div>'
+                detail: soDetail('Activité du jour', '<div class="so-l">' + soLignes([['Avance de la veille', nb(x.a.avance)], ['Reste à faire à 5h', nb(x.reste)], ['Export du jour', nb(x.a.export)], ['Reste après-midi', nb(x.a.reste_am)], ['Export après-midi', nb(x.a.export_am)], ['Heure de fin', soChamp(S('sqa_heure_fin', 'Heure de fin', 'texte'), fin && heureTxt(fin.mn))]]) + '</div>'
                     + soTable(['', '5h', '13h'], [deux('Effectif', 'effectif'), deux('Débords au démarrage', 'debords'), ['Situations à risque', S('sqa_situations', 'Situations à risque'), '']])) };
         },
         gv() {
@@ -21454,7 +21496,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const zone = $('#brImpression'), racineHtml = document.documentElement, page = document.createElement('style');
         zone.innerHTML = '<h1>' + SO_NOMS[partie] + ' · ' + esc(jourFr(jour)) + '</h1><div class="so">' + $('#soCorps').outerHTML.replace(' id="soCorps"', '') + '</div>';
         const saisies = $('#soCorps').querySelectorAll('[data-cle]');
-        zone.querySelectorAll('[data-cle]').forEach((i, k) => { const t = i.tagName === 'TEXTAREA', b = document.createElement(t ? 'p' : 'b'); b.textContent = saisies[k].value || (t ? '' : '…………'); if (t) b.style.whiteSpace = 'pre-wrap'; i.replaceWith(b); });
+        zone.querySelectorAll('[data-cle]').forEach((i, k) => { const t = i.tagName === 'TEXTAREA', b = document.createElement(t ? 'p' : 'b'); b.textContent = saisies[k].value || (t ? '' : /\d/.test(i.placeholder) ? i.placeholder : '…………'); if (t) b.style.whiteSpace = 'pre-wrap'; i.replaceWith(b); });
         page.textContent = '@page{size:A4 landscape;margin:8mm}#brImpression{width:1636px!important}';
         document.head.appendChild(page);
         zone.style.cssText = 'display:block;position:absolute;left:-9999px;top:0;width:1636px';
