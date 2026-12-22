@@ -20704,9 +20704,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         // Un onglet par jour de la semaine, réutilisé chaque semaine : seuls la veille travaillée et aujourd'hui sont sûrs
         chargement: { jours: () => [veilleTravaillee(aujourdhui()), aujourdhui()], lire(ws) {
             let camions = 0;
-            for (let r = 21; r <= 81; r++) { const c = cel(ws, r, 1); if (c && c.t === 'n') camions++; }
+            for (let r = 21; r <= 81; r++) { const c = cel(ws, r, 1); if (c && c.t !== 'z' && String(c.v ?? '').trim() !== '') camions++; } // NBVAL, comme l'Excel : n° ou texte
             const pal = nombre(cel(ws, 77, 26));
-            return { camions, raq: div(nombre(cel(ws, 15, 19)), pal), ral: div(nombre(cel(ws, 14, 19)), pal),
+            // case vide = 0, comme dans l'Excel
+            return { camions, raq: div(nombre(cel(ws, 15, 19)) || 0, pal), ral: div(nombre(cel(ws, 14, 19)) || 0, pal),
                      ponct_transport: taux(cel(ws, 11, 22)), ponct_entrepot: taux(cel(ws, 11, 24)), pal_cherchees: taux(cel(ws, 77, 27)) };
         } },
         mercareon: { lire(ws, iso, n) {
