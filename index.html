@@ -21088,6 +21088,60 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             message(ko.length ? ko.map(f => '<b>' + esc(COURTS[f.source] || f.libelle) + '</b> : ' + esc(resultats[f.source].texte)).join('<br>') : 'Tout est à jour.', ko.length ? 'r' : 'v');
         }
         if (ecranOuvert()) indCharger(false);
+        if (!auto && !ko.length) historique(aLire);
+    }
+    // ---------- jours passés : une seule fois par poste et par fichier, après un clic sur « Mettre à jour » ----------
+    // La relecture courante remonte de quelques jours ; ici on complète depuis le 1er janvier ce que la base n'a pas encore,
+    // mois par mois en partant du plus récent, sans bloquer l'écran. Interrompu : reprend au clic suivant.
+    const CLE_HISTO = 'mc_ind_histo';
+    let histoEnCours = false;
+    const lireBase = (du, au) => new Promise((ok, ko) => google.script.run
+        .withSuccessHandler(r => r && r.success ? ok(r.jours || {}) : ko(new Error((r && r.error) || '?'))).withFailureHandler(ko).briefLire(du, au));
+    async function historique(sources) {
+        if (histoEnCours) return;
+        const auj = aujourdhui(), debut = isoPlus(auj, -31).slice(0, 4) + '-01-01', marque = f => debut + ' ' + f.chemin;
+        let faits = {}; try { faits = JSON.parse(localStorage.getItem(CLE_HISTO)) || {}; } catch (e) {}
+        const aFaire = sources.filter(f => (PARSEURS[f.source] || {}).recul && faits[f.source] !== marque(f));
+        if (!aFaire.length) return;
+        histoEnCours = true;
+        let ajoutes = 0;
+        const absents = new Set(), refus = new Set();
+        try {
+            const base = {};
+            for (let d = debut; d < auj; d = isoPlus(d, 180)) Object.assign(base, await lireBase(d, isoPlus(d, 179)));
+            const mois = {}; // aaaa-mm → source → jours manquants
+            aFaire.forEach(f => {
+                const fin = isoPlus(auj, -PARSEURS[f.source].recul);
+                for (let d = debut; d < fin; d = isoPlus(d, 1)) if (jourSem(d) && !(base[d] || {})[f.source]) {
+                    const m = mois[d.slice(0, 7)] = mois[d.slice(0, 7)] || {}; (m[f.source] = m[f.source] || []).push(d);
+                }
+            });
+            for (const m of Object.keys(mois).sort().reverse()) {
+                message('Chiffres du jour à jour. Lecture des jours passés : ' + MOIS[Number(m.slice(5)) - 1] + '…', 'a');
+                for (const f of aFaire) {
+                    const parChemin = {};
+                    (mois[m][f.source] || []).forEach(d => { const c = remplir(f.chemin, d); (parChemin[c] = parChemin[c] || []).push(d); });
+                    for (const chemin of Object.keys(parChemin)) {
+                        await new Promise(ok => setTimeout(ok, 50)); // laisse la main à l'écran
+                        let fichier;
+                        try { fichier = await ouvrir(chemin); } catch (e) { absents.add(segments(chemin).pop()); continue; }
+                        try {
+                            const x = await extraire(f, fichier, parChemin[chemin]);
+                            if (x.lignes.length) ajoutes += await envoyerTout(f, x.lignes, fichier.name);
+                        } catch (e) { refus.add(f.source); }
+                    }
+                }
+                if (ecranOuvert()) indCharger(false);
+            }
+            aFaire.forEach(f => { if (!refus.has(f.source)) faits[f.source] = marque(f); });
+            try { localStorage.setItem(CLE_HISTO, JSON.stringify(faits)); } catch (e) {}
+            const l = [...absents];
+            message('Tout est à jour, jours passés compris.' + (l.length ? ' Fichiers introuvables : ' + esc(l.slice(0, 4).join(', ')) + (l.length > 4 ? ' et ' + (l.length - 4) + ' autres' : '') + '.' : '')
+                + (refus.size ? ' Lecture incomplète : ' + esc([...refus].map(x => COURTS[x] || x).join(', ')) + ', recliquez sur « Mettre à jour ».' : ''), l.length || refus.size ? 'a' : 'v');
+        } catch (e) { message('Jours passés non lus : ' + esc((e && e.message) || e), 'r'); }
+        histoEnCours = false;
+        Object.keys(vus).forEach(j => { delete vus[j]; });
+        if (ecranOuvert()) indCharger(false);
     }
     // Fichier choisi à la main : tous les jours de la plage qui correspondent à ce nom de fichier
     async function unFichier(f, fichier) {
@@ -21350,7 +21404,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
     // Semaine du brief, du lundi au samedi : le jour affiché est surligné à sa place
     function soBarres(lire, unite) {
-        const jours = [0, 1, 2, 3, 4, 5].map(i => isoPlus(lundiDe(jour), i)), W = 880, H = 250, bas = 205, haut = 34, max = Math.max(1, ...jours.map(d => lire(d) || 0)) * 1.05, pas = (W - 30) / jours.length;
+        const jours = semaineDe(jour), W = 880, H = 250, bas = 205, haut = 34, max = Math.max(1, ...jours.map(d => lire(d) || 0)) * 1.05, pas = (W - 30) / jours.length;
         return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Volume par jour">' + jours.map((d, i) => {
             const v = lire(d), a = d === jour ? ' a' : '', x = 15 + i * pas, l = Math.min(76, pas - 26), h = (v || 0) / max * (bas - haut), X = x + (pas - l) / 2, y = bas - h, m = x + pas / 2, c = Math.min(4, h);
             return '<g><title>' + jourFr(d) + ' : ' + nb(v) + ' ' + unite + '</title>'
@@ -21362,19 +21416,23 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     // Objectif des équipes en colis par heure (Gaël, 22/12/2026)
     const OBJ_COLIS_H = 130;
     // series = [[nom, couleur, jour → valeur]] ; pas = graduation ; seuil (à ne pas dépasser) ou obj (à atteindre) facultatifs
-    function soCourbe(fin, series, pas, seuil, obj) {
-        const jours = soJours(fin, 6, d => series.map(s => s[2](d))), vals = series.flatMap(s => jours.map(s[2])).filter(v => !manque(v));
+    // sem : semaine de « fin », du lundi au samedi comme le Point Volume (le lundi, c'est la semaine d'avant) ; sinon 6 derniers jours
+    const semaineDe = d => [0, 1, 2, 3, 4, 5].map(i => isoPlus(lundiDe(d), i));
+    function soCourbe(fin, series, pas, seuil, obj, sem) {
+        const jours = sem ? semaineDe(fin) : soJours(fin, 6, d => series.map(s => s[2](d))), vals = series.flatMap(s => jours.map(s[2])).filter(v => !manque(v));
         if (!vals.length) return '<div class="so-vide">Pas encore de chiffres</div>';
         let min = Math.floor(Math.min(...vals, obj ? obj - pas : Infinity) / pas) * pas, max = Math.ceil(Math.max(...vals, seuil || 0, obj ? obj + pas : 0) / pas) * pas;
         if (max === min) max += pas;
         const W = 640, H = 250, g = 52, dr = series.length > 1 ? 138 : 34, haut = 22, bas = 212;
-        const X = i => g + 18 + i * (W - g - dr - 18) / Math.max(1, jours.length - 1), Y = v => bas - (v - min) / (max - min) * (bas - haut);
+        const X = i => g + (sem ? 38 : 18) + i * (W - g - dr - (sem ? 64 : 18)) / Math.max(1, jours.length - 1), Y = v => bas - (v - min) / (max - min) * (bas - haut);
         let h = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Évolution par jour">';
+        const auj = sem ? jours.indexOf(jour) : -1, a = i => i === auj ? ' a' : '';
+        if (auj >= 0) h += '<rect x="' + (X(auj) - 37) + '" y="0" width="74" height="' + H + '" rx="8" style="fill:var(--so-bande)"/>';
         if (obj) h += '<path d="M' + g + ' ' + haut + 'H' + (W - dr + 14) + 'V' + Y(obj) + 'H' + g + 'z" style="fill:var(--so-vert);opacity:.1"/>';
         [min, (min + max) / 2, max].filter(v => !obj || Math.abs(Y(v) - Y(obj)) > 20).forEach(v => { h += '<path d="M' + g + ' ' + Y(v) + 'H' + (W - dr + 14) + '" style="stroke:var(--so-trait)"/><text x="' + (g - 8) + '" y="' + (Y(v) + 5) + '" class="x">' + nb(v, 1) + '</text>'; });
         if (seuil) h += '<path d="M' + g + ' ' + Y(seuil) + 'H' + (W - dr + 14) + '" style="stroke:var(--so-rouge)" stroke-width="2" stroke-dasharray="7 5"/><text x="' + (g + 6) + '" y="' + (Y(seuil) + 20) + '">Seuil ' + seuil + ' %</text>';
         if (obj) h += '<path d="M' + g + ' ' + Y(obj) + 'H' + (W - dr + 14) + '" style="stroke:var(--so-vert)" stroke-width="2.5" stroke-dasharray="7 5"/><text x="' + (g - 8) + '" y="' + (Y(obj) + 6) + '" class="x o">' + obj + '</text>';
-        jours.forEach((d, i) => { h += '<text x="' + X(i) + '" y="' + (bas + 28) + '" class="d">' + jj(d) + '</text>'; });
+        jours.forEach((d, i) => { h += '<text x="' + X(i) + '" y="' + (bas + 28) + '" class="d' + a(i) + '">' + (sem ? soJourCourt(d) + ' ' + Number(d.slice(8)) : jj(d)) + '</text>'; });
         const fins = [];
         series.forEach(([n, coul, lire]) => {
             const p = jours.map((d, i) => [X(i), lire(d), d]).filter(q => !manque(q[1])).map(q => [q[0], Y(q[1]), q[1], q[2]]);
@@ -21467,11 +21525,17 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         return soAnneau('Jours sans AT', s.d === VIDE ? '' : 'Dernier le ' + s.d.slice(0, 5), s.n, 'jours', s.n === VIDE ? 0 : 1, 'vert');
     }
     const soCapacites = () => { const x = calculActivite(jour); return [['Nuit', nb(x.a.capacite_nuit)]].concat(samedi(jour) ? [['Équipe du samedi', nb(x.p.capacite_5h)]] : [['Matin', nb(x.p.capacite_5h)], ['Après-midi', nb(x.p.capacite_13h)]]); };
-    const soProd = (v, k1, n1, k2, n2, pas, obj) => soCourbe(v, [[n1, 'l1', d => val(d, 'colis_heure')[k1]], [n2, 'l2', d => val(d, 'colis_heure')[k2]]], pas, 0, obj);
+    const soProd = (v, k1, n1, k2, n2, pas, obj) => soCourbe(v, [[n1, 'l1', d => val(d, 'colis_heure')[k1]], [n2, 'l2', d => val(d, 'colis_heure')[k2]]], pas, 0, obj, true);
 
+    // Colis Heure du vendredi et du samedi : remplis le lundi suivant (Gaël, 22/12/2026). En attendant : dernier jour rempli
+    function veilleColis() {
+        const v = veilleTravaillee(jour);
+        for (let d = v, i = 0; i < 5; i++, d = veilleTravaillee(d)) { const c = val(d, 'colis_heure'); if (c.colis_prepares > 0 || !manque(c.colis_h_matin)) return d; }
+        return v;
+    }
     const SO = {
         rae() {
-            const v = veilleTravaillee(jour), ch = val(v, 'colis_heure'), lun = lundiDe(jour), jours = [0, 1, 2, 3, 4, 5].map(i => isoPlus(lun, i));
+            const v = veilleTravaillee(jour), vc = veilleColis(), ch = val(vc, 'colis_heure'), lun = lundiDe(jour), jours = [0, 1, 2, 3, 4, 5].map(i => isoPlus(lun, i));
             const m = jours.map(d => val(d, 'planning_matin')), a = jours.map(d => val(d, 'planning_am'));
             const cumul = l => l.reduce((t, x) => manque(x.effectif) ? t : { e: t.e + x.effectif, a: t.a + (x.absents || 0) }, { e: 0, a: 0 });
             const tj = jours.map((d, i) => cumul([m[i], a[i]])), ts = cumul(m.concat(a)), auj = cumul([val(jour, 'planning_matin'), val(jour, 'planning_am')]), taux = tauxAbs(auj.a, auj.e);
@@ -21480,8 +21544,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             return { volume: soBarres(d => val(d, 'activite').total, 'colis'), unite: 'colis à préparer', objectif: soObjectif(nb(val(jour, 'activite').total), 'colis', soCapacites(), 'Capacité par équipe'),
                 tuiles: [soAt(), soEquipes('Absents', 'du jour, effectif ' + (auj.e ? nb(auj.e) : VIDE), val(jour, 'planning_matin').absents, val(jour, 'planning_am').absents),
                     soAnneau('Absentéisme', 'du jour', pc(taux), 'Semaine ' + pc(tauxAbs(ts.a, ts.e)), taux === null ? 0 : taux || 1, taux ? 'ambre' : 'vert'),
-                    soMini('Réappro', 'stockage, ' + jj(v), [['Matin', nb(ch.reappro_matin, 1)], ['Après-midi', nb(ch.reappro_am, 1)], ['Nuit', nb(ch.reappro_nuit, 1)]])],
-                prod: ["Point Prod'", 'colis par heure, objectif ' + OBJ_COLIS_H + (manque(nuit) ? '' : ', nuit ' + nb(nuit, 1)), soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10, OBJ_COLIS_H)],
+                    soMini('Réappro', 'stockage, ' + jj(vc), [['Matin', nb(ch.reappro_matin, 1)], ['Après-midi', nb(ch.reappro_am, 1)], ['Nuit', nb(ch.reappro_nuit, 1)]])],
+                prod: ["Point Prod'", 'colis/h, semaine ' + remplir('{s}', v) + ', objectif ' + OBJ_COLIS_H + (manque(nuit) ? '' : ', nuit ' + nb(nuit, 1)), soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10, OBJ_COLIS_H)],
                 detail: soDetail('Personnel de la semaine ' + remplir('{s}', jour), soTable([''].concat(jours.map(soJourCourt), ['Total']), [
                     ligne('Effectif matin', m, 'effectif'), ligne('Absents matin', m, 'absents'), ligne('Effectif après-midi', a, 'effectif'), ligne('Absents après-midi', a, 'absents'),
                     ['Absentéisme'].concat(tj.map(x => pc(tauxAbs(x.a, x.e))), [pc(tauxAbs(ts.a, ts.e))])], jours.indexOf(jour) + 1 || -1)) };
@@ -21496,27 +21560,27 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 tuiles: [soAt(), soEquipes('Absents', 'du jour', abs5, abs13, [soChamp(S('sqa_absents_5h', 'Absents 5h'), nb(pm)).replace('À saisir', '?'), soChamp(S('sqa_absents_13h', 'Absents 13h'), nb(pa)).replace('À saisir', '?')]),
                     soAnneau('Litiges', 'client, ' + jj(v), nb(tot), 'Matin ' + nb(l.matin) + ', AM ' + nb(l.am) + ', Nuit ' + nb(l.nuit), manque(tot) ? 0 : 1, tot ? 'ambre' : 'vert'),
                     soAnneau('Avance', 'théorique', nb(x.avance), 'colis', x.avance === null ? 0 : 1, x.avance < 0 ? 'rouge' : 'vert'), soHorloge()],
-                prod: ["Point Prod'", 'colis par heure, objectif ' + OBJ_COLIS_H, soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10, OBJ_COLIS_H)],
+                prod: ["Point Prod'", 'colis/h, semaine ' + remplir('{s}', v) + ', objectif ' + OBJ_COLIS_H, soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10, OBJ_COLIS_H)],
                 detail: soDetail('Activité du jour', '<div class="so-l">' + soLignes([['Avance de la veille', nb(x.a.avance)], ['Reste à faire à ' + h1, nb(x.reste)], ['Export du jour', nb(x.a.export)], ['Reste après-midi', nb(x.a.reste_am)], ['Export après-midi', nb(x.a.export_am)], ['Heure de fin', soChamp(S('sqa_heure_fin', 'Heure de fin', 'texte'), fin && heureTxt(finEq))]]) + '</div>'
                     + soTable(sam ? ['', h1] : ['', h1, '13h'], [deux('Effectif', 'effectif'), deux('Débords au démarrage', 'debords'), ['Situations à risque', S('sqa_situations', 'Situations à risque')].concat(sam ? [] : [''])])) };
         },
         gv() {
-            const v = veilleTravaillee(jour), nc = calculNc(v), me = val(jour, 'mercareon'), occ = val(jour, 'occupation').taux, al = saisiNb('gv_allees');
+            const v = veilleColis(), nc = calculNc(v), me = val(jour, 'mercareon'), occ = val(jour, 'occupation').taux, al = saisiNb('gv_allees');
             return { volume: soBarres(d => val(d, 'mercareon').reception, 'palettes'), unite: 'palettes en réception',
                 objectif: soObjectif(nb(me.reception), 'palettes', [['Dont flux', nb(me.flux)], ['Conso', S('gv_conso', 'Conso')], ['Ménissez', S('gv_menissez', 'Ménissez')], ['Gerbés S', S('gv_gerbes_s', 'Gerbés S')]]),
-                tuiles: [soAt(), soAnneau('Taux NC', 'Objectif &lt; 0,02 %', pc(nc, 3), nb(val(v, 'litiges').gv) + ' colis en litige', nc === null ? 0 : 1, nc < SEUIL_NC ? 'vert' : 'rouge'),
+                tuiles: [soAt(), soAnneau('Taux NC', 'Objectif &lt; 0,02 %', pc(nc, 3), nb(val(v, 'litiges').gv) + ' en litige le ' + jj(v), nc === null ? 0 : 1, nc < SEUIL_NC ? 'vert' : 'rouge'),
                     soAnneau('Occupation', 'du stock', pc(occ), 'Seuil 95 %', occ, occ >= SEUIL_OCC ? 'rouge' : 'vert'),
                     soAnneau('Inventaire', 'allées contrôlées', pc(al === null ? null : al / ALLEES, 0), (al === null ? '' : nb(al) + ' ') + 'sur ' + ALLEES + ' allées', al === null ? 0 : al / ALLEES, 'vert')],
                 prod: ['Point Stock', "taux d'occupation en %", soCourbe(jour, [['Occupation', 'l1', d => { const t = val(d, 'occupation').taux; return manque(t) ? null : t * 100; }]], 10, SEUIL_OCC * 100)],
                 detail: soDetail('Qualité et stock', '<div class="so-l un">' + soLignes([['Colis préparés le ' + jj(v), nb(val(v, 'colis_heure').colis_prepares)], ['Taux de service', S('gv_taux_service', 'Taux de service', '', '%')], ['Allées contrôlées', S('gv_allees', 'Allées contrôlées')], ['Fiabilité pickings', S('gv_fiabilite', 'Fiabilité pickings', '', '%')], ['Casse', S('gv_casse', 'Casse')]]) + '</div>') };
         },
         expe() {
-            const v = veilleTravaillee(jour), ch = val(v, 'colis_heure'), s = val(v, 'chargement'), ponct = (t, x) => soAnneau(t, 'ponctualité, ' + jj(v), pc(x), '', x, x >= SEUIL_PONCT ? 'vert' : 'ambre');
+            const v = veilleTravaillee(jour), vc = veilleColis(), ch = val(vc, 'colis_heure'), s = val(v, 'chargement'), ponct = (t, x) => soAnneau(t, 'ponctualité, ' + jj(v), pc(x), '', x, x >= SEUIL_PONCT ? 'vert' : 'ambre');
             return { cinq: true, volume: soBarres(d => val(d, 'chargement').camions, 'camions'), unite: 'camions à charger',
-                objectif: soObjectif(nb(val(jour, 'chargement').camions), 'camions', [['Réception', nb(ch.pal_h_reception, 1)], ['Expédition', nb(ch.pal_h_expedition, 1)]], 'Palettes par heure, ' + jj(v)),
+                objectif: soObjectif(nb(val(jour, 'chargement').camions), 'camions', [['Réception', nb(ch.pal_h_reception, 1)], ['Expédition', nb(ch.pal_h_expedition, 1)]], 'Palettes par heure, ' + jj(vc)),
                 tuiles: [soAt(), ponct('Transport', s.ponct_transport), ponct('Entrepôt', s.ponct_entrepot),
                     soAnneau('Pal. cherchées', jj(v), pc(s.pal_cherchees), '', manque(s.pal_cherchees) ? 0 : s.pal_cherchees || 1, s.pal_cherchees ? 'ambre' : 'vert'), soMini('RAQ / RAL', jj(v), [['RAQ', pc(s.raq)], ['RAL', pc(s.ral)]])],
-                prod: ["Point Prod'", 'palettes par heure', soProd(v, 'pal_h_reception', 'Réception', 'pal_h_expedition', 'Expédition', 5)], detail: '' };
+                prod: ["Point Prod'", 'palettes/h, semaine ' + remplir('{s}', v), soProd(v, 'pal_h_reception', 'Réception', 'pal_h_expedition', 'Expédition', 5)], detail: '' };
         }
     };
     function soVue() {
