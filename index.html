@@ -4125,6 +4125,7 @@ html.mc-sombre .so{--so-txt:#eee9de;--so-gris:#b3aa98;--so-fond:#23201c;--so-tui
 .so.so-etroit{grid-template-columns:minmax(0,1fr)}.so-etroit .so-main{grid-template-rows:none;gap:34px}.so-etroit .so-rg{grid-template-columns:minmax(0,1fr);gap:34px}.so-etroit .so-tuiles{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.so-etroit .so-t{padding-bottom:16px}
 .so-etroit .so-bas{flex-direction:column}.so-etroit .so-nf.det>div{overflow-x:auto}.so-etroit .so-obj{flex-wrap:wrap;justify-content:center;gap:18px}.so-etroit .so-eq{min-width:240px}.so-etroit .so-brs{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.so-etroit .so-brs .so-br{padding:13px 4px;font-size:18px}
 .so-brs{display:grid;gap:13px}
+.so svg text.o{fill:var(--so-vert);font-weight:800;font-size:18px}
 /* SQA à part ; RAE, GV et Expédition forment un même brief */
 .so-seul{margin-bottom:14px}.so-etroit .so-seul{grid-column:1/-1;margin-bottom:0}
 #brImpression{display:none}
@@ -21358,17 +21359,21 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 + '<text x="' + m + '" y="' + (y - 8) + '" class="v' + a + '">' + nb(v) + '</text><text x="' + m + '" y="' + (bas + 28) + '" class="d' + a + '">' + soJourCourt(d) + ' ' + jj(d) + '</text></g>';
         }).join('') + '<path d="M15 ' + bas + 'H' + (W - 15) + '" style="stroke:var(--so-cadre)"/></svg>';
     }
-    // series = [[nom, couleur, jour → valeur]] ; pas = graduation ; seuil facultatif
-    function soCourbe(fin, series, pas, seuil) {
+    // Objectif des équipes en colis par heure (Gaël, 22/12/2026)
+    const OBJ_COLIS_H = 130;
+    // series = [[nom, couleur, jour → valeur]] ; pas = graduation ; seuil (à ne pas dépasser) ou obj (à atteindre) facultatifs
+    function soCourbe(fin, series, pas, seuil, obj) {
         const jours = soJours(fin, 6, d => series.map(s => s[2](d))), vals = series.flatMap(s => jours.map(s[2])).filter(v => !manque(v));
         if (!vals.length) return '<div class="so-vide">Pas encore de chiffres</div>';
-        let min = Math.floor(Math.min(...vals) / pas) * pas, max = Math.ceil(Math.max(...vals, seuil || 0) / pas) * pas;
+        let min = Math.floor(Math.min(...vals, obj ? obj - pas : Infinity) / pas) * pas, max = Math.ceil(Math.max(...vals, seuil || 0, obj ? obj + pas : 0) / pas) * pas;
         if (max === min) max += pas;
         const W = 640, H = 250, g = 52, dr = series.length > 1 ? 138 : 34, haut = 22, bas = 212;
         const X = i => g + 18 + i * (W - g - dr - 18) / Math.max(1, jours.length - 1), Y = v => bas - (v - min) / (max - min) * (bas - haut);
         let h = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Évolution par jour">';
-        [min, (min + max) / 2, max].forEach(v => { h += '<path d="M' + g + ' ' + Y(v) + 'H' + (W - dr + 14) + '" style="stroke:var(--so-trait)"/><text x="' + (g - 8) + '" y="' + (Y(v) + 5) + '" class="x">' + nb(v, 1) + '</text>'; });
+        if (obj) h += '<path d="M' + g + ' ' + haut + 'H' + (W - dr + 14) + 'V' + Y(obj) + 'H' + g + 'z" style="fill:var(--so-vert);opacity:.1"/>';
+        [min, (min + max) / 2, max].filter(v => !obj || Math.abs(Y(v) - Y(obj)) > 20).forEach(v => { h += '<path d="M' + g + ' ' + Y(v) + 'H' + (W - dr + 14) + '" style="stroke:var(--so-trait)"/><text x="' + (g - 8) + '" y="' + (Y(v) + 5) + '" class="x">' + nb(v, 1) + '</text>'; });
         if (seuil) h += '<path d="M' + g + ' ' + Y(seuil) + 'H' + (W - dr + 14) + '" style="stroke:var(--so-rouge)" stroke-width="2" stroke-dasharray="7 5"/><text x="' + (g + 6) + '" y="' + (Y(seuil) + 20) + '">Seuil ' + seuil + ' %</text>';
+        if (obj) h += '<path d="M' + g + ' ' + Y(obj) + 'H' + (W - dr + 14) + '" style="stroke:var(--so-vert)" stroke-width="2.5" stroke-dasharray="7 5"/><text x="' + (g - 8) + '" y="' + (Y(obj) + 6) + '" class="x o">' + obj + '</text>';
         jours.forEach((d, i) => { h += '<text x="' + X(i) + '" y="' + (bas + 28) + '" class="d">' + jj(d) + '</text>'; });
         const fins = [];
         series.forEach(([n, coul, lire]) => {
@@ -21384,7 +21389,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         fins.sort((a, b) => a.y - b.y);
         if (fins.length === 2 && fins[1].y - fins[0].y < 46) { const m = (fins[0].y + fins[1].y) / 2; fins[0].y = m - 23; fins[1].y = m + 23; }
         const dec = fins.length ? Math.max(0, 18 - fins[0].y) - Math.max(0, fins[fins.length - 1].y - (bas - 14)) : 0;
-        fins.forEach(f => { const x = W - dr + 20, y = f.y + dec; h += '<circle cx="' + (x + 5) + '" cy="' + (y - 8) + '" r="5" style="fill:var(--so-' + f.coul + ')"/><text x="' + (x + 15) + '" y="' + (y - 3) + '">' + f.n + '</text><text x="' + (x + 15) + '" y="' + (y + 18) + '" class="b">' + nb(f.v, 1) + '</text>'; });
+        fins.forEach(f => { const x = W - dr + 20, y = f.y + dec; h += '<circle cx="' + (x + 5) + '" cy="' + (y - 8) + '" r="5" style="fill:var(--so-' + f.coul + ')"/><text x="' + (x + 15) + '" y="' + (y - 3) + '">' + f.n + '</text><text x="' + (x + 15) + '" y="' + (y + 18) + '" class="b"' + (obj ? ' style="fill:var(--so-' + (f.v >= obj ? 'vert' : 'rouge') + ')"' : '') + '>' + nb(f.v, 1) + '</text>'; });
         return h + '</svg>';
     }
     // Anneau : part de 0 à 1 remplie ; vide si pas de chiffre
@@ -21460,7 +21465,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         return soAnneau('Jours sans AT', s.d === VIDE ? '' : 'Dernier le ' + s.d.slice(0, 5), s.n, 'jours', s.n === VIDE ? 0 : 1, 'vert');
     }
     const soCapacites = () => { const x = calculActivite(jour); return [['Nuit', nb(x.a.capacite_nuit)]].concat(samedi(jour) ? [['Équipe du samedi', nb(x.p.capacite_5h)]] : [['Matin', nb(x.p.capacite_5h)], ['Après-midi', nb(x.p.capacite_13h)]]); };
-    const soProd = (v, k1, n1, k2, n2, pas) => soCourbe(v, [[n1, 'l1', d => val(d, 'colis_heure')[k1]], [n2, 'l2', d => val(d, 'colis_heure')[k2]]], pas);
+    const soProd = (v, k1, n1, k2, n2, pas, obj) => soCourbe(v, [[n1, 'l1', d => val(d, 'colis_heure')[k1]], [n2, 'l2', d => val(d, 'colis_heure')[k2]]], pas, 0, obj);
 
     const SO = {
         rae() {
@@ -21474,7 +21479,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 tuiles: [soAt(), soEquipes('Absents', 'du jour, effectif ' + (auj.e ? nb(auj.e) : VIDE), val(jour, 'planning_matin').absents, val(jour, 'planning_am').absents),
                     soAnneau('Absentéisme', 'du jour', pc(taux), 'Semaine ' + pc(tauxAbs(ts.a, ts.e)), taux === null ? 0 : taux || 1, taux ? 'ambre' : 'vert'),
                     soMini('Réappro', 'stockage, ' + jj(v), [['Matin', nb(ch.reappro_matin, 1)], ['Après-midi', nb(ch.reappro_am, 1)], ['Nuit', nb(ch.reappro_nuit, 1)]])],
-                prod: ["Point Prod'", 'colis par heure' + (manque(nuit) ? '' : ', nuit ' + nb(nuit, 1)), soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10)],
+                prod: ["Point Prod'", 'colis par heure, objectif ' + OBJ_COLIS_H + (manque(nuit) ? '' : ', nuit ' + nb(nuit, 1)), soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10, OBJ_COLIS_H)],
                 detail: soDetail('Personnel de la semaine ' + remplir('{s}', jour), soTable([''].concat(jours.map(soJourCourt), ['Total']), [
                     ligne('Effectif matin', m, 'effectif'), ligne('Absents matin', m, 'absents'), ligne('Effectif après-midi', a, 'effectif'), ligne('Absents après-midi', a, 'absents'),
                     ['Absentéisme'].concat(tj.map(x => pc(tauxAbs(x.a, x.e))), [pc(tauxAbs(ts.a, ts.e))])], jours.indexOf(jour) + 1 || -1)) };
@@ -21488,7 +21493,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 tuiles: [soAt(), soEquipes('Absents', 'du jour', abs5, abs13, [soChamp(S('sqa_absents_5h', 'Absents 5h'), nb(pm)).replace('À saisir', '?'), soChamp(S('sqa_absents_13h', 'Absents 13h'), nb(pa)).replace('À saisir', '?')]),
                     soAnneau('Litiges', 'client, ' + jj(v), nb(tot), 'Matin ' + nb(l.matin) + ', AM ' + nb(l.am) + ', Nuit ' + nb(l.nuit), manque(tot) ? 0 : 1, tot ? 'ambre' : 'vert'),
                     soAnneau('Avance', 'théorique', nb(x.avance), 'colis', x.avance === null ? 0 : 1, x.avance < 0 ? 'rouge' : 'vert'), soHorloge()],
-                prod: ["Point Prod'", 'colis par heure', soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10)],
+                prod: ["Point Prod'", 'colis par heure, objectif ' + OBJ_COLIS_H, soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10, OBJ_COLIS_H)],
                 detail: soDetail('Activité du jour', '<div class="so-l">' + soLignes([['Avance de la veille', nb(x.a.avance)], ['Reste à faire à 5h', nb(x.reste)], ['Export du jour', nb(x.a.export)], ['Reste après-midi', nb(x.a.reste_am)], ['Export après-midi', nb(x.a.export_am)], ['Heure de fin', soChamp(S('sqa_heure_fin', 'Heure de fin', 'texte'), fin && heureTxt(finEq))]]) + '</div>'
                     + soTable(['', '5h', '13h'], [deux('Effectif', 'effectif'), deux('Débords au démarrage', 'debords'), ['Situations à risque', S('sqa_situations', 'Situations à risque'), '']])) };
         },
