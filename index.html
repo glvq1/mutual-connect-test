@@ -21117,7 +21117,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const pc = (v, dec) => v === null || v === undefined ? VIDE : nb(v * 100, dec === undefined ? 1 : dec) + ' %';
     const jourFr = iso => { const j = JOURS[jourSem(iso)]; return j.charAt(0).toUpperCase() + j.slice(1) + ' ' + dateFr(iso); };
     const veilleFr = () => jourFr(veilleTravaillee(jour)).slice(0, -5);
-    const val = (iso, source) => (((donnees || {}).jours || {})[iso] || {})[source] || {};
+    // Samedi : une seule équipe, mélange des deux, gérée sur le planning du matin (Gaël, 22/12/2026) : le planning d'après-midi est ignoré
+    const samedi = iso => jourSem(iso) === 6;
+    const val = (iso, source) => source === 'planning_am' && samedi(iso) ? {} : (((donnees || {}).jours || {})[iso] || {})[source] || {};
     const somme = (...l) => l.some(x => x === null || x === undefined) ? null : l.reduce((a, b) => a + b, 0);
 
     // Briques : ligne, chiffre, carte, tableau, champ à saisir
@@ -21396,21 +21398,21 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const leg = (coul, n, v, ch) => '<div><i style="background:var(--so-' + coul + ')"></i><span>' + n + '</span>' + (ch || '<b>' + nb(v) + '</b>') + '</div>';
         return '<div class="so-t"><h3>' + titre + '</h3><i>' + sous + '</i><div class="so-an eq"><svg viewBox="0 0 170 170" role="img" aria-label="Matin ' + nb(m) + ', après-midi ' + nb(a) + '"><circle cx="85" cy="85" r="76" style="fill:var(--so-fond);stroke:var(--so-trait)" stroke-width="12"/>'
             + (tot === 0 ? arc(1, 0, 'vert') : tot ? arc((m || 0) / tot, 0, 'l1') + arc((a || 0) / tot, (m || 0) / tot, 'l2') : '')
-            + '</svg><div><b>' + nb(tot) + '</b></div></div><div class="so-leg">' + leg('l1', champs ? '5h' : 'Matin', m, champs && champs[0]) + leg('l2', champs ? '13h' : 'AM', a, champs && champs[1]) + '</div></div>';
+            + '</svg><div><b>' + nb(tot) + '</b></div></div><div class="so-leg">' + (samedi(jour) ? leg('l1', 'Équipe', m, champs && champs[0]) : leg('l1', champs ? '5h' : 'Matin', m, champs && champs[0]) + leg('l2', champs ? '13h' : 'AM', a, champs && champs[1])) + '</div></div>';
     }
     // Heures du jour (Prévision) → fins de poste, règle de Gaël : 5,5 = 11h et 19h ; 6,5 = 12h et 20h ; 7,5 = 13h et 21h ; 8,5 = démarrage 4h et fin 22h
-    // (30 min de pause comprises). Sans capacité 13h (samedi) : une seule équipe, fin du matin
+    // (30 min de pause comprises). Samedi : une seule équipe, fin du matin
     const heureTxt = mn => Math.floor(mn / 60) % 24 + 'h' + (mn % 60 ? p2(mn % 60) : '');
-    function soFins(p) {
+    function soFins(p, sam) {
         if (manque(p.heures) || p.heures <= 0) return null;
         const duree = p.heures * 60 + 30, matin = Math.min(13 * 60, 5 * 60 + duree);
-        return { debut: matin - duree, matin, fin: p.capacite_13h ? 13 * 60 + duree : matin, deux: !!p.capacite_13h };
+        return { debut: matin - duree, matin, fin: sam ? matin : 13 * 60 + duree };
     }
     function soFin(iso) { // saisie si elle est remplie, sinon Prévision
-        const t = /^\s*(\d{1,2})\s*(?:h|:)\s*(\d{2})?/i.exec(saisi('sqa_heure_fin')), p = val(iso, 'prevision'), f = soFins(p);
+        const t = /^\s*(\d{1,2})\s*(?:h|:)\s*(\d{2})?/i.exec(saisi('sqa_heure_fin')), p = val(iso, 'prevision'), f = soFins(p, samedi(iso));
         if (t && +t[1] < 24 && +(t[2] || 0) < 60) { const mn = +t[1] * 60 + +(t[2] || 0); return { mn, sous: 'saisie', tard: mn > 21 * 60 || mn < 5 * 60 }; }
         if (!f) return null;
-        return { mn: f.fin, sous: f.debut < 5 * 60 ? 'démarrage ' + heureTxt(f.debut) : f.deux ? 'matin ' + heureTxt(f.matin) : 'équipe du matin', tard: f.fin > 21 * 60 };
+        return { mn: f.fin, sous: f.debut < 5 * 60 ? 'démarrage ' + heureTxt(f.debut) : samedi(iso) ? 'équipe du samedi' : 'matin ' + heureTxt(f.matin), tard: f.fin > 21 * 60 };
     }
     function soHorloge() {
         const f = soFin(jour), aig = (deg, l, ep, coul) => '<path d="M85 85V' + (85 - l) + '" transform="rotate(' + deg + ' 85 85)" style="stroke:var(--so-' + coul + ')" stroke-width="' + ep + '" stroke-linecap="round"/>', coul = f && f.tard ? 'rouge' : 'jour';
@@ -21437,7 +21439,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const s = chiffresAt();
         return soAnneau('Jours sans AT', s.d === VIDE ? '' : 'Dernier le ' + s.d.slice(0, 5), s.n, 'jours', s.n === VIDE ? 0 : 1, 'vert');
     }
-    const soCapacites = () => { const x = calculActivite(jour); return [['Nuit', nb(x.a.capacite_nuit)], ['Matin', nb(x.p.capacite_5h)], ['Après-midi', nb(x.p.capacite_13h)]]; };
+    const soCapacites = () => { const x = calculActivite(jour); return [['Nuit', nb(x.a.capacite_nuit)]].concat(samedi(jour) ? [['Équipe du samedi', nb(x.p.capacite_5h)]] : [['Matin', nb(x.p.capacite_5h)], ['Après-midi', nb(x.p.capacite_13h)]]); };
     const soProd = (v, k1, n1, k2, n2, pas) => soCourbe(v, [[n1, 'l1', d => val(d, 'colis_heure')[k1]], [n2, 'l2', d => val(d, 'colis_heure')[k2]]], pas);
 
     const SO = {
@@ -21460,7 +21462,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         sqa() {
             const v = veilleTravaillee(jour), l = val(v, 'litiges'), tot = somme(l.matin, l.am, l.nuit), x = calculActivite(jour);
             const pm = val(jour, 'planning_matin').absents, pa = val(jour, 'planning_am').absents; // plannings, corrigés par la saisie
-            const abs5 = saisiNb('sqa_absents_5h') ?? pm, abs13 = saisiNb('sqa_absents_13h') ?? pa, fin = soFins(val(jour, 'prevision'));
+            const abs5 = saisiNb('sqa_absents_5h') ?? pm, abs13 = samedi(jour) ? null : saisiNb('sqa_absents_13h') ?? pa, fin = soFins(val(jour, 'prevision'), samedi(jour));
             const deux = (t, k) => [t, S('sqa_' + k + '_5h', t + ' 5h'), S('sqa_' + k + '_13h', t + ' 13h')];
             return { cinq: true, volume: soBarres(d => val(d, 'activite').total, 'colis'), unite: 'colis à préparer', objectif: soObjectif(nb(x.a.total), 'colis', soCapacites(), 'Capacité par équipe'),
                 tuiles: [soAt(), soEquipes('Absents', 'du jour', abs5, abs13, [soChamp(S('sqa_absents_5h', 'Absents 5h'), nb(pm)).replace('À saisir', '?'), soChamp(S('sqa_absents_13h', 'Absents 13h'), nb(pa)).replace('À saisir', '?')]),
@@ -21553,7 +21555,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             for (let d = per.du; d <= per.au; d = isoPlus(d, 1)) if ((r.jours || {})[d] || (r.saisies || {})[d]) jours.push(d);
             const ch = (t, dec) => ({ t: t, type: dec ? 'decimal' : 'nombre', l: 13, agg: dec ? 'moyenne' : 'somme' }), p = t => ({ t: t, type: 'pct', l: 13 }), txt = (t, l) => ({ t: t, l: l || 30, wrap: true });
             // col = [définition de colonne, jour → valeur]
-            const v = (s, k) => d => (((r.jours || {})[d] || {})[s] || {})[k];
+            const v = (s, k) => d => s === 'planning_am' && samedi(d) ? undefined : (((r.jours || {})[d] || {})[s] || {})[k];
             const m = (k, diviseur) => d => { const x = ((r.saisies || {})[d] || {})[k]; return !x ? '' : diviseur === undefined ? x.v : Number(x.v) / diviseur; };
             const frac = (a, b) => a === null || a === undefined || !b ? '' : a / b;
             let colsSup = [];
@@ -21562,7 +21564,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 const lignes = jours.map(d => [d].concat(cols.map(c => { const x = c[1](d); return x === null || x === undefined ? '' : x; }))).filter(l => l.slice(1).some(x => x !== ''));
                 return { nom: nomF, colonnes: [{ t: 'Date', type: 'date', l: 12 }].concat(cols.map(c => c[0])), lignes: lignes, total: { libelle: 'TOTAL / MOYENNE' }, vide: 'Aucun chiffre sur la période.' };
             };
-            const abs = d => { const l = ['planning_matin', 'planning_am'].map(s => ((r.jours || {})[d] || {})[s]).filter(x => x && x.effectif); return l.length ? l.reduce((t, x) => t + (x.absents || 0), 0) / l.reduce((t, x) => t + x.effectif, 0) : ''; };
+            const abs = d => { const l = ['planning_matin', 'planning_am'].filter(s => s === 'planning_matin' || !samedi(d)).map(s => ((r.jours || {})[d] || {})[s]).filter(x => x && x.effectif); return l.length ? l.reduce((t, x) => t + (x.absents || 0), 0) / l.reduce((t, x) => t + x.effectif, 0) : ''; };
             const feuilles = { sqa: () => feuille('SQA', [
                 [ch('Situations à risque'), m('sqa_situations', 1)], [ch('Litiges matin'), v('litiges', 'matin')], [ch('Litiges après-midi'), v('litiges', 'am')], [ch('Litiges nuit'), v('litiges', 'nuit')],
                 [ch('Colis/h matin', 1), v('colis_heure', 'colis_h_matin')], [ch('Colis/h après-midi', 1), v('colis_heure', 'colis_h_am')],
@@ -21586,7 +21588,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             if (ecran === 'so') { // cases Info' propres à l'écran Stand Op
                 const base = feuilles[quoi], infos = (SO_INFO[quoi] === quoi + '_infos' && quoi !== 'sqa' ? [[txt('Info du jour', 40), m(quoi + '_infos')]] : [])
                     .concat([[txt('Info encadrement', 40), m(quoi + '_info_enc')], [txt('Info services supports', 40), m(quoi + '_info_sup')]]);
-                if (quoi === 'sqa') infos.unshift([txt('Heure de fin prévue', 12), d => { const f = soFins(((r.jours || {})[d] || {}).prevision || {}); return f ? heureTxt(f.fin) : ''; }]);
+                if (quoi === 'sqa') infos.unshift([txt('Heure de fin prévue', 12), d => { const f = soFins(((r.jours || {})[d] || {})['prevision'] || {}, samedi(d)); return f ? heureTxt(f.fin) : ''; }]);
                 feuilles[quoi] = () => { colsSup = infos; const f = base(); colsSup = []; return f; };
             }
             return { fichier: mcxNomFichier({ rae: 'Brief_RAE', gv: 'Brief_GV', expe: 'Brief_Expedition', sqa: 'Brief_SQA' }[quoi], per.du, per.au), titre: titre, sousTitre: mcxPeriodeTexte(per.du, per.au), feuilles: [feuilles[quoi]()] };
