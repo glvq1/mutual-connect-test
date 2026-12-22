@@ -4048,9 +4048,7 @@ html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
 .br-src span{font-size:13px;font-weight:700;padding:6px 12px;border-radius:20px;background:var(--green-bg);color:var(--green)}
 .br-src span.v{background:var(--amber-bg);color:var(--amber)}
 .br-src span.x{background:var(--red-bg);color:var(--red)}
-.br-sec{margin-top:26px;padding-top:20px;border-top:3px solid var(--primary)}
 .br-st{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
-.sc .br-st h2{font-size:24px;margin:0}.br-st .maj{font-size:14px;font-weight:700;color:var(--muted)}
 .br-g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}
 .br-c{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px 18px;overflow-x:auto}
 .br-c h3{margin:0 0 14px;font-size:17px;display:flex;align-items:center;gap:10px;color:var(--text)}
@@ -4882,12 +4880,19 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <div class="menu-card-description">Commander la rotation d'une benne ou d'un compacteur (PDF envoyé par mail)</div>
                     </div>
                 </div>
-                <!-- [INDICATEURS] chiffres des briefs lus dans les fichiers Excel du lecteur M: -->
-                <div class="menu-card" onclick="showForm('formIndicateurs')">
+                <!-- [INDICATEURS] briefs : une tuile par partie, même écran (indVoir) ; RAE et SQA ici, GV et Expédition dans le bloc GV -->
+                <div class="menu-card" data-mod="formBriefRae" onclick="indVoir('rae');showForm('formIndicateurs')">
                     <div class="menu-card-icon">📈</div>
                     <div class="menu-card-text">
-                        <div class="menu-card-title">Briefs</div>
-                        <div class="menu-card-description">Chiffres de la veille lus dans les fichiers Excel du lecteur M:, en un clic</div>
+                        <div class="menu-card-title">Brief RAE</div>
+                        <div class="menu-card-description">Volume du jour, performance et personnel</div>
+                    </div>
+                </div>
+                <div class="menu-card" data-mod="formBriefSqa" onclick="indVoir('sqa');showForm('formIndicateurs')">
+                    <div class="menu-card-icon">📈</div>
+                    <div class="menu-card-text">
+                        <div class="menu-card-title">SQA opérateurs</div>
+                        <div class="menu-card-description">Brief quotidien des encadrants avec les opérateurs</div>
                     </div>
                 </div>
             </div>
@@ -4924,6 +4929,21 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                     <div class="menu-card-text">
                         <div class="menu-card-title">Colis fragiles</div>
                         <div class="menu-card-description">Répertoire des produits fragiles et consignes de manipulation</div>
+                    </div>
+                </div>
+                <!-- [INDICATEURS] -->
+                <div class="menu-card" data-mod="formBriefGv" onclick="indVoir('gv');showForm('formIndicateurs')">
+                    <div class="menu-card-icon">📈</div>
+                    <div class="menu-card-text">
+                        <div class="menu-card-title">Brief GV</div>
+                        <div class="menu-card-description">Qualité, réception du jour, inventaire et stock</div>
+                    </div>
+                </div>
+                <div class="menu-card" data-mod="formBriefExpe" onclick="indVoir('expe');showForm('formIndicateurs')">
+                    <div class="menu-card-icon">📈</div>
+                    <div class="menu-card-text">
+                        <div class="menu-card-title">Brief Expédition</div>
+                        <div class="menu-card-description">Camions du jour, palettes par heure et ponctualité</div>
                     </div>
                 </div>
             </div>
@@ -5287,12 +5307,11 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
             </div>
         </div>
 
-        <!-- ===== [INDICATEURS] BRIEFS : encadrement (RAE + GV + Expédition) et SQA opérateurs (fichiers : Configuration › Fichiers des briefs) ===== -->
+        <!-- ===== [INDICATEURS] BRIEFS : RAE et SQA (bloc Exploitation), GV et Expédition (bloc GV), une partie affichée à la fois (fichiers : Configuration › Fichiers des briefs) ===== -->
         <div id="formIndicateurs" class="form-section sc">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
             <div class="form-header"><div class="form-icon">📈</div><div class="form-title">Briefs</div></div>
             <div id="brZone">
-                <div class="sc-onglets" id="brOnglets"><button type="button" data-o="enc" aria-pressed="true">👔 Brief encadrement</button><button type="button" data-o="sqa" aria-pressed="false">👷 SQA opérateurs</button></div>
                 <div class="br-tete">
                     <button type="button" class="btn s" id="indPrec" aria-label="Jour précédent">◀</button><b class="j" id="indTitre"></b><button type="button" class="btn s" id="indSuiv" aria-label="Jour suivant">▶</button><button type="button" class="btn s" id="brAuj" hidden>Aujourd'hui</button>
                     <span class="sp"></span>
@@ -12340,6 +12359,7 @@ function mcIdentite() {
 function mcCleConfigSite_() { return 'mc_cfg_site_' + mcSiteAppareil(); }
 
 function mcIdDepuisOnclick_(el) {
+    if (el.dataset.mod) return el.dataset.mod; // tuiles qui partagent un écran (briefs) : un module par tuile
     const m = /show(?:Bloc|Form)\('([A-Za-z0-9_]+)'\)/.exec(el.getAttribute('onclick') || '');
     return m ? m[1] : null;
 }
@@ -20604,7 +20624,7 @@ document.addEventListener('click', e => {
 document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#gaScroll')) e.preventDefault(); });
 
 // ===== [INDICATEURS] BRIEFS (Supabase : brief_lire, brief_saisir, ind_enregistrer_lot ; Apps Script : indFichiers) =====
-// Deux briefs : encadrement (REX + encadrants : RAE, GV, Expédition, chaque service met à jour sa partie) et SQA (opérateurs).
+// Quatre briefs sur le même écran, ouverts par leur tuile (indVoir) : RAE, SQA opérateurs, GV, Expédition.
 // Les chemins des fichiers viennent de Configuration › Fichiers des briefs. Chaque poste autorise UNE fois
 // un dossier parent (ex. M:\_ALLONNES) : le navigateur ne peut pas ouvrir un chemin écrit, seulement ce que
 // l'utilisateur a autorisé. « Mettre à jour » relit les jours utiles de chaque fichier (plage de PARSEURS) sur le poste (File System Access API + SheetJS, sans Excel ni macro) et envoie seulement les chiffres.
@@ -20723,16 +20743,16 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     };
     // Parties des briefs → fichiers utilisés
     const PARTIES = {
-        rae: { titre: 'RAE', sources: ['activite', 'colis_heure', 'planning_matin', 'planning_am'] },
-        gv: { titre: 'GV', sources: ['colis_heure', 'mercareon', 'occupation', 'litiges'] },
-        expe: { titre: 'Expédition', sources: ['colis_heure', 'chargement'] },
-        sqa: { titre: 'SQA', sources: ['activite', 'prevision', 'colis_heure', 'litiges'] }
+        rae: { titre: 'Brief RAE', bloc: 'menuExploit', sources: ['activite', 'colis_heure', 'planning_matin', 'planning_am'] },
+        gv: { titre: 'Brief GV', bloc: 'menuGV', sources: ['colis_heure', 'mercareon', 'occupation', 'litiges'] },
+        expe: { titre: 'Brief Expédition', bloc: 'menuGV', sources: ['colis_heure', 'chargement'] },
+        sqa: { titre: 'SQA opérateurs', bloc: 'menuExploit', sources: ['activite', 'prevision', 'colis_heure', 'litiges'] }
     };
     const COURTS = { colis_heure: 'Colis Heure', activite: 'Activité', prevision: 'Prévision', planning_matin: 'Planning matin', planning_am: 'Planning après-midi',
                      litiges: 'Litiges', chargement: 'Suivi chargement', mercareon: 'Mercareon', occupation: "Taux d'occupation" };
     const ALLEES = 20, SEUIL_OCC = 0.95, SEUIL_NC = 0.0002;
 
-    let jour = null, onglet = 'enc', at = null, envoi = false, racine = null, racineLue = false, fichiers = null, donnees = null;
+    let jour = null, partie = 'rae', at = null, envoi = false, racine = null, racineLue = false, fichiers = null, donnees = null;
     let resultats = {};       // source → { ok, texte } du dernier passage sur ce poste
     let autorisationAPerdre = false; // autorisation non gardée par le navigateur : la mise à jour auto attend un clic
 
@@ -21015,16 +21035,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             return '<span class="' + (l.jour === auj ? '' : 'v') + '" title="' + esc(l.par + ' · ' + l.fichier) + '">' + n + ' ' + quand + '</span>';
         }).join('') + '</div>';
     }
-    // « Mis à jour » d'une partie = lecture la plus ancienne de ses fichiers
-    function majPartie(partie) {
-        const lec = (donnees || {}).lectures || {}, l = PARTIES[partie].sources.map(s => lec[s]).filter(Boolean).map(x => x.jour + ' ' + x.heure).sort()[0];
-        if (!l) return '';
-        const [j, h] = l.split(' '), auj = aujourdhui();
-        return 'Mis à jour ' + (j === auj ? 'à ' + h : j === isoPlus(auj, -1) ? 'hier à ' + h : 'le ' + dateFr(j) + ' à ' + h);
-    }
-    const boutonMaj = partie => '<button type="button" class="btn p" data-maj="' + partie + '">🔄 Mettre à jour' + (partie === 'sqa' ? '' : ' ' + PARTIES[partie].titre) + '</button>';
-    const section = (partie, h) => '<section class="br-sec"><div class="br-st"><h2>' + PARTIES[partie].titre + '</h2><span class="maj">' + majPartie(partie) + '</span><span class="sp"></span>' + boutonMaj(partie) + '</div>'
-        + pastilles(partie) + '<div class="br-g">' + h + '</div></section>';
+    const boutonMaj = partie => '<button type="button" class="btn p" data-maj="' + partie + '">🔄 Mettre à jour</button>';
+    // Une partie : fichiers lus et bouton, puis les cartes (Sécurité en tête)
+    const section = (partie, h) => '<div class="br-st">' + pastilles(partie) + '<span class="sp"></span>' + boutonMaj(partie) + '</div><div class="br-g">' + carteAt() + h + '</div>';
+    const carteAt = () => { const s = chiffresAt(); return C(12, 'S', 'Sécurité', '<div class="br-d">' + N('Jours sans AT', s.n) + N('Dernier AT', s.d) + '</div>'); };
 
     const tauxAbs = (abs, eff) => abs === null || !eff ? null : abs / eff;
     function rae() {
@@ -21080,10 +21094,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 + '<div class="br-d br-suite">' + N('Reste à faire après-midi', nb(x.a.reste_am), 'colis') + N('Dont export', nb(x.a.export_am)) + '<div><div class="br-l">Heure de fin</div>' + S('sqa_heure_fin', 'Heure de fin', 'texte') + '</div></div>')
             + '</div>';
     }
-    function enc() {
-        const s = chiffresAt();
-        return '<div class="br-g">' + C(12, 'S', 'Sécurité', '<div class="br-d">' + N('Jours sans AT', s.n) + N('Dernier AT', s.d) + '</div>') + '</div>' + rae() + gv() + expe();
-    }
+    const VUES = { rae, gv, expe, sqa };
 
     const saisieEnCours = () => { const a = document.activeElement; return !!(a && a.dataset && a.dataset.cle && a.closest('#brCorps')); };
     let aRendre = false, enVol = 0;
@@ -21093,9 +21104,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         $('#indTitre').textContent = jourFr(jour);
         $('#brAuj').hidden = jour === jourDefaut();
         $('#indSuiv').disabled = jour >= lendemain(jourDefaut());
-        document.querySelectorAll('#brOnglets button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.o === onglet)));
         if (saisieEnCours()) aRendre = true; // ne pas effacer un champ en cours de saisie : affichage repris à sa sortie
-        else { aRendre = false; $('#brCorps').innerHTML = donnees ? (onglet === 'sqa' ? sqa() : enc()) : '<p class="note">Chargement…</p>'; }
+        else { aRendre = false; $('#brCorps').innerHTML = donnees ? VUES[partie]() : '<p class="note">Chargement…</p>'; }
         rendreReglages();
     }
     function rendreReglages() {
@@ -21190,7 +21200,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     // Une page A4 : le brief est copié à part, champs remplacés par leur valeur, puis réduit à la taille de la feuille
     function imprimer() {
         const zone = $('#brImpression'), racineHtml = document.documentElement;
-        zone.innerHTML = '<h1>' + (onglet === 'sqa' ? 'SQA opérateurs' : 'Brief encadrement') + ' · ' + esc(jourFr(jour)) + '</h1>' + $('#brCorps').innerHTML;
+        zone.innerHTML = '<h1>' + PARTIES[partie].titre + ' · ' + esc(jourFr(jour)) + '</h1>' + $('#brCorps').innerHTML;
         const saisies = $('#brCorps').querySelectorAll('input[data-cle]');
         zone.querySelectorAll('input[data-cle]').forEach((i, k) => { const b = document.createElement('b'); b.textContent = saisies[k].value || '…………'; i.replaceWith(b); });
         zone.style.cssText = 'display:block;position:absolute;left:-9999px;top:0;width:1100px';
@@ -21202,10 +21212,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         setTimeout(() => { window.print(); setTimeout(fin, 1500); }, 60);
     }
 
-    // [EXPORT XLS] une ligne par jour ; encadrement : RAE, GV, Expédition ; SQA : une feuille
+    // [EXPORT XLS] brief affiché, une ligne par jour
     window.indExporter = async () => {
         if (document.fullscreenElement) await document.exitFullscreen().catch(() => null);
-        const quoi = onglet, titre = quoi === 'sqa' ? 'SQA opérateurs' : 'Brief encadrement';
+        const quoi = partie, titre = PARTIES[quoi].titre;
         const per = await mcxDemanderPeriode({ titre: '📈 Exporter : ' + titre, maxJours: 186 });
         if (!per) return;
         mcxLancer(async () => {
@@ -21221,27 +21231,27 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 return { nom: nomF, colonnes: [{ t: 'Date', type: 'date', l: 12 }].concat(cols.map(c => c[0])), lignes: lignes, total: { libelle: 'TOTAL / MOYENNE' }, vide: 'Aucun chiffre sur la période.' };
             };
             const abs = d => { const l = ['planning_matin', 'planning_am'].map(s => ((r.jours || {})[d] || {})[s]).filter(x => x && x.effectif); return l.length ? l.reduce((t, x) => t + (x.absents || 0), 0) / l.reduce((t, x) => t + x.effectif, 0) : ''; };
-            const feuilles = quoi === 'sqa' ? [feuille('SQA', [
+            const feuilles = { sqa: () => feuille('SQA', [
                 [ch('Situations à risque'), m('sqa_situations', 1)], [ch('Litiges matin'), v('litiges', 'matin')], [ch('Litiges après-midi'), v('litiges', 'am')], [ch('Litiges nuit'), v('litiges', 'nuit')],
                 [ch('Colis/h matin', 1), v('colis_heure', 'colis_h_matin')], [ch('Colis/h après-midi', 1), v('colis_heure', 'colis_h_am')],
                 [ch('Total du jour'), v('activite', 'total')], [ch('Avance de la veille'), v('activite', 'avance')], [ch('Dont export'), v('activite', 'export')],
                 [ch('Capacité nuit'), v('activite', 'capacite_nuit')], [ch('Capacité 5h'), v('prevision', 'capacite_5h')], [ch('Capacité 13h'), v('prevision', 'capacite_13h')],
                 [ch('Reste à faire après-midi'), v('activite', 'reste_am')], [ch('Dont export après-midi'), v('activite', 'export_am')],
                 [ch('Effectif 5h', 1), m('sqa_effectif_5h', 1)], [ch('Effectif 13h', 1), m('sqa_effectif_13h', 1)], [ch('Absents 5h'), m('sqa_absents_5h', 1)], [ch('Absents 13h'), m('sqa_absents_13h', 1)],
-                [ch('Débords 5h'), m('sqa_debords_5h', 1)], [ch('Débords 13h'), m('sqa_debords_13h', 1)], [txt('Heure de fin', 12), m('sqa_heure_fin')], [txt('Informations du jour', 40), m('sqa_infos')]])]
-            : [feuille('RAE', [
+                [ch('Débords 5h'), m('sqa_debords_5h', 1)], [ch('Débords 13h'), m('sqa_debords_13h', 1)], [txt('Heure de fin', 12), m('sqa_heure_fin')], [txt('Informations du jour', 40), m('sqa_infos')]]),
+              rae: () => feuille('RAE', [
                 [ch('Prépa du jour'), v('activite', 'total')], [ch('Colis/h matin', 1), v('colis_heure', 'colis_h_matin')], [ch('Colis/h après-midi', 1), v('colis_heure', 'colis_h_am')], [ch('Colis/h nuit', 1), v('colis_heure', 'colis_h_nuit')],
                 [ch('Réappro/stockage matin', 1), v('colis_heure', 'reappro_matin')], [ch('Réappro/stockage après-midi', 1), v('colis_heure', 'reappro_am')], [ch('Réappro/stockage nuit', 1), v('colis_heure', 'reappro_nuit')],
                 [ch('Effectif prévu matin'), v('planning_matin', 'effectif')], [ch('Absents matin'), v('planning_matin', 'absents')], [ch('Effectif prévu après-midi'), v('planning_am', 'effectif')], [ch('Absents après-midi'), v('planning_am', 'absents')], [p('Taux d\'absentéisme'), abs]]),
-              feuille('GV', [
+              gv: () => feuille('GV', [
                 [ch('Colis en litige'), v('litiges', 'gv')], [ch('Colis préparés'), v('colis_heure', 'colis_prepares')], [Object.assign(p('Taux NC'), { z: '0.000%' }), d => frac(v('litiges', 'gv')(d), v('colis_heure', 'colis_prepares')(d))],
                 [p('Taux de service'), m('gv_taux_service', 100)], [ch('Réception palettes'), v('mercareon', 'reception')], [ch('Dont flux'), v('mercareon', 'flux')],
                 [ch('Conso'), m('gv_conso', 1)], [ch('Ménissez'), m('gv_menissez', 1)], [ch('Gerbés S'), m('gv_gerbes_s', 1)], [ch('Allées contrôlées'), m('gv_allees', 1)], [p('Avancement inventaire'), m('gv_allees', ALLEES)],
                 [ch('Casse'), m('gv_casse', 1)], [p('Taux d\'occupation'), v('occupation', 'taux')], [p('Fiabilité pickings'), m('gv_fiabilite', 100)], [txt('Note', 40), m('gv_note')]]),
-              feuille('Expédition', [
+              expe: () => feuille('Expédition', [
                 [ch('Camions'), v('chargement', 'camions')], [ch('Pal/h réception', 1), v('colis_heure', 'pal_h_reception')], [ch('Pal/h expédition', 1), v('colis_heure', 'pal_h_expedition')],
-                [p('Ponctualité transport'), v('chargement', 'ponct_transport')], [p('Ponctualité entrepôt'), v('chargement', 'ponct_entrepot')], [p('Taux RAQ'), v('chargement', 'raq')], [p('Taux RAL'), v('chargement', 'ral')], [p('Palettes cherchées'), v('chargement', 'pal_cherchees')]])];
-            return { fichier: mcxNomFichier(quoi === 'sqa' ? 'Brief_SQA' : 'Brief_encadrement', per.du, per.au), titre: titre, sousTitre: mcxPeriodeTexte(per.du, per.au), feuilles: feuilles };
+                [p('Ponctualité transport'), v('chargement', 'ponct_transport')], [p('Ponctualité entrepôt'), v('chargement', 'ponct_entrepot')], [p('Taux RAQ'), v('chargement', 'raq')], [p('Taux RAL'), v('chargement', 'ral')], [p('Palettes cherchées'), v('chargement', 'pal_cherchees')]]) };
+            return { fichier: mcxNomFichier({ rae: 'Brief_RAE', gv: 'Brief_GV', expe: 'Brief_Expedition', sqa: 'Brief_SQA' }[quoi], per.du, per.au), titre: titre, sousTitre: mcxPeriodeTexte(per.du, per.au), feuilles: [feuilles[quoi]()] };
         }, 'Lecture des briefs…');
     };
 
@@ -21252,7 +21262,6 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     $('#brPlein').onclick = pleinEcran;
     $('#brPlein').hidden = !document.fullscreenEnabled;
     $('#brImprimer').onclick = imprimer;
-    $('#brOnglets').addEventListener('click', e => { const b = e.target.closest('button[data-o]'); if (b) { onglet = b.dataset.o; rendre(); } });
     $('#brCorps').addEventListener('click', e => { const b = e.target.closest('button[data-maj]'); if (b) majTout(false, PARTIES[b.dataset.maj].sources); });
     $('#brCorps').addEventListener('change', e => { const i = e.target; if (i.dataset.cle) { i.classList.toggle('vide', !i.value.trim()); enregistrerSaisie(jour, i.dataset.cle, i.value.trim()); } });
     $('#brCorps').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.cle) e.target.blur(); });
@@ -21277,6 +21286,17 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         l.forEach(x => enregistrerSaisie(x.j, x.cle, x.valeur));
     };
 
+    // Partie à afficher (tuile du menu) : bloc de retour, fil d'Ariane et titre de l'écran suivent
+    window.indVoir = p => {
+        partie = PARTIES[p] ? p : 'rae';
+        const bloc = PARTIES[partie].bloc, nomBloc = FH_BLOCS[bloc], sec = $('#formIndicateurs'), bande = sec.querySelector('.fh-band'), titre = sec.querySelector('.form-title');
+        FORM_TO_BLOC.formIndicateurs = bloc;
+        titre.lastChild.nodeValue = PARTIES[partie].titre;
+        if (!bande) return;
+        bande.className = 'fh-band ' + nomBloc.cls;
+        bande.querySelector('.back-button').textContent = '← ' + nomBloc.nom;
+        titre.querySelector('.fh-crumb').textContent = 'Accueil › ' + nomBloc.nom;
+    };
     window.indOuvrir = () => {
         jour = jourDefaut(); donnees = vus[jour] || null; message('');
         $('#indNom').value = nom();
