@@ -95,7 +95,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     // [EXPORTS] lecture directe ; import, saisie et tournées : Apps Script (mot de passe Transport, mail + notification)
     exports: { expLire: 'exp_lire', expHistorique: 'exp_historique', expGares: 'exp_gares', expPlanning: 'exp_planning' },
     // [INDICATEURS] chiffres des briefs lus dans les fichiers Excel par le navigateur du poste
-    indicateurs: { indLire: 'ind_lire', indEnregistrer: 'ind_enregistrer', indEnregistrerLot: 'ind_enregistrer_lot' }
+    indicateurs: { indLire: 'ind_lire', indEnregistrer: 'ind_enregistrer', indEnregistrerLot: 'ind_enregistrer_lot', briefLire: 'brief_lire', briefSaisir: 'brief_saisir' }
   };
   var routeSb = {};
   if (SB && SB.url && SB.cle) {
@@ -226,7 +226,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     entretien: ['entretien_executions', 'remontees'],
     chargement: ['chg_voyages', 'chg_journees', 'gares_attributions', 'portes_attributions', 'exp_lignes'],
     exports: ['exp_voyages', 'exp_lignes', 'gares_attributions'],
-    indicateurs: ['indicateurs']
+    indicateurs: ['indicateurs', 'indicateurs_lectures', 'briefs_saisies']
   };
   // Modules de synchro de l'appli touchés par un changement (payload Supabase)
   var CIBLES = {
@@ -4040,8 +4040,52 @@ html.mc-sombre .sc .gare-chip.gerb{border-color:#b8a57a;color:#e0cfa6;background
 .sc table.sem tfoot tr.suivi th,.sc table.sem tfoot tr.suivi td{background:var(--soft);font-weight:700}
 .sc table.sem td.ecart{background:#fdf0dc!important;color:#a85400;font-weight:800}
 html.mc-sombre .sc table.sem thead th.auj{background:#3d321a}
+/* [INDICATEURS] Briefs */
+#brZone:fullscreen{background:var(--page);padding:22px 26px;overflow:auto}
+.br-tete{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.br-tete b.j{font-size:19px;margin:0 6px}.br-tete .sp,.br-st .sp{flex:1}
+.br-src{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.br-src span{font-size:13px;font-weight:700;padding:6px 12px;border-radius:20px;background:var(--green-bg);color:var(--green)}
+.br-src span.v{background:var(--amber-bg);color:var(--amber)}
+.br-src span.x{background:var(--red-bg);color:var(--red)}
+.br-sec{margin-top:26px;padding-top:20px;border-top:3px solid var(--primary)}
+.br-st{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.sc .br-st h2{font-size:24px;margin:0}.br-st .maj{font-size:14px;font-weight:700;color:var(--muted)}
+.br-g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}
+.br-c{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px 18px;overflow-x:auto}
+.br-c h3{margin:0 0 14px;font-size:17px;display:flex;align-items:center;gap:10px;color:var(--text)}
+.br-c h3 i{font-style:normal;flex:0 0 34px;height:34px;border-radius:10px;background:var(--secondary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800}
+.br-c h3 small{margin-left:auto;font-size:13px;color:var(--muted);font-weight:700}
+.br-n{font-size:42px;font-weight:800;line-height:1.05;color:var(--text);font-variant-numeric:tabular-nums}
+.br-n small{font-size:17px;font-weight:700;color:var(--muted);margin-left:6px}
+.br-l{font-size:14px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.br-r{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:16px}
+h3+.br-r{border-top:0}.br-r b{font-size:20px;font-variant-numeric:tabular-nums}
+.br-c .g{color:var(--green)}.br-c .r{color:var(--red)}
+.br-d{display:flex;gap:16px 26px;flex-wrap:wrap}.br-d+*,.br-suite,.br-c>div:not(.br-r)+.br-r{margin-top:14px}.br-d>div{flex:1;min-width:110px}.br-d .br-n{font-size:32px}
+.br-t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.br-t th{font-size:14px;color:var(--muted);text-align:right;padding:9px 10px;border-bottom:2px solid var(--line)}
+.br-t td{font-size:18px;text-align:right;padding:10px;border-bottom:1px solid var(--line);font-weight:700}
+.br-t th:first-child,.br-t td:first-child{text-align:left}
+.br-t tr:last-child td{border-bottom:0}.br-t .auj{background:var(--sel)}
+.sc input.br-s{box-sizing:border-box;min-height:44px;width:110px;padding:0 10px;border:2px solid var(--primary);border-radius:12px;background:var(--card);font-family:inherit;font-weight:800;font-size:18px;color:var(--text);text-align:center}
+.sc input.br-s.vide{border-style:dashed}.sc input.br-s::placeholder{color:var(--muted);font-size:14px;font-weight:700;opacity:1}
+.sc input.br-s.large{width:100%;min-height:52px;text-align:left;font-size:16px;font-weight:600}
+.br-u{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--muted)}
+.br-reglages{margin-top:26px}.br-reglages summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.br-reglages label[for]{font-weight:700}
+.br-reglages #indNom{display:block;width:100%;max-width:340px;margin:6px 0 14px;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);color:var(--text)}
+@media(max-width:1000px){.br-g>.br-c{grid-column:1/-1!important}}
+#indMsg .alerte{margin:0 0 14px}
+#brImpression{display:none}
 
 @media print{
+  html.br-imp body>*:not(#brImpression){display:none!important}
+  html.br-imp body{background:#fff!important;padding:0!important}
+  html.br-imp #brImpression{display:block;width:1100px;color:#222;--card:#fff;--line:#cfc6b2;--text:#222;--sel:#f5efe2;--muted:#6f6046;--green:#27500a;--red:#b03a2e;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html.br-imp #brImpression h1{font-size:28px;margin:0 0 14px}
+  html.br-imp #brImpression .br-g>.br-c{grid-column:span var(--w)!important;break-inside:avoid}
+  html.br-imp #brImpression .br-src,html.br-imp #brImpression button{display:none}
   html.chg-imp body>*:not(#chgImpression){display:none!important}
   html.chg-imp body{background:#fff!important;padding:0!important}
   html.chg-imp #chgImpression{display:block}
@@ -4842,7 +4886,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                 <div class="menu-card" onclick="showForm('formIndicateurs')">
                     <div class="menu-card-icon">📈</div>
                     <div class="menu-card-text">
-                        <div class="menu-card-title">Indicateurs des briefs</div>
+                        <div class="menu-card-title">Briefs</div>
                         <div class="menu-card-description">Chiffres de la veille lus dans les fichiers Excel du lecteur M:, en un clic</div>
                     </div>
                 </div>
@@ -5243,31 +5287,33 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
             </div>
         </div>
 
-        <!-- ===== [INDICATEURS] INDICATEURS DES BRIEFS (chemins dans Configuration › Fichiers des briefs) ===== -->
+        <!-- ===== [INDICATEURS] BRIEFS : encadrement (RAE + GV + Expédition) et SQA opérateurs (fichiers : Configuration › Fichiers des briefs) ===== -->
         <div id="formIndicateurs" class="form-section sc">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
-            <div class="form-header"><div class="form-icon">📈</div><div class="form-title">Indicateurs des briefs</div></div>
-            <div class="xls-barre"><button type="button" class="btn-xls" onclick="indExporter()"><span class="ic-xls" aria-hidden="true"></span>Exporter</button></div>
-            <div class="barre"><button type="button" class="btn s" id="indPrec">◀ Jour précédent</button><b id="indTitre" style="font-size:17px"></b><button type="button" class="btn s" id="indSuiv">Jour suivant ▶</button></div>
-            <div class="carte">
-                <div id="indRacine" class="note"></div>
-                <div class="barre" style="margin-top:10px;margin-bottom:0">
-                    <button type="button" class="btn p xl" id="indMaj">Tout mettre à jour</button>
-                    <button type="button" class="btn s" id="indDossier">Autoriser le dossier…</button>
+            <div class="form-header"><div class="form-icon">📈</div><div class="form-title">Briefs</div></div>
+            <div id="brZone">
+                <div class="sc-onglets" id="brOnglets"><button type="button" data-o="enc" aria-pressed="true">👔 Brief encadrement</button><button type="button" data-o="sqa" aria-pressed="false">👷 SQA opérateurs</button></div>
+                <div class="br-tete">
+                    <button type="button" class="btn s" id="indPrec" aria-label="Jour précédent">◀</button><b class="j" id="indTitre"></b><button type="button" class="btn s" id="indSuiv" aria-label="Jour suivant">▶</button><button type="button" class="btn s" id="brAuj" hidden>Aujourd'hui</button>
+                    <span class="sp"></span>
+                    <button type="button" class="btn s" id="brPlein">⛶ Plein écran</button><button type="button" class="btn s" id="brImprimer">🖨️ Imprimer</button>
+                    <button type="button" class="btn-xls sm" onclick="indExporter()"><span class="ic-xls" aria-hidden="true"></span>Exporter</button>
                 </div>
                 <div id="indMsg"></div>
-                <div class="tab" style="margin-top:12px"><table id="indFichiers" class="mini"></table></div>
-                <p class="note" style="margin-top:10px">Les fichiers sont lus sur ce poste, par le navigateur, sans les ouvrir dans Excel : seuls les chiffres sont envoyés. Tous les jours de l'année présents dans les fichiers sont relus ; un jour inchangé n'est pas réécrit. Chemins : Configuration › Fichiers des briefs. À la première autorisation, choisir « Autoriser à chaque visite » : la mise à jour se fait ensuite toute seule.</p>
+                <div id="brCorps"></div>
             </div>
-            <div class="carte">
-                <h2>Colis Heure SITE</h2>
-                <div id="indEtat" class="note"></div>
-                <div class="tab" style="margin-top:10px"><table id="indTable" class="mini"></table></div>
-            </div>
-            <div class="carte">
-                <label for="indNom" style="font-weight:700">Votre nom</label>
-                <input type="text" id="indNom" maxlength="60" autocomplete="name" style="display:block;width:100%;max-width:340px;margin-top:6px;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 12px">
-            </div>
+            <details class="carte br-reglages" id="brReglages">
+                <summary>Fichiers et réglages de ce poste</summary>
+                <label for="indNom">Votre nom</label>
+                <input type="text" id="indNom" maxlength="60" autocomplete="name">
+                <div id="indRacine" class="note"></div>
+                <div class="barre" style="margin-top:10px">
+                    <button type="button" class="btn p" id="indMaj">🔄 Tout mettre à jour</button>
+                    <button type="button" class="btn s" id="indDossier"></button>
+                </div>
+                <div class="tab"><table id="indFichiers" class="mini"></table></div>
+                <p class="note" style="margin-top:10px">Les fichiers sont lus sur ce poste, sans les ouvrir dans Excel : seuls les chiffres sont envoyés. Chemins : Configuration › Fichiers des briefs. À la première autorisation, choisir « Autoriser à chaque visite ».</p>
+            </details>
         </div>
 
         <!-- ===== [EXPORTS] EXPORTS LE HAVRE + RUNGIS ===== -->
@@ -7130,6 +7176,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
 <!-- [CHARGEMENT] fenêtre des synthèses + zone d'impression (hors de l'appli, seule visible à l'impression) -->
 <div class="sc"><div class="modal" id="chgModal" hidden><div id="chgModalC"></div></div></div>
 <div id="chgImpression"></div>
+<div id="brImpression" class="sc"></div>
 <script>
 // ===== [ENV] MODULES GARDÉS EN TEST =====
 // outils/construire_front.py pose window.MC_MASQUES par environnement (vide en test).
@@ -18591,7 +18638,7 @@ const SY_ECRANS = {
     formChgSemaine:    { modules: ['chargement'], relire: () => chgRelireSemaine() },
     formExports:       { modules: ['exports', 'tournees'], relire: () => expRelire(), occupe: () => expOccupe() }, // [EXPORTS]
     formPlanExport:    { modules: ['exports'], relire: () => expPlanRelire(), occupe: () => expPlanOccupe() }, // [PLANNING]
-    formIndicateurs:   { modules: ['indicateurs'], relire: () => indRelire() } // [INDICATEURS]
+    formIndicateurs:   { modules: ['indicateurs'], relire: () => indRelire(), occupe: () => indOccupe() } // [INDICATEURS]
 };
 let syVu = null;              // dernières heures de modification connues { module: version }
 let syAttente = null;         // id de l'écran à relire dès que possible
@@ -20556,11 +20603,11 @@ document.addEventListener('click', e => {
 }, true);
 document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#gaScroll')) e.preventDefault(); });
 
-// ===== [INDICATEURS] INDICATEURS DES BRIEFS (Supabase : ind_lire, ind_enregistrer_lot ; Apps Script : indFichiers) =====
+// ===== [INDICATEURS] BRIEFS (Supabase : brief_lire, brief_saisir, ind_enregistrer_lot ; Apps Script : indFichiers) =====
+// Deux briefs : encadrement (REX + encadrants : RAE, GV, Expédition, chaque service met à jour sa partie) et SQA (opérateurs).
 // Les chemins des fichiers viennent de Configuration › Fichiers des briefs. Chaque poste autorise UNE fois
 // un dossier parent (ex. M:\_ALLONNES) : le navigateur ne peut pas ouvrir un chemin écrit, seulement ce que
-// l'utilisateur a autorisé. « Tout mettre à jour » relit TOUS les jours présents dans les fichiers (année en
-// cours) sur le poste (File System Access API + SheetJS, sans Excel ni macro) et envoie seulement les chiffres.
+// l'utilisateur a autorisé. « Mettre à jour » relit les jours utiles de chaque fichier (plage de PARSEURS) sur le poste (File System Access API + SheetJS, sans Excel ni macro) et envoie seulement les chiffres.
 // Mise à jour automatique : à l'ouverture de l'appli et à chaque retour dessus (au plus toutes les 30 min),
 // sur les postes où le navigateur garde l'autorisation (« Autoriser à chaque visite »).
 (function () {
@@ -20575,28 +20622,116 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
     // ---------- lecture de chaque source : onglet SheetJS + jour → { clé: nombre|null } ----------
-    // Colis Heure SITE : ligne du jour en colonne A (lignes 8 à 56), mêmes cellules que les fichiers de brief
-    // (RAE L21:M23, GV G19, EXPE M21/M23, SQA T26/U26).
+    // Mêmes cellules que les 4 anciens fichiers Excel de brief (RAE, SQA, GV, EXPE).
+    // recul / avance : jours relus avant et après aujourd'hui (sans recul : depuis le 1er janvier) ; jours() : liste imposée.
+    const cel = (ws, r, c) => ws[XLSX.utils.encode_cell({ r: r - 1, c })]; // r = n° de ligne Excel, c = colonne à partir de 0
+    const serie = iso => Math.round(Date.parse(iso + 'T00:00:00Z') / 86400000) + 25569; // date Excel
+    function dateDe(c) { // cellule date → aaaa-mm-jj ('' sinon)
+        if (!c) return '';
+        if (typeof c.v === 'number' && c.v > 40000 && c.v < 80000) return new Date((Math.floor(c.v) - 25569) * 86400000).toISOString().slice(0, 10);
+        const m = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/.exec(String(c.v ?? ''));
+        return m ? m[3] + '-' + p2(m[2]) + '-' + p2(m[1]) : '';
+    }
+    // Date de la colonne → n° de ligne (1re ligne trouvée, comme RECHERCHEV), calculé une fois par onglet
+    const memoDates = new WeakMap();
+    function ligneDate(ws, col, iso) {
+        const m = memoDates.get(ws) || {}; memoDates.set(ws, m);
+        if (!m[col]) {
+            m[col] = {};
+            const fin = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']).e.r + 1 : 0;
+            for (let r = 1; r <= fin; r++) { const d = dateDe(cel(ws, r, col)); if (d && !m[col][d]) m[col][d] = r; }
+        }
+        return m[col][iso] || null;
+    }
+    // Ligne du jour en colonne A : n° du jour ou date
+    function ligneJour(ws, iso, de, a) {
+        const jj = Number(iso.slice(8, 10));
+        for (let r = de; r <= a; r++) {
+            const c = cel(ws, r, 0);
+            if (c && (c.v === jj || (typeof c.v === 'string' && c.v.trim() === String(jj)) || dateDe(c) === iso)) return r;
+        }
+        return null;
+    }
+    const absent = (iso, n) => new Error('jour ' + dateFr(iso) + ' introuvable dans l\'onglet « ' + n + ' »');
+    const taux = c => { const n = c && typeof c.v === 'number' && c.t !== 'e' && isFinite(c.v) ? c.v : null; return n === null ? null : Math.round(n * 1e6) / 1e6; };
+    const div = (a, b) => (a === null || !b) ? null : Math.round(a / b * 1e6) / 1e6;
+    // Planning d'équipe : colonne C pour le lundi, puis 6 colonnes par jour ; effectif prévu = « Nombre de personnes » + absents
+    function planning(ligneNb) {
+        return { recul: 14, avance: 7, lire(ws, iso, n) {
+            const js = new Date(iso + 'T12:00:00').getDay();
+            if (!js) throw absent(iso, n);
+            const col = 2 + 6 * (js - 1), titre = r => { const c = cel(ws, r, 0); return c && /^\s*nombre de personnes/i.test(String(c.v)); };
+            let r = titre(ligneNb) ? ligneNb : null;
+            for (let i = 60; !r && i <= 110; i++) if (titre(i)) r = i;
+            if (!r) throw new Error('ligne « Nombre de personnes » introuvable dans l\'onglet « ' + n + ' »');
+            let absents = 0;
+            for (let i = 7; i <= 76; i++) { const c = cel(ws, i, col); if (c && String(c.v).trim().toUpperCase() === 'ABSENT') absents++; }
+            const nb = nombre(cel(ws, r, col));
+            return nb === null ? { effectif: null, absents: null } : { effectif: nb + absents, absents };
+        } };
+    }
     const PARSEURS = {
+        // Ligne du jour en colonne A (lignes 8 à 56)
         colis_heure: {
             colonnes: { colis_h_matin: 4, colis_h_am: 7, colis_h_nuit: 10, reappro_matin: 17, reappro_am: 20, reappro_nuit: 23,
                         colis_prepares: 11, pal_h_reception: 31, pal_h_expedition: 27 }, // E H K R U X L AF AB
-            lire(ws, iso, nomFeuille) {
-                const jj = Number(iso.slice(8, 10));
-                let ligne = null;
-                for (let r = 7; r <= 55; r++) {
-                    const a = ws[XLSX.utils.encode_cell({ r, c: 0 })];
-                    if (a && ((typeof a.v === 'number' && a.v === jj) || (typeof a.v === 'string' && a.v.trim() === String(jj)))) { ligne = r; break; }
-                }
-                if (ligne === null) throw new Error('jour ' + jj + ' introuvable en colonne A de l\'onglet « ' + nomFeuille + ' » (lignes 8 à 56)');
-                const v = {};
-                Object.keys(this.colonnes).forEach(k => { v[k] = nombre(ws[XLSX.utils.encode_cell({ r: ligne, c: this.colonnes[k] })]); });
+            lire(ws, iso, n) {
+                const r = ligneJour(ws, iso, 8, 56), v = {};
+                if (!r) throw absent(iso, n);
+                Object.keys(this.colonnes).forEach(k => { v[k] = nombre(cel(ws, r, this.colonnes[k])); });
                 return v;
             }
-        }
+        },
+        // Un onglet par jour ; totaux ligne 265, export ligne 255 (colonnes F, I, O, Z)
+        activite: { recul: 10, lire: ws => ({
+            total: nombre(cel(ws, 265, 5)), avance: nombre(cel(ws, 265, 8)), capacite_nuit: nombre(cel(ws, 265, 14)), reste_am: nombre(cel(ws, 265, 25)),
+            export: nombre(cel(ws, 255, 5)), export_am: nombre(cel(ws, 255, 25)) }) },
+        // Date en colonne N ; O = capacité 5h, P = capacité 13h
+        prevision: { recul: 10, avance: 7, lire(ws, iso, n) {
+            const r = ligneDate(ws, 13, iso);
+            if (!r) throw absent(iso, n);
+            return { capacite_5h: nombre(cel(ws, r, 14)), capacite_13h: nombre(cel(ws, r, 15)) };
+        } },
+        planning_matin: planning(78),
+        planning_am: planning(80),
+        // Équipes : A = date, B après-midi, C matin, D nuit ; GV : I = date, J = colis. Jour récent sans ligne = 0 litige
+        litiges: { lire(ws, iso, n) {
+            const a = ligneDate(ws, 0, iso), g = ligneDate(ws, 8, iso), recent = iso >= isoPlus(aujourdhui(), -10);
+            if (!a && !g && !recent) throw absent(iso, n);
+            const lu = (r, c) => r ? (nombre(cel(ws, r, c)) || 0) : (recent ? 0 : null);
+            return { am: lu(a, 1), matin: lu(a, 2), nuit: lu(a, 3), gv: lu(g, 9) };
+        } },
+        // Un onglet par jour de la semaine, réutilisé chaque semaine : seuls la veille travaillée et aujourd'hui sont sûrs
+        chargement: { jours: () => [veilleTravaillee(aujourdhui()), aujourdhui()], lire(ws) {
+            let camions = 0;
+            for (let r = 21; r <= 81; r++) { const c = cel(ws, r, 1); if (c && c.t === 'n') camions++; }
+            const pal = nombre(cel(ws, 77, 26));
+            return { camions, raq: div(nombre(cel(ws, 15, 19)), pal), ral: div(nombre(cel(ws, 14, 19)), pal),
+                     ponct_transport: taux(cel(ws, 11, 22)), ponct_entrepot: taux(cel(ws, 11, 24)), pal_cherchees: taux(cel(ws, 77, 27)) };
+        } },
+        mercareon: { lire(ws, iso, n) {
+            const r = ligneDate(ws, 0, iso);
+            if (!r) throw absent(iso, n);
+            return { reception: nombre(cel(ws, r, 1)), flux: nombre(cel(ws, r, 14)) };
+        } },
+        occupation: { recul: 35, lire(ws, iso, n) {
+            const r = ligneJour(ws, iso, 15, 45);
+            if (!r) throw absent(iso, n);
+            return { taux: taux(cel(ws, r, 6)) };
+        } }
     };
+    // Parties des briefs → fichiers utilisés
+    const PARTIES = {
+        rae: { titre: 'RAE', sources: ['activite', 'colis_heure', 'planning_matin', 'planning_am'] },
+        gv: { titre: 'GV', sources: ['colis_heure', 'mercareon', 'occupation', 'litiges'] },
+        expe: { titre: 'Expédition', sources: ['colis_heure', 'chargement'] },
+        sqa: { titre: 'SQA', sources: ['activite', 'prevision', 'colis_heure', 'litiges'] }
+    };
+    const COURTS = { colis_heure: 'Colis Heure', activite: 'Activité', prevision: 'Prévision', planning_matin: 'Planning matin', planning_am: 'Planning après-midi',
+                     litiges: 'Litiges', chargement: 'Suivi chargement', mercareon: 'Mercareon', occupation: "Taux d'occupation" };
+    const ALLEES = 20, SEUIL_OCC = 0.95, SEUIL_NC = 0.0002;
 
-    let jour = null, envoi = false, racine = null, racineLue = false, fichiers = null, donnees = null;
+    let jour = null, onglet = 'enc', at = null, envoi = false, racine = null, racineLue = false, fichiers = null, donnees = null;
     let resultats = {};       // source → { ok, texte } du dernier passage sur ce poste
     let autorisationAPerdre = false; // autorisation non gardée par le navigateur : la mise à jour auto attend un clic
 
@@ -20604,15 +20739,17 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const isoPlus = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoDe(d); };
     const dateFr = iso => String(iso).split('-').reverse().join('/');
     const aujourdhui = () => isoDe(new Date());
-    function veilleTravaillee() { // le lundi, c'est le samedi
-        const d = new Date(); d.setHours(12, 0, 0, 0);
-        d.setDate(d.getDate() - (d.getDay() === 1 ? 2 : 1));
-        return isoDe(d);
-    }
-    // Jours relus : depuis le 1er janvier (de l'année précédente pendant le premier mois) jusqu'à aujourd'hui
-    function plage() {
-        const fin = aujourdhui(), debut = isoPlus(fin, -31).slice(0, 4) + '-01-01', jours = [];
-        for (let d = debut; d <= fin; d = isoPlus(d, 1)) jours.push(d);
+    const jourSem = iso => new Date(iso + 'T12:00:00').getDay();
+    function veilleTravaillee(iso) { const d = isoPlus(iso, -1); return jourSem(d) === 0 ? isoPlus(d, -1) : d; } // le lundi, c'est le samedi
+    function lendemain(iso) { const d = isoPlus(iso, 1); return jourSem(d) === 0 ? isoPlus(d, 1) : d; }
+    const lundiDe = iso => isoPlus(iso, -((jourSem(iso) + 6) % 7));
+    // Jours relus pour une source : liste imposée, sinon de « recul » jours avant à « avance » jours après
+    // (sans recul : depuis le 1er janvier, celui de l'année précédente pendant le premier mois)
+    function plage(f) {
+        const auj = aujourdhui(), p = PARSEURS[f.source] || {}, jours = [];
+        if (p.jours) return p.jours();
+        const fin = isoPlus(auj, p.avance || 0), debut = p.recul ? isoPlus(auj, -p.recul) : isoPlus(auj, -31).slice(0, 4) + '-01-01';
+        for (let d = debut; d <= fin; d = isoPlus(d, 1)) if (jourSem(d)) jours.push(d);
         return jours;
     }
     function nom() { try { return (localStorage.getItem(CLE_NOM) || '').trim(); } catch (e) { return ''; } }
@@ -20624,7 +20761,13 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const a = Number(iso.slice(0, 4)), m = Number(iso.slice(5, 7)), j = Number(iso.slice(8, 10)), mois = MOIS[m - 1];
         const val = { aaaa: a, aa: String(a).slice(2), mm: p2(m), m: m, jj: p2(j), j: j, mois: mois,
                       Mois: mois.charAt(0).toUpperCase() + mois.slice(1), MOIS: mois.toUpperCase() };
-        return String(modele || '').replace(/\{(aaaa|aa|mm|m|jj|j|mois|Mois|MOIS)\}/g, (x, k) => String(val[k]));
+        val.jour = JOURS[jourSem(iso)];
+        // Semaine ISO (plannings) : {s} et son année {as}. Semaine Excel (prévision, 53 = semaine 1 de l'année suivante) : {s1} et {as1}
+        const jeudi = isoPlus(lundiDe(iso), 3);
+        val.as = Number(jeudi.slice(0, 4)); val.s = 1 + Math.floor((serie(jeudi) - serie(val.as + '-01-01')) / 7);
+        val.s1 = 1 + Math.round((serie(lundiDe(iso)) - serie(lundiDe(a + '-01-01'))) / 7); val.as1 = a;
+        if (val.s1 === 53) { val.s1 = 1; val.as1 = a + 1; }
+        return String(modele || '').replace(/\{(aaaa|aa|mm|m|jj|j|mois|Mois|MOIS|jour|s|as|s1|as1)\}/g, (x, k) => String(val[k]));
     }
     const segments = chemin => String(chemin).split(/[\\/]+/).filter(Boolean);
     const nomFichierDe = (f, iso) => segments(remplir(f.chemin, iso)).pop() || '';
@@ -20697,6 +20840,13 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     // Noms d'onglet acceptés : « 1 » ou « 01 » pour un onglet numéroté
     function nomsOnglet(voulu) { return /^\d+$/.test(voulu) ? [voulu, String(Number(voulu)), p2(Number(voulu))] : [voulu]; }
 
+    // Nom réel de l'onglet, sans tenir compte des majuscules ni des espaces en trop
+    function ongletReel(noms, voulu) {
+        const net = x => String(x).trim().replace(/\s+/g, ' ').toLowerCase();
+        for (const v of nomsOnglet(voulu)) { const n = noms.find(x => net(x) === net(v)); if (n !== undefined) return n; }
+        return null;
+    }
+
     // Un fichier ouvert + les jours qu'il contient → lignes { jour, valeurs } (jours vides ou absents ignorés)
     async function extraire(f, fichier, jours) {
         await chargerSheetjs();
@@ -20704,19 +20854,22 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         if (!parseur) throw new Error('lecture non prévue pour ce fichier');
         const parOnglet = {};
         jours.forEach(d => { const o = remplir(f.onglet, d); (parOnglet[o] = parOnglet[o] || []).push(d); });
-        const tous = [].concat.apply([], Object.keys(parOnglet).map(nomsOnglet));
-        const wb = XLSX.read(await fichier.arrayBuffer(), { type: 'array', sheets: tous, cellFormula: false, cellHTML: false, cellText: false });
+        const contenu = await fichier.arrayBuffer();
+        const noms = XLSX.read(contenu, { type: 'array', bookSheets: true }).SheetNames || [];
+        const tous = Object.keys(parOnglet).map(o => ongletReel(noms, o)).filter(n => n !== null);
+        const wb = tous.length ? XLSX.read(contenu, { type: 'array', sheets: tous, cellFormula: false, cellHTML: false, cellText: false }) : { Sheets: {} };
+        let motif = '';
         const lignes = [], manquants = [];
         Object.keys(parOnglet).forEach(o => {
-            const n = nomsOnglet(o).find(x => wb.Sheets[x]);
-            if (!n) { manquants.push(o); return; }
+            const n = ongletReel(noms, o);
+            if (n === null || !wb.Sheets[n]) { manquants.push(o); return; }
             parOnglet[o].forEach(d => {
                 let v;
-                try { v = parseur.lire(wb.Sheets[n], d, n); } catch (e) { return; }
+                try { v = parseur.lire(wb.Sheets[n], d, n); } catch (e) { if (!motif) motif = e.message; return; }
                 if (Object.values(v).some(x => x !== null)) lignes.push({ jour: d, valeurs: v });
             });
         });
-        return { lignes, manquants };
+        return { lignes, manquants, motif };
     }
     function envoyerLot(f, lignes, fichierNom) {
         return new Promise((ok, ko) => {
@@ -20740,17 +20893,19 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     // Une source : tous les jours de la plage, fichier par fichier (un fichier par mois ou par année selon le chemin)
     async function majSource(f) {
         const parChemin = {};
-        plage().forEach(d => { const c = remplir(f.chemin, d); (parChemin[c] = parChemin[c] || []).push(d); });
-        const veille = veilleTravaillee(), lus = [], erreurs = [];
+        const ref = f.source === 'prevision' || f.source === 'planning_matin' || f.source === 'planning_am' ? (jourSem(aujourdhui()) ? aujourdhui() : lendemain(aujourdhui())) : veilleTravaillee(aujourdhui());
+        plage(f).forEach(d => { const c = remplir(f.chemin, d); (parChemin[c] = parChemin[c] || []).push(d); });
+        const lus = [], erreurs = [];
         let ecrits = 0;
         for (const chemin of Object.keys(parChemin)) {
             const jours = parChemin[chemin];
             let fichier;
             try { fichier = await ouvrir(chemin); }
-            catch (e) { if (jours.includes(veille)) erreurs.push(String((e && e.message) || e)); continue; } // anciens fichiers absents : ignorés
+            catch (e) { if (jours.includes(ref)) erreurs.push(String((e && e.message) || e)); continue; } // anciens fichiers absents : ignorés
             const r = await extraire(f, fichier, jours);
-            const ongletVeille = remplir(f.onglet, veille);
-            if (jours.includes(veille) && r.manquants.includes(ongletVeille)) erreurs.push('onglet « ' + ongletVeille + ' » absent de ' + fichier.name);
+            const ongletRef = remplir(f.onglet, ref);
+            if (jours.includes(ref) && r.manquants.includes(ongletRef)) erreurs.push('onglet « ' + ongletRef + ' » absent de ' + fichier.name);
+            else if (jours.includes(ref) && !r.lignes.length && r.motif) erreurs.push(r.motif);
             if (r.lignes.length) ecrits += await envoyerTout(f, r.lignes, fichier.name);
             r.lignes.forEach(l => lus.push(l.jour));
         }
@@ -20759,12 +20914,14 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
 
     // ---------- « Tout mettre à jour » (clic) et mise à jour automatique ----------
-    async function majTout(auto) {
+    async function majTout(auto, sources) { // sources : fichiers d'une seule partie (bouton de la section)
         if (envoi) return;
         if (!fichiers) await chargerFichiers();
         if (!fichiers || !fichiers.length) { if (!auto) message('Aucun fichier dans Configuration › Fichiers des briefs.', 'a'); return; }
-        if (!nom()) { if (!auto) { message('Indiquez votre nom en bas de l\'écran avant la mise à jour.', 'a'); $('#indNom').focus(); } return; }
-        if (!fsOk) { if (!auto) message('Ce navigateur ne sait pas lire un dossier : ouvrez l\'appli dans Chrome ou Edge, ou utilisez le bouton « Fichier… » de chaque ligne.', 'a'); return; }
+        const aLire = sources ? fichiers.filter(f => sources.includes(f.source)) : fichiers;
+        if (!aLire.length) { if (!auto) message('Ces fichiers sont désactivés dans Configuration › Fichiers des briefs.', 'a'); return; }
+        if (!nom()) { if (!auto) demanderNom(); return; }
+        if (!fsOk) { if (!auto) { $('#brReglages').open = true; message('Ce navigateur ne sait pas lire un dossier : ouvrez l\'appli dans Chrome ou Edge, ou utilisez le bouton « Fichier… » de chaque ligne en bas de l\'écran.', 'a'); } return; }
         try {
             let h = await racineCharger();
             if (!h) { if (auto) return; h = await choisirRacine(); if (!h) return; }
@@ -20778,27 +20935,30 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
 
         envoi = true;
         if (!auto) { showLoading('Lecture des fichiers…'); message(''); }
-        resultats = {};
-        for (const f of fichiers) {
+        if (!sources) resultats = {};
+        for (const f of aLire) {
             try { resultats[f.source] = await majSource(f); }
             catch (e) { resultats[f.source] = { ok: false, texte: String((e && e.message) || e) }; }
         }
         envoi = false;
-        try { localStorage.setItem(CLE_AUTO, String(Date.now())); } catch (e) {}
-        const ko = fichiers.filter(f => resultats[f.source] && !resultats[f.source].ok).length;
-        if (!auto) { hideLoading(); message(ko ? ko + ' fichier(s) non lu(s) : voir le détail dans le tableau.' : 'Tout est à jour.', ko ? 'r' : 'v'); }
+        if (!sources) { try { localStorage.setItem(CLE_AUTO, String(Date.now())); } catch (e) {} }
+        const ko = aLire.filter(f => resultats[f.source] && !resultats[f.source].ok);
+        if (!auto) {
+            hideLoading();
+            message(ko.length ? ko.map(f => '<b>' + esc(COURTS[f.source] || f.libelle) + '</b> : ' + esc(resultats[f.source].texte)).join('<br>') : 'Tout est à jour.', ko.length ? 'r' : 'v');
+        }
         if (ecranOuvert()) indCharger(false);
     }
     // Fichier choisi à la main : tous les jours de la plage qui correspondent à ce nom de fichier
     async function unFichier(f, fichier) {
         if (envoi) return;
-        if (!nom()) { message('Indiquez votre nom en bas de l\'écran avant la mise à jour.', 'a'); $('#indNom').focus(); return; }
+        if (!nom()) { demanderNom(); return; }
         envoi = true; showLoading(); message('');
         try {
-            let jours = plage().filter(d => nomFichierDe(f, d).toLowerCase() === fichier.name.toLowerCase());
-            if (!jours.length) jours = plage().filter(d => d.slice(0, 4) === jour.slice(0, 4));
+            let jours = plage(f).filter(d => nomFichierDe(f, d).toLowerCase() === fichier.name.toLowerCase());
+            if (!jours.length) jours = plage(f).filter(d => d.slice(0, 4) === jour.slice(0, 4));
             const r = await extraire(f, fichier, jours);
-            if (!r.lignes.length) throw new Error(r.manquants.length ? 'onglet(s) absent(s) : ' + r.manquants.join(', ') : 'aucun jour rempli trouvé dans ' + fichier.name);
+            if (!r.lignes.length) throw new Error(r.manquants.length ? 'onglet(s) absent(s) : ' + r.manquants.join(', ') : r.motif || 'aucun jour rempli trouvé dans ' + fichier.name);
             const ecrits = await envoyerTout(f, r.lignes, fichier.name);
             resultats[f.source] = { ok: true, texte: bilan(r.lignes.map(l => l.jour), ecrits) };
         } catch (e) { resultats[f.source] = { ok: false, texte: String((e && e.message) || e) }; }
@@ -20815,102 +20975,287 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
 
     // ---------- affichage ----------
-    function fmt(v, dec) { return v === null || v === undefined ? '<span class="note">–</span>' : Number(v).toLocaleString('fr-FR', { maximumFractionDigits: dec }); }
+    const VIDE = '–';
+    const nb = (v, dec) => v === null || v === undefined ? VIDE : Number(v).toLocaleString('fr-FR', { maximumFractionDigits: dec || 0 });
+    const pc = (v, dec) => v === null || v === undefined ? VIDE : nb(v * 100, dec === undefined ? 1 : dec) + ' %';
+    const jourFr = iso => { const j = JOURS[jourSem(iso)]; return j.charAt(0).toUpperCase() + j.slice(1) + ' ' + dateFr(iso); };
+    const veilleFr = () => jourFr(veilleTravaillee(jour)).slice(0, -5);
+    const val = (iso, source) => (((donnees || {}).jours || {})[iso] || {})[source] || {};
+    const somme = (...l) => l.some(x => x === null || x === undefined) ? null : l.reduce((a, b) => a + b, 0);
+
+    // Briques : ligne, chiffre, carte, tableau, champ à saisir
+    const L = (t, v, c) => '<div class="br-r"><span>' + t + '</span>' + (v.charAt(0) === '<' ? v : '<b class="' + (c || '') + '">' + v + '</b>') + '</div>';
+    const N = (t, v, u, c) => '<div><div class="br-l">' + t + '</div><div class="br-n ' + (c || '') + '">' + v + (u ? '<small>' + u + '</small>' : '') + '</div></div>';
+    const C = (w, lettre, t, h, d) => '<div class="br-c" style="grid-column:span ' + w + ';--w:' + w + '"><h3><i>' + lettre + '</i>' + t + (d ? '<small>' + d + '</small>' : '') + '</h3>' + h + '</div>';
+    const T = (th, tr, auj) => { const c = i => i === auj ? ' class="auj"' : ''; return '<table class="br-t"><tr>' + th.map((x, i) => '<th' + c(i) + '>' + x + '</th>').join('') + '</tr>'
+        + tr.map(r => '<tr>' + r.map((x, i) => '<td' + c(i) + '>' + x + '</td>').join('') + '</tr>').join('') + '</table>'; };
+    const saisi = cle => { const s = (((donnees || {}).saisies || {})[jour] || {})[cle]; return s ? s.v : ''; };
+    const saisiNb = cle => { const v = saisi(cle); return v === '' ? null : Number(v); };
+    // Champ enregistré dès qu'on le quitte ; genre : '' = nombre, 'texte', 'large' (texte sur toute la largeur)
+    function S(cle, libelle, genre, unite) {
+        const v = saisi(cle), aff = genre ? v : v.replace('.', ',');
+        const h = '<input type="text" class="br-s' + (v === '' ? ' vide' : '') + (genre === 'large' ? ' large' : '') + '" data-cle="' + cle + '" aria-label="' + esc(libelle) + '" value="' + esc(aff) + '" placeholder="À saisir" autocomplete="off"'
+            + (genre ? ' maxlength="' + (genre === 'large' ? 500 : 20) + '"' : ' inputmode="decimal" maxlength="10"') + (jour < isoPlus(aujourdhui(), -60) ? ' disabled' : '') + '>';
+        return unite ? '<span class="br-u">' + h + unite + '</span>' : h;
+    }
+
+    // Jours sans AT à la date du brief (compteur de l'accueil, module RH)
+    function chiffresAt() {
+        if (!at || at.jours === null || at.jours === undefined) return { n: VIDE, d: VIDE };
+        const n = at.jours - Math.round((serie(aujourdhui()) - serie(jour)));
+        return n < 0 ? { n: VIDE, d: VIDE } : { n: nb(n), d: esc(at.dernier || VIDE) };
+    }
+    function pastilles(partie) {
+        const lec = (donnees || {}).lectures || {}, auj = aujourdhui();
+        return '<div class="br-src">' + PARTIES[partie].sources.filter(s => !fichiers || fichiers.some(f => f.source === s)).map(s => {
+            const l = lec[s], n = esc(COURTS[s]);
+            if (!l) return '<span class="x">' + n + ' : pas encore lu</span>';
+            const quand = l.jour === auj ? l.heure : l.jour === isoPlus(auj, -1) ? 'hier ' + l.heure : dateFr(l.jour).slice(0, 5) + ' ' + l.heure;
+            return '<span class="' + (l.jour === auj ? '' : 'v') + '" title="' + esc(l.par + ' · ' + l.fichier) + '">' + n + ' ' + quand + '</span>';
+        }).join('') + '</div>';
+    }
+    // « Mis à jour » d'une partie = lecture la plus ancienne de ses fichiers
+    function majPartie(partie) {
+        const lec = (donnees || {}).lectures || {}, l = PARTIES[partie].sources.map(s => lec[s]).filter(Boolean).map(x => x.jour + ' ' + x.heure).sort()[0];
+        if (!l) return '';
+        const [j, h] = l.split(' '), auj = aujourdhui();
+        return 'Mis à jour ' + (j === auj ? 'à ' + h : j === isoPlus(auj, -1) ? 'hier à ' + h : 'le ' + dateFr(j) + ' à ' + h);
+    }
+    const boutonMaj = partie => '<button type="button" class="btn p" data-maj="' + partie + '">🔄 Mettre à jour' + (partie === 'sqa' ? '' : ' ' + PARTIES[partie].titre) + '</button>';
+    const section = (partie, h) => '<section class="br-sec"><div class="br-st"><h2>' + PARTIES[partie].titre + '</h2><span class="maj">' + majPartie(partie) + '</span><span class="sp"></span>' + boutonMaj(partie) + '</div>'
+        + pastilles(partie) + '<div class="br-g">' + h + '</div></section>';
+
+    const tauxAbs = (abs, eff) => abs === null || !eff ? null : abs / eff;
+    function rae() {
+        const ch = val(veilleTravaillee(jour), 'colis_heure'), lun = lundiDe(jour);
+        const jours = [0, 1, 2, 3, 4, 5].map(i => isoPlus(lun, i));
+        const m = jours.map(d => val(d, 'planning_matin')), a = jours.map(d => val(d, 'planning_am'));
+        const ligne = (t, l, k) => { const v = l.map(x => x[k]), n = v.filter(x => x !== null && x !== undefined); return [t].concat(v.map(x => nb(x)), [n.length ? nb(n.reduce((x, y) => x + y, 0)) : VIDE]); };
+        const tot = i => [m[i], a[i]].reduce((t, x) => x.effectif === null || x.effectif === undefined ? t : { e: t.e + x.effectif, a: t.a + (x.absents || 0) }, { e: 0, a: 0 });
+        const tj = jours.map((d, i) => tot(i)), ts = tj.reduce((t, x) => ({ e: t.e + x.e, a: t.a + x.a }), { e: 0, a: 0 });
+        return section('rae',
+            C(5, 'D', 'Volumes du jour', N('Prépa', nb(val(jour, 'activite').total), 'colis'))
+            + C(7, 'P', 'Performance', T(['Équipe', 'Colis/h', 'Réappro/stockage'], [['Matin', 'matin'], ['Après-midi', 'am'], ['Nuit', 'nuit']].map(([t, k]) => [t, nb(ch['colis_h_' + k], 1), nb(ch['reappro_' + k], 1)])), veilleFr())
+            + C(12, '👥', 'Personnel', T([''].concat(jours.map(d => { const j = JOURS[jourSem(d)]; return j.charAt(0).toUpperCase() + j.slice(1); }), ['Total']), [
+                ligne('Effectif prévu matin', m, 'effectif'), ligne('Absents matin', m, 'absents'),
+                ligne('Effectif prévu après-midi', a, 'effectif'), ligne('Absents après-midi', a, 'absents'),
+                ["Taux d'absentéisme"].concat(tj.map(x => pc(tauxAbs(x.a, x.e))), [pc(tauxAbs(ts.a, ts.e))])], jours.indexOf(jour) + 1 || -1), 'Semaine ' + remplir('{s}', jour)));
+    }
+    function calculNc(iso) { const l = val(iso, 'litiges').gv, c = val(iso, 'colis_heure').colis_prepares; return l === null || l === undefined || !c ? null : l / c; }
+    function gv() {
+        const v = veilleTravaillee(jour), nc = calculNc(v), me = val(jour, 'mercareon'), occ = val(jour, 'occupation').taux, al = saisiNb('gv_allees');
+        return section('gv',
+            C(5, 'Q', 'Qualité', L('Colis en litige', nb(val(v, 'litiges').gv)) + L('Colis préparés', nb(val(v, 'colis_heure').colis_prepares))
+                + L('Taux NC', pc(nc, 3), nc === null ? '' : nc < SEUIL_NC ? 'g' : 'r') + L('Objectif', '&lt; 0,02 %') + L('Taux de service', S('gv_taux_service', 'Taux de service', '', '%')), veilleFr())
+            + C(7, 'D', 'Réception du jour', '<div class="br-d">' + N('Réception', nb(me.reception), 'palettes') + N('Dont flux', nb(me.flux), 'palettes') + '</div>'
+                + L('Conso', S('gv_conso', 'Conso')) + L('Ménissez', S('gv_menissez', 'Ménissez')) + L('Gerbés S', S('gv_gerbes_s', 'Gerbés S')))
+            + C(5, 'I', 'Inventaire', N('Avancement', pc(al === null ? null : al / ALLEES, 0)) + L('Allées à contrôler', String(ALLEES)) + L('Allées contrôlées', S('gv_allees', 'Allées contrôlées')) + L('Casse', S('gv_casse', 'Casse')))
+            + C(7, '📦', 'Stock', N("Taux d'occupation", pc(occ), '', occ !== null && occ !== undefined && occ >= SEUIL_OCC ? 'r' : '') + L('Seuil critique', '95 %')
+                + L('Fiabilité pickings', S('gv_fiabilite', 'Fiabilité pickings', '', '%')) + '<div class="br-l br-suite">Note</div>' + S('gv_note', 'Note', 'large')));
+    }
+    function expe() {
+        const v = veilleTravaillee(jour), ch = val(v, 'colis_heure'), s = val(v, 'chargement');
+        return section('expe',
+            C(5, 'D', 'Volumes du jour', N('Chargement', nb(val(jour, 'chargement').camions), 'camions'))
+            + C(7, 'P', 'Palettes par heure', '<div class="br-d">' + N('Réception', nb(ch.pal_h_reception, 1), 'pal/h') + N('Expédition', nb(ch.pal_h_expedition, 1), 'pal/h') + '</div>', veilleFr())
+            + C(12, 'Q', 'Chargements', '<div class="br-d">' + N('Ponctualité transport', pc(s.ponct_transport)) + N('Ponctualité entrepôt', pc(s.ponct_entrepot)) + N('Taux RAQ', pc(s.raq)) + N('Taux RAL', pc(s.ral)) + N('Palettes cherchées', pc(s.pal_cherchees)) + '</div>', veilleFr()));
+    }
+    // Reste à faire à 5h = total − avance − nuit ; avance théorique = capacités de la journée − reste
+    function calculActivite(iso) {
+        const a = val(iso, 'activite'), p = val(iso, 'prevision');
+        const reste = a.total === null || a.total === undefined ? null : a.total - (a.avance || 0) - (a.capacite_nuit || 0);
+        const cap = somme(p.capacite_5h, p.capacite_13h);
+        return { a, p, reste, avance: reste === null || cap === null ? null : cap - reste };
+    }
+    function sqa() {
+        const v = veilleTravaillee(jour), ch = val(v, 'colis_heure'), l = val(v, 'litiges'), x = calculActivite(jour), s = chiffresAt();
+        const champs = (t, k) => [t, '', S('sqa_' + k + '_5h', t + ' 5h'), S('sqa_' + k + '_13h', t + ' 13h')];
+        return '<div class="br-st">' + pastilles('sqa') + '<span class="sp"></span>' + boutonMaj('sqa') + '</div><div class="br-g">'
+            + C(3, 'S', 'Sécurité', N('Jours sans AT', s.n) + L('Dernier AT', s.d) + L('Situations à risque', S('sqa_situations', 'Situations à risque')))
+            + C(4, 'Q', 'Litiges client', N('Total', nb(somme(l.matin, l.am, l.nuit))) + L('Matin', nb(l.matin)) + L('Après-midi', nb(l.am)) + L('Nuit', nb(l.nuit)), veilleFr())
+            + C(5, 'P', 'Productivité', T(['', 'Matin', 'Après-midi'], [['Colis/h', nb(ch.colis_h_matin, 1), nb(ch.colis_h_am, 1)]]) + '<div class="br-l br-suite">Informations du jour</div>' + S('sqa_infos', 'Informations du jour', 'large'), veilleFr())
+            + C(12, 'A', 'Activité', '<div class="br-d">' + N('Total du jour', nb(x.a.total), 'colis') + N('Avance de la veille', nb(x.a.avance)) + N('Reste à faire à 5h', nb(x.reste)) + N('Avance théorique', nb(x.avance), '', x.avance !== null && x.avance < 0 ? 'r' : '') + N('Dont export', nb(x.a.export)) + '</div>'
+                + T(['', 'Nuit J-1', '5h', '13h'], [['Capacité', nb(x.a.capacite_nuit), nb(x.p.capacite_5h), nb(x.p.capacite_13h)], champs('Effectif', 'effectif'), champs('Absents', 'absents'), champs('Débords au démarrage', 'debords')])
+                + '<div class="br-d br-suite">' + N('Reste à faire après-midi', nb(x.a.reste_am), 'colis') + N('Dont export', nb(x.a.export_am)) + '<div><div class="br-l">Heure de fin</div>' + S('sqa_heure_fin', 'Heure de fin', 'texte') + '</div></div>')
+            + '</div>';
+    }
+    function enc() {
+        const s = chiffresAt();
+        return '<div class="br-g">' + C(12, 'S', 'Sécurité', '<div class="br-d">' + N('Jours sans AT', s.n) + N('Dernier AT', s.d) + '</div>') + '</div>' + rae() + gv() + expe();
+    }
+
+    const saisieEnCours = () => { const a = document.activeElement; return !!(a && a.dataset && a.dataset.cle && a.closest('#brCorps')); };
+    let aRendre = false, enVol = 0;
+    window.indOccupe = () => enVol > 0 || saisieEnCours();
     function rendre() {
         if (!jour) return;
-        $('#indTitre').textContent = JOURS[new Date(jour + 'T12:00:00').getDay()] + ' ' + dateFr(jour);
-        $('#indSuiv').disabled = jour >= aujourdhui();
+        $('#indTitre').textContent = jourFr(jour);
+        $('#brAuj').hidden = jour === jourDefaut();
+        $('#indSuiv').disabled = jour >= lendemain(jourDefaut());
+        document.querySelectorAll('#brOnglets button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.o === onglet)));
+        if (saisieEnCours()) aRendre = true; // ne pas effacer un champ en cours de saisie : affichage repris à sa sortie
+        else { aRendre = false; $('#brCorps').innerHTML = donnees ? (onglet === 'sqa' ? sqa() : enc()) : '<p class="note">Chargement…</p>'; }
+        rendreReglages();
+    }
+    function rendreReglages() {
         const der = derniereAuto();
         const quand = der ? ' Dernière lecture des fichiers sur ce poste : ' + new Date(der).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '.' : '';
         $('#indRacine').innerHTML = !fsOk
-            ? 'Navigateur sans accès aux dossiers : utilisez « Fichier… » sur chaque ligne (ou Chrome / Edge).'
+            ? 'Navigateur sans accès aux dossiers : utilisez « Fichier… » sur chaque ligne, ou ouvrez l\'appli dans Chrome ou Edge.'
             : !racine ? 'Aucun dossier autorisé sur ce poste : au premier clic, choisir le dossier <b>_ALLONNES</b> du lecteur M:.'
-            : 'Dossier autorisé sur ce poste : <b>' + esc(racine.name) + '</b>. Mise à jour automatique à l\'ouverture de l\'appli (au plus toutes les 30 min).' + quand
-              + (autorisationAPerdre ? '<div class="alerte a">Le navigateur n\'a pas gardé l\'autorisation : cliquez sur « Tout mettre à jour » et choisissez <b>« Autoriser à chaque visite »</b> pour que la mise à jour se fasse ensuite toute seule.</div>' : '');
+            : 'Dossier autorisé sur ce poste : <b>' + esc(racine.name) + '</b>. Mise à jour automatique à l\'ouverture de l\'appli, au plus toutes les 30 min.' + quand
+              + (autorisationAPerdre ? '<div class="alerte a">Le navigateur n\'a pas gardé l\'autorisation : cliquez sur « Tout mettre à jour » et choisissez <b>« Autoriser à chaque visite »</b>.</div>' : '');
         $('#indDossier').hidden = !fsOk;
         $('#indDossier').textContent = racine ? 'Changer de dossier' : 'Autoriser le dossier…';
         $('#indMaj').hidden = !fsOk;
-        const src = donnees || {};
+        const lec = (donnees || {}).lectures || {};
         $('#indFichiers').innerHTML = fichiers === null ? '<tbody><tr><td class="note">Chargement…</td></tr></tbody>'
-            : !fichiers.length ? '<tbody><tr><td class="note">Aucun fichier : à régler dans Configuration › Fichiers des briefs.</td></tr></tbody>'
-            : '<thead><tr><th>Fichier</th><th>Pour le ' + esc(dateFr(jour)) + '</th><th>Mise à jour de ce jour</th><th></th></tr></thead><tbody>'
+            : !fichiers.length ? '<tbody><tr><td class="note">Aucun fichier actif dans Configuration › Fichiers des briefs.</td></tr></tbody>'
+            : '<thead><tr><th>Fichier</th><th>Nom attendu</th><th>Dernière lecture</th><th></th></tr></thead><tbody>'
               + fichiers.map((f, i) => {
-                  const s = src[f.source], r = resultats[f.source];
+                  const s = lec[f.source], r = resultats[f.source];
                   return '<tr><th>' + esc(f.libelle) + '</th><td>' + esc(nomFichierDe(f, jour)) + '</td><td>'
-                      + (s ? esc(s.majLe) + ' · ' + esc(s.par) : '<span class="note">pas encore lu</span>')
+                      + (s ? esc(dateFr(s.jour) + ' ' + s.heure) + ' · ' + esc(s.par) : '<span class="note">pas encore lu</span>')
                       + (r ? '<br><span style="color:var(--' + (r.ok ? 'green' : 'red') + ');font-weight:700;white-space:normal">' + esc(r.texte) + '</span>' : '')
                       + '</td><td><label class="btn s" style="font-size:13px;min-height:36px">Fichier…<input type="file" data-i="' + i + '" accept=".xls,.xlsx,.xlsm"></label></td></tr>';
               }).join('') + '</tbody>';
-        const c = src.colis_heure, v = (c && c.valeurs) || {};
-        $('#indEtat').innerHTML = c ? 'Mis à jour par <b>' + esc(c.par) + '</b> le ' + esc(c.majLe) + (c.fichier ? ' (' + esc(c.fichier) + ')' : '') + '.' : 'Pas de chiffres pour ce jour.';
-        $('#indTable').innerHTML = '<thead><tr><th>Équipe</th><th>Colis/h</th><th>Réappro/stockage</th></tr></thead><tbody>'
-            + [['Matin', 'matin'], ['Après-midi', 'am'], ['Nuit', 'nuit']].map(([l, k]) =>
-                '<tr><th>' + l + '</th><td>' + fmt(v['colis_h_' + k], 1) + '</td><td>' + fmt(v['reappro_' + k], 1) + '</td></tr>').join('')
-            + '<tr><th>Colis préparés</th><td colspan="2">' + fmt(v.colis_prepares, 0) + '</td></tr>'
-            + '<tr><th>Pal/h réception</th><td colspan="2">' + fmt(v.pal_h_reception, 1) + '</td></tr>'
-            + '<tr><th>Pal/h expédition</th><td colspan="2">' + fmt(v.pal_h_expedition, 1) + '</td></tr></tbody>';
     }
-    // Lecture des chiffres d'un jour, sans écran de chargement (réponse quasi immédiate).
-    // Jours déjà vus gardés en mémoire : affichage instantané, puis relecture discrète.
+
+    // ---------- lecture des chiffres : semaine du brief + veille travaillée, gardée en mémoire (affichage immédiat puis relecture) ----------
     const vus = {};
+    const jourDefaut = () => { const a = aujourdhui(); return jourSem(a) ? a : lendemain(a); };
     function indCharger(signalerErreur) {
         if (!jour) return;
-        const j = jour;
+        const j = jour, lun = lundiDe(j), v = veilleTravaillee(j);
+        const echec = m => { if (j !== jour) return; if (!donnees) $('#brCorps').innerHTML = ''; if (signalerErreur || !donnees) message('Chiffres indisponibles : ' + esc(m), 'r'); };
         google.script.run
             .withSuccessHandler(r => {
-                if (!r || !r.success) { if (signalerErreur) showError(esc((r && r.error) || 'Indicateurs indisponibles.')); return; }
-                vus[j] = r.sources || {};
-                if (j === jour) { donnees = vus[j]; rendre(); } // réponse d'un jour quitté entre-temps : ignorée
+                if (!r || !r.success) { echec((r && r.error) || '?'); return; }
+                vus[j] = r;
+                if (j === jour) { donnees = r; rendre(); } // réponse d'un jour quitté entre-temps : ignorée
             })
-            .withFailureHandler(e => { if (signalerErreur) showError(esc('Indicateurs : ' + e.message)); })
-            .indLire(j);
+            .withFailureHandler(e => echec(e.message))
+            .briefLire(v < lun ? v : lun, isoPlus(lun, 5));
     }
     function chargerFichiers() {
         return new Promise(ok => {
+            const echec = m => { fichiers = null; if (ecranOuvert()) message('Liste des fichiers indisponible : ' + esc(m), 'r'); rendre(); ok(); };
             google.script.run
-                .withSuccessHandler(r => {
-                    if (!r || !r.success) { fichiers = null; if (ecranOuvert()) message('Liste des fichiers indisponible : ' + esc((r && r.error) || '?'), 'r'); }
-                    else fichiers = r.fichiers || [];
-                    rendre(); ok();
-                })
-                .withFailureHandler(e => { fichiers = null; if (ecranOuvert()) message('Liste des fichiers indisponible : ' + esc(e.message), 'r'); rendre(); ok(); })
+                .withSuccessHandler(r => { if (!r || !r.success) { echec((r && r.error) || '?'); return; } fichiers = r.fichiers || []; rendre(); ok(); })
+                .withFailureHandler(e => echec(e.message))
                 .indFichiers();
         });
     }
-    function changerJour(n) {
-        const j = isoPlus(jour, n);
-        if (j > aujourdhui()) return;
+    function allerJour(j) {
+        if (j > lendemain(jourDefaut())) return;
+        if (saisieEnCours()) document.activeElement.blur(); // enregistre le champ sur le jour affiché
         jour = j; donnees = vus[j] || null; message(''); rendre(); indCharger(false);
     }
 
-    // [EXPORT XLS] chiffres de la période, un jour par ligne (lus jour par jour, 6 à la fois)
+    // ---------- saisies à la main ----------
+    let enAttente = []; // saisies faites avant d'avoir donné son nom
+    function demanderNom() {
+        $('#brReglages').open = true;
+        message('Indiquez votre nom en bas de l\'écran : il est demandé une seule fois sur ce poste.', 'a');
+        $('#indNom').focus();
+    }
+    function enregistrerSaisie(j, cle, valeur) {
+        if (!nom()) { enAttente = enAttente.filter(x => x.j !== j || x.cle !== cle).concat({ j, cle, valeur }); demanderNom(); return; }
+        const fini = () => { enVol--; if (!enVol && aRendre) rendre(); };
+        const echec = m => { message('Saisie non enregistrée : ' + esc(m), 'r'); aRendre = true; fini(); };
+        enVol++;
+        google.script.run
+            .withSuccessHandler(r => {
+                if (!r || !r.success) { echec((r && r.error) || '?'); return; }
+                const d = vus[j];
+                if (d) {
+                    if (!d.saisies) d.saisies = {};
+                    const s = d.saisies[j] = d.saisies[j] || {};
+                    if (r.valeur === '') delete s[cle]; else s[cle] = { v: r.valeur, par: nom() };
+                }
+                message(''); aRendre = true; fini();
+            })
+            .withFailureHandler(e => echec(e.message))
+            .briefSaisir(j, cle, valeur, nom());
+    }
+
+    // ---------- plein écran, impression ----------
+    function pleinEcran() {
+        const z = $('#brZone');
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (z.requestFullscreen) z.requestFullscreen().catch(() => message('Plein écran refusé par le navigateur.', 'a'));
+    }
+    document.addEventListener('fullscreenchange', () => { const b = $('#brPlein'); if (b) b.textContent = document.fullscreenElement ? '✕ Quitter le plein écran' : '⛶ Plein écran'; });
+    // Une page A4 : le brief est copié à part, champs remplacés par leur valeur, puis réduit à la taille de la feuille
+    function imprimer() {
+        const zone = $('#brImpression'), racineHtml = document.documentElement;
+        zone.innerHTML = '<h1>' + (onglet === 'sqa' ? 'SQA opérateurs' : 'Brief encadrement') + ' · ' + esc(jourFr(jour)) + '</h1>' + $('#brCorps').innerHTML;
+        const saisies = $('#brCorps').querySelectorAll('input[data-cle]');
+        zone.querySelectorAll('input[data-cle]').forEach((i, k) => { const b = document.createElement('b'); b.textContent = saisies[k].value || '…………'; i.replaceWith(b); });
+        zone.style.cssText = 'display:block;position:absolute;left:-9999px;top:0;width:1100px';
+        const echelle = Math.min(1, 740 / 1100, 1060 / zone.scrollHeight);
+        zone.style.cssText = 'zoom:' + echelle;
+        racineHtml.classList.add('br-imp');
+        const fin = () => { racineHtml.classList.remove('br-imp'); zone.innerHTML = ''; zone.style.cssText = ''; window.removeEventListener('afterprint', fin); };
+        window.addEventListener('afterprint', fin);
+        setTimeout(() => { window.print(); setTimeout(fin, 1500); }, 60);
+    }
+
+    // [EXPORT XLS] une ligne par jour ; encadrement : RAE, GV, Expédition ; SQA : une feuille
     window.indExporter = async () => {
-        const per = await mcxDemanderPeriode({ titre: '📈 Exporter les indicateurs des briefs', maxJours: 186 });
+        if (document.fullscreenElement) await document.exitFullscreen().catch(() => null);
+        const quoi = onglet, titre = quoi === 'sqa' ? 'SQA opérateurs' : 'Brief encadrement';
+        const per = await mcxDemanderPeriode({ titre: '📈 Exporter : ' + titre, maxJours: 186 });
         if (!per) return;
         mcxLancer(async () => {
-            const jours = [];
-            for (let d = per.du; d <= per.au; d = isoPlus(d, 1)) jours.push(d);
-            const res = {};
-            for (let i = 0; i < jours.length; i += 6) {
-                await Promise.all(jours.slice(i, i + 6).map(d => mcxAppel('indLire', d).then(r => { res[d] = r.sources || {}; vus[d] = res[d]; })));
-            }
-            const lignes = jours.filter(d => res[d] && res[d].colis_heure).map(d => {
-                const c = res[d].colis_heure, v = c.valeurs || {};
-                return [d, v.colis_h_matin, v.colis_h_am, v.colis_h_nuit, v.reappro_matin, v.reappro_am, v.reappro_nuit, v.colis_prepares, v.pal_h_reception, v.pal_h_expedition, c.par, c.majLe, c.fichier];
-            });
-            const dec = t => ({ t: t, type: 'decimal', l: 12 });
-            return {
-                fichier: mcxNomFichier('Indicateurs_briefs', per.du, per.au), titre: 'Indicateurs des briefs : colis heure site', sousTitre: mcxPeriodeTexte(per.du, per.au),
-                feuilles: [{ nom: 'Colis heure', colonnes: [{ t: 'Date', type: 'date', l: 12 }, dec('Colis/h matin'), dec('Colis/h après-midi'), dec('Colis/h nuit'),
-                    dec('Réappro/stockage matin'), dec('Réappro/stockage après-midi'), dec('Réappro/stockage nuit'), { t: 'Colis préparés', type: 'nombre', l: 12, agg: 'somme' },
-                    dec('Pal/h réception'), dec('Pal/h expédition'), { t: 'Mis à jour par', l: 18 }, { t: 'Mis à jour le', l: 17 }, { t: 'Fichier', l: 30 }],
-                    lignes: lignes, total: { libelle: 'MOYENNE', agg: 'moyenne' }, vide: 'Aucun chiffre sur la période.' }]
+            const r = await mcxAppel('briefLire', per.du, per.au), jours = [];
+            for (let d = per.du; d <= per.au; d = isoPlus(d, 1)) if ((r.jours || {})[d] || (r.saisies || {})[d]) jours.push(d);
+            const ch = (t, dec) => ({ t: t, type: dec ? 'decimal' : 'nombre', l: 13, agg: dec ? 'moyenne' : 'somme' }), p = t => ({ t: t, type: 'pct', l: 13 }), txt = (t, l) => ({ t: t, l: l || 30, wrap: true });
+            // col = [définition de colonne, jour → valeur]
+            const v = (s, k) => d => (((r.jours || {})[d] || {})[s] || {})[k];
+            const m = (k, diviseur) => d => { const x = ((r.saisies || {})[d] || {})[k]; return !x ? '' : diviseur === undefined ? x.v : Number(x.v) / diviseur; };
+            const frac = (a, b) => a === null || a === undefined || !b ? '' : a / b;
+            const feuille = (nomF, cols) => {
+                const lignes = jours.map(d => [d].concat(cols.map(c => { const x = c[1](d); return x === null || x === undefined ? '' : x; }))).filter(l => l.slice(1).some(x => x !== ''));
+                return { nom: nomF, colonnes: [{ t: 'Date', type: 'date', l: 12 }].concat(cols.map(c => c[0])), lignes: lignes, total: { libelle: 'TOTAL / MOYENNE' }, vide: 'Aucun chiffre sur la période.' };
             };
-        }, 'Lecture des indicateurs…');
+            const abs = d => { const l = ['planning_matin', 'planning_am'].map(s => ((r.jours || {})[d] || {})[s]).filter(x => x && x.effectif); return l.length ? l.reduce((t, x) => t + (x.absents || 0), 0) / l.reduce((t, x) => t + x.effectif, 0) : ''; };
+            const feuilles = quoi === 'sqa' ? [feuille('SQA', [
+                [ch('Situations à risque'), m('sqa_situations', 1)], [ch('Litiges matin'), v('litiges', 'matin')], [ch('Litiges après-midi'), v('litiges', 'am')], [ch('Litiges nuit'), v('litiges', 'nuit')],
+                [ch('Colis/h matin', 1), v('colis_heure', 'colis_h_matin')], [ch('Colis/h après-midi', 1), v('colis_heure', 'colis_h_am')],
+                [ch('Total du jour'), v('activite', 'total')], [ch('Avance de la veille'), v('activite', 'avance')], [ch('Dont export'), v('activite', 'export')],
+                [ch('Capacité nuit'), v('activite', 'capacite_nuit')], [ch('Capacité 5h'), v('prevision', 'capacite_5h')], [ch('Capacité 13h'), v('prevision', 'capacite_13h')],
+                [ch('Reste à faire après-midi'), v('activite', 'reste_am')], [ch('Dont export après-midi'), v('activite', 'export_am')],
+                [ch('Effectif 5h', 1), m('sqa_effectif_5h', 1)], [ch('Effectif 13h', 1), m('sqa_effectif_13h', 1)], [ch('Absents 5h'), m('sqa_absents_5h', 1)], [ch('Absents 13h'), m('sqa_absents_13h', 1)],
+                [ch('Débords 5h'), m('sqa_debords_5h', 1)], [ch('Débords 13h'), m('sqa_debords_13h', 1)], [txt('Heure de fin', 12), m('sqa_heure_fin')], [txt('Informations du jour', 40), m('sqa_infos')]])]
+            : [feuille('RAE', [
+                [ch('Prépa du jour'), v('activite', 'total')], [ch('Colis/h matin', 1), v('colis_heure', 'colis_h_matin')], [ch('Colis/h après-midi', 1), v('colis_heure', 'colis_h_am')], [ch('Colis/h nuit', 1), v('colis_heure', 'colis_h_nuit')],
+                [ch('Réappro/stockage matin', 1), v('colis_heure', 'reappro_matin')], [ch('Réappro/stockage après-midi', 1), v('colis_heure', 'reappro_am')], [ch('Réappro/stockage nuit', 1), v('colis_heure', 'reappro_nuit')],
+                [ch('Effectif prévu matin'), v('planning_matin', 'effectif')], [ch('Absents matin'), v('planning_matin', 'absents')], [ch('Effectif prévu après-midi'), v('planning_am', 'effectif')], [ch('Absents après-midi'), v('planning_am', 'absents')], [p('Taux d\'absentéisme'), abs]]),
+              feuille('GV', [
+                [ch('Colis en litige'), v('litiges', 'gv')], [ch('Colis préparés'), v('colis_heure', 'colis_prepares')], [Object.assign(p('Taux NC'), { z: '0.000%' }), d => frac(v('litiges', 'gv')(d), v('colis_heure', 'colis_prepares')(d))],
+                [p('Taux de service'), m('gv_taux_service', 100)], [ch('Réception palettes'), v('mercareon', 'reception')], [ch('Dont flux'), v('mercareon', 'flux')],
+                [ch('Conso'), m('gv_conso', 1)], [ch('Ménissez'), m('gv_menissez', 1)], [ch('Gerbés S'), m('gv_gerbes_s', 1)], [ch('Allées contrôlées'), m('gv_allees', 1)], [p('Avancement inventaire'), m('gv_allees', ALLEES)],
+                [ch('Casse'), m('gv_casse', 1)], [p('Taux d\'occupation'), v('occupation', 'taux')], [p('Fiabilité pickings'), m('gv_fiabilite', 100)], [txt('Note', 40), m('gv_note')]]),
+              feuille('Expédition', [
+                [ch('Camions'), v('chargement', 'camions')], [ch('Pal/h réception', 1), v('colis_heure', 'pal_h_reception')], [ch('Pal/h expédition', 1), v('colis_heure', 'pal_h_expedition')],
+                [p('Ponctualité transport'), v('chargement', 'ponct_transport')], [p('Ponctualité entrepôt'), v('chargement', 'ponct_entrepot')], [p('Taux RAQ'), v('chargement', 'raq')], [p('Taux RAL'), v('chargement', 'ral')], [p('Palettes cherchées'), v('chargement', 'pal_cherchees')]])];
+            return { fichier: mcxNomFichier(quoi === 'sqa' ? 'Brief_SQA' : 'Brief_encadrement', per.du, per.au), titre: titre, sousTitre: mcxPeriodeTexte(per.du, per.au), feuilles: feuilles };
+        }, 'Lecture des briefs…');
     };
 
-    $('#indPrec').onclick = () => changerJour(-1);
-    $('#indSuiv').onclick = () => changerJour(1);
+    // ---------- boutons ----------
+    $('#indPrec').onclick = () => allerJour(veilleTravaillee(jour));
+    $('#indSuiv').onclick = () => allerJour(lendemain(jour));
+    $('#brAuj').onclick = () => allerJour(jourDefaut());
+    $('#brPlein').onclick = pleinEcran;
+    $('#brPlein').hidden = !document.fullscreenEnabled;
+    $('#brImprimer').onclick = imprimer;
+    $('#brOnglets').addEventListener('click', e => { const b = e.target.closest('button[data-o]'); if (b) { onglet = b.dataset.o; rendre(); } });
+    $('#brCorps').addEventListener('click', e => { const b = e.target.closest('button[data-maj]'); if (b) majTout(false, PARTIES[b.dataset.maj].sources); });
+    $('#brCorps').addEventListener('change', e => { const i = e.target; if (i.dataset.cle) { i.classList.toggle('vide', !i.value.trim()); enregistrerSaisie(jour, i.dataset.cle, i.value.trim()); } });
+    $('#brCorps').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.cle) e.target.blur(); });
+    $('#brCorps').addEventListener('focusout', () => setTimeout(() => { if (aRendre && !enVol && !saisieEnCours()) rendre(); }, 0));
     $('#indMaj').onclick = () => { majTout(false); };
     $('#indDossier').onclick = async () => {
         try { if (await choisirRacine()) message('Dossier autorisé : ' + esc(racine.name) + '. Cliquez sur « Tout mettre à jour ».', 'v'); }
@@ -20920,16 +21265,23 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const inp = e.target.closest('input[type=file][data-i]');
         if (!inp || !fichiers) return;
         const f = fichiers[+inp.dataset.i], fichier = inp.files && inp.files[0];
-        inp.value = '';
         if (f && fichier) unFichier(f, fichier);
+        inp.value = '';
     });
-    $('#indNom').onchange = e => { try { localStorage.setItem(CLE_NOM, e.target.value.trim()); } catch (err) {} };
+    $('#indNom').onchange = e => {
+        try { localStorage.setItem(CLE_NOM, e.target.value.trim()); } catch (err) {}
+        if (!nom()) return;
+        message('');
+        const l = enAttente; enAttente = [];
+        l.forEach(x => enregistrerSaisie(x.j, x.cle, x.valeur));
+    };
 
     window.indOuvrir = () => {
-        jour = veilleTravaillee(); donnees = vus[jour] || null; message('');
+        jour = jourDefaut(); donnees = vus[jour] || null; message('');
         $('#indNom').value = nom();
         rendre(); indCharger(true);
         chargerFichiers();
+        google.script.run.withSuccessHandler(r => { if (r && r.success) { at = r; rendre(); } }).withFailureHandler(() => {}).getCompteurAt();
         racineCharger().then(() => { rendre(); auto(); });
     };
     window.indRelire = () => indCharger(false);
