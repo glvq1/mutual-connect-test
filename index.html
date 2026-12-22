@@ -6248,7 +6248,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('garesDispo')"><span class="cfg-bloc-ico c-mod">🅿️</span><span><b>Plan des gares</b><small>Rangées, portes rouges, chambres, cases, saturation</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('gares')"><span class="cfg-bloc-ico c-gare">🅿️</span><span><b>Capacités des gares</b><small>Places, caissons, motifs de blocage</small></span></button>
                         <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('contacts')"><span class="cfg-bloc-ico c-cont">📞</span><span><b>Contacts dépannage</b><small>Xerox, PC Mutual, CRF</small></span></button>
-                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('fichiers')"><span class="cfg-bloc-ico c-fich">📂</span><span><b>Fichiers des briefs</b><small>Chemins des fichiers Excel lus pour les indicateurs</small></span></button>
+                        <button type="button" class="cfg-bloc" onclick="cfgOuvrirVue('fichiers')"><span class="cfg-bloc-ico c-fich">📂</span><span><b>Fichiers des briefs</b><small>Chemins des fichiers Excel, mots d'absence des plannings</small></span></button>
                     </div>
                     </div>
                     <div class="cfg-cat" data-cat="mails" style="display:none;">
@@ -20676,6 +20676,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const absent = (iso, n) => new Error('jour ' + dateFr(iso) + ' introuvable dans l\'onglet « ' + n + ' »');
     const taux = c => { const n = c && typeof c.v === 'number' && c.t !== 'e' && isFinite(c.v) ? c.v : null; return n === null ? null : Math.round(n * 1e6) / 1e6; };
     const div = (a, b) => (a === null || !b) ? null : Math.round(a / b * 1e6) / 1e6;
+    // Mots d'absence réglés dans Configuration : ABS compte aussi ABSENT, ABSENTE… ; 1 ou 2 lettres = mot exact
+    let motsAbsence = ['ABS', 'MALADE', 'MALADIE'];
+    const netMot = t => ' ' + String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim() + ' ';
+    const estAbsence = v => { const t = netMot(v); return motsAbsence.some(m => { const n = netMot(m).trim(); return n && t.includes(' ' + n + (n.length <= 2 ? ' ' : '')); }); };
     // Planning d'équipe : colonne C pour le lundi, puis 6 colonnes par jour ; effectif prévu = « Nombre de personnes » + absents
     function planning(ligneNb) {
         return { recul: 14, avance: 7, lire(ws, iso, n) {
@@ -20687,7 +20691,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             if (!r) throw new Error('ligne « Nombre de personnes » introuvable dans l\'onglet « ' + n + ' »');
             let absents = 0;
             for (let i = 7; i < r; i++) { const c = cel(ws, i, col); // toute l'équipe, jusqu'à la ligne du total (la liste s'allonge)
-                if (c && String(c.v).trim().toUpperCase() === 'ABSENT') absents++; }
+                if (c && estAbsence(c.v)) absents++; }
             const nb = nombre(cel(ws, r, col));
             return nb === null ? { effectif: null, absents: null } : { effectif: nb + absents, absents };
         } };
@@ -21154,7 +21158,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         return new Promise(ok => {
             const echec = m => { fichiers = null; if (ecranOuvert()) message('Liste des fichiers indisponible : ' + esc(m), 'r'); rendre(); ok(); };
             google.script.run
-                .withSuccessHandler(r => { if (!r || !r.success) { echec((r && r.error) || '?'); return; } fichiers = r.fichiers || []; rendre(); ok(); })
+                .withSuccessHandler(r => { if (!r || !r.success) { echec((r && r.error) || '?'); return; } fichiers = r.fichiers || []; if (Array.isArray(r.absences) && r.absences.length) motsAbsence = r.absences; rendre(); ok(); })
                 .withFailureHandler(e => echec(e.message))
                 .indFichiers();
         });
