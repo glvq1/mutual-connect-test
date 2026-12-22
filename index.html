@@ -21555,14 +21555,15 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const pm = val(jour, 'planning_matin').absents, pa = val(jour, 'planning_am').absents; // plannings, corrigés par la saisie
             const abs5 = saisiNb('sqa_absents_5h') ?? pm, abs13 = samedi(jour) ? null : saisiNb('sqa_absents_13h') ?? pa, fin = soFins(val(jour, 'prevision'), samedi(jour)), finEq = fin && (soEquipe(jour) === 'am' ? fin.fin : fin.matin);
             const sam = samedi(jour), h1 = sam ? '7h' : '5h'; // samedi : une seule équipe, donc une seule colonne
-            const deux = (t, k) => [t, S('sqa_' + k + '_5h', t + ' ' + h1)].concat(sam ? [] : [S('sqa_' + k + '_13h', t + ' 13h')]);
+            const deux = (t, k, c5, c13) => [t, soChamp(S('sqa_' + k + '_5h', t + ' ' + h1), c5)].concat(sam ? [] : [soChamp(S('sqa_' + k + '_13h', t + ' 13h'), c13)]);
+            const present = (s, abs) => { const e = val(jour, s).effectif; return manque(e) ? null : nb(Math.max(0, e - (abs || 0))); }; // prévu au planning moins les absents
             return { cinq: true, volume: soBarres(d => val(d, 'activite').total, 'colis'), unite: 'colis à préparer', objectif: soObjectif(nb(x.a.total), 'colis', soCapacites(), 'Capacité par équipe'),
                 tuiles: [soAt(), soEquipes('Absents', 'du jour', abs5, abs13, [soChamp(S('sqa_absents_5h', 'Absents 5h'), nb(pm)).replace('À saisir', '?'), soChamp(S('sqa_absents_13h', 'Absents 13h'), nb(pa)).replace('À saisir', '?')]),
                     soAnneau('Litiges', 'client, ' + jj(v), nb(tot), 'Matin ' + nb(l.matin) + ', AM ' + nb(l.am) + ', Nuit ' + nb(l.nuit), manque(tot) ? 0 : 1, tot ? 'ambre' : 'vert'),
                     soAnneau('Avance', 'théorique', nb(x.avance), 'colis', x.avance === null ? 0 : 1, x.avance < 0 ? 'rouge' : 'vert'), soHorloge()],
                 prod: ["Point Prod'", 'colis/h, semaine ' + remplir('{s}', v) + ', objectif ' + OBJ_COLIS_H, soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10, OBJ_COLIS_H)],
                 detail: soDetail('Activité du jour', '<div class="so-l">' + soLignes([['Avance de la veille', nb(x.a.avance)], ['Reste à faire à ' + h1, nb(x.reste)], ['Export du jour', nb(x.a.export)], ['Reste après-midi', nb(x.a.reste_am)], ['Export après-midi', nb(x.a.export_am)], ['Heure de fin', soChamp(S('sqa_heure_fin', 'Heure de fin', 'texte'), fin && heureTxt(finEq))]]) + '</div>'
-                    + soTable(sam ? ['', h1] : ['', h1, '13h'], [deux('Effectif', 'effectif'), deux('Débords au démarrage', 'debords'), ['Situations à risque', S('sqa_situations', 'Situations à risque')].concat(sam ? [] : [''])])) };
+                    + soTable(sam ? ['', h1] : ['', h1, '13h'], [deux('Effectif présent', 'effectif', present('planning_matin', abs5), present('planning_am', abs13)), deux('Débords au démarrage', 'debords'), ['Situations à risque', S('sqa_situations', 'Situations à risque')].concat(sam ? [] : [''])])) };
         },
         gv() {
             const v = veilleColis(), nc = calculNc(v), me = val(jour, 'mercareon'), occ = val(jour, 'occupation').taux, al = saisiNb('gv_allees');
@@ -21658,13 +21659,16 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 return { nom: nomF, colonnes: [{ t: 'Date', type: 'date', l: 12 }].concat(cols.map(c => c[0])), lignes: lignes, total: { libelle: 'TOTAL / MOYENNE' }, vide: 'Aucun chiffre sur la période.' };
             };
             const abs = d => { const l = ['planning_matin', 'planning_am'].filter(s => s === 'planning_matin' || !samedi(d)).map(s => ((r.jours || {})[d] || {})[s]).filter(x => x && x.effectif); return l.length ? l.reduce((t, x) => t + (x.absents || 0), 0) / l.reduce((t, x) => t + x.effectif, 0) : ''; };
+            const plan = { '5h': 'planning_matin', '13h': 'planning_am' }; // saisie du brief SQA, sinon plannings
+            const absents = h => d => { const x = m('sqa_absents_' + h, 1)(d); return x === '' ? v(plan[h], 'absents')(d) : x; };
+            const present = h => d => { const x = m('sqa_effectif_' + h, 1)(d), e = v(plan[h], 'effectif')(d); return x !== '' ? x : manque(e) ? '' : Math.max(0, e - (absents(h)(d) || 0)); };
             const feuilles = { sqa: () => feuille('SQA', [
                 [ch('Situations à risque'), m('sqa_situations', 1)], [ch('Litiges matin'), v('litiges', 'matin')], [ch('Litiges après-midi'), v('litiges', 'am')], [ch('Litiges nuit'), v('litiges', 'nuit')],
                 [ch('Colis/h matin', 1), v('colis_heure', 'colis_h_matin')], [ch('Colis/h après-midi', 1), v('colis_heure', 'colis_h_am')],
                 [ch('Total du jour'), v('activite', 'total')], [ch('Avance de la veille'), v('activite', 'avance')], [ch('Dont export'), v('activite', 'export')],
                 [ch('Capacité nuit'), v('activite', 'capacite_nuit')], [ch('Capacité 5h'), v('prevision', 'capacite_5h')], [ch('Capacité 13h'), v('prevision', 'capacite_13h')],
                 [ch('Reste à faire après-midi'), v('activite', 'reste_am')], [ch('Dont export après-midi'), v('activite', 'export_am')],
-                [ch('Effectif 5h', 1), m('sqa_effectif_5h', 1)], [ch('Effectif 13h', 1), m('sqa_effectif_13h', 1)], [ch('Absents 5h'), m('sqa_absents_5h', 1)], [ch('Absents 13h'), m('sqa_absents_13h', 1)],
+                [ch('Effectif présent 5h', 1), present('5h')], [ch('Effectif présent 13h', 1), present('13h')], [ch('Absents 5h'), absents('5h')], [ch('Absents 13h'), absents('13h')],
                 [ch('Débords 5h'), m('sqa_debords_5h', 1)], [ch('Débords 13h'), m('sqa_debords_13h', 1)], [txt('Heure de fin', 12), m('sqa_heure_fin')], [txt('Informations du jour', 40), m('sqa_infos')]]),
               rae: () => feuille('RAE', [
                 [ch('Prépa du jour'), v('activite', 'total')], [ch('Colis/h matin', 1), v('colis_heure', 'colis_h_matin')], [ch('Colis/h après-midi', 1), v('colis_heure', 'colis_h_am')], [ch('Colis/h nuit', 1), v('colis_heure', 'colis_h_nuit')],
