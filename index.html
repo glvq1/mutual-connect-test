@@ -4125,6 +4125,7 @@ html.mc-sombre .so{--so-txt:#eee9de;--so-gris:#b3aa98;--so-fond:#23201c;--so-tui
 .so.so-etroit{grid-template-columns:minmax(0,1fr)}.so-etroit .so-main{grid-template-rows:none;gap:34px}.so-etroit .so-rg{grid-template-columns:minmax(0,1fr);gap:34px}.so-etroit .so-tuiles{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.so-etroit .so-t{padding-bottom:16px}
 .so-etroit .so-bas{flex-direction:column}.so-etroit .so-nf.det>div{overflow-x:auto}.so-etroit .so-obj{flex-wrap:wrap;justify-content:center;gap:18px}.so-etroit .so-eq{min-width:240px}.so-etroit .so-brs{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.so-etroit .so-brs .so-br{padding:13px 4px;font-size:18px}
 .so-brs{display:grid;gap:13px}
+.so svg text tspan.j{font-size:15px;font-weight:500;fill:var(--so-gris)}
 .so svg text.o{fill:var(--so-vert);font-weight:800;font-size:18px}
 /* SQA à part ; RAE, GV et Expédition forment un même brief */
 .so-seul{margin-bottom:14px}.so-etroit .so-seul{grid-column:1/-1;margin-bottom:0}
@@ -21413,6 +21414,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 + '<text x="' + m + '" y="' + (y - 8) + '" class="v' + a + '">' + nb(v) + '</text><text x="' + m + '" y="' + (bas + 28) + '" class="d' + a + '">' + soJourCourt(d) + ' ' + jj(d) + '</text></g>';
         }).join('') + '<path d="M15 ' + bas + 'H' + (W - 15) + '" style="stroke:var(--so-cadre)"/></svg>';
     }
+    // Titre d'un chiffre qui n'est pas du jour : J-1, ou le vrai décalage (le lundi : J-2 pour le samedi)
+    const ilYa = d => { const n = Math.round(serie(jour) - serie(d)); return ' J' + (n ? (n > 0 ? '-' : '+') + Math.abs(n) : ''); };
     // Objectif des équipes en colis par heure (Gaël, 22/12/2026)
     const OBJ_COLIS_H = 130;
     // series = [[nom, couleur, jour → valeur]] ; pas = graduation ; seuil (à ne pas dépasser) ou obj (à atteindre) facultatifs
@@ -21440,14 +21443,14 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             h += '<path d="M' + p.map(q => q[0] + ' ' + q[1]).join('L') + '" fill="none" style="stroke:var(--so-' + coul + ')" stroke-width="3"/>'
                 + p.map(q => '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="5" style="fill:var(--so-' + coul + ');stroke:var(--so-page)" stroke-width="2"><title>' + n + ', ' + jourFr(q[3]) + ' : ' + nb(q[2], 1) + '</title></circle>').join('');
             const e = p[p.length - 1];
-            if (series.length > 1) fins.push({ n, y: e[1], v: e[2], coul });
+            if (series.length > 1) fins.push({ n, y: e[1], v: e[2], j: sem ? ilYa(e[3]) : '', coul });
             else p.forEach(q => { h += '<text x="' + q[0] + '" y="' + (q[1] - 13) + '" class="v">' + nb(q[2], 1) + '</text>'; });
         });
         // noms au bout des courbes, écartés s'ils se touchent et gardés dans le cadre
         fins.sort((a, b) => a.y - b.y);
         if (fins.length === 2 && fins[1].y - fins[0].y < 46) { const m = (fins[0].y + fins[1].y) / 2; fins[0].y = m - 23; fins[1].y = m + 23; }
         const dec = fins.length ? Math.max(0, 18 - fins[0].y) - Math.max(0, fins[fins.length - 1].y - (bas - 14)) : 0;
-        fins.forEach(f => { const x = W - dr + 20, y = f.y + dec; h += '<circle cx="' + (x + 5) + '" cy="' + (y - 8) + '" r="5" style="fill:var(--so-' + f.coul + ')"/><text x="' + (x + 15) + '" y="' + (y - 3) + '">' + f.n + '</text><text x="' + (x + 15) + '" y="' + (y + 18) + '" class="b"' + (obj ? ' style="fill:var(--so-' + (f.v >= obj ? 'vert' : 'rouge') + ')"' : '') + '>' + nb(f.v, 1) + '</text>'; });
+        fins.forEach(f => { const x = W - dr + 20, y = f.y + dec; h += '<circle cx="' + (x + 5) + '" cy="' + (y - 8) + '" r="5" style="fill:var(--so-' + f.coul + ')"/><text x="' + (x + 15) + '" y="' + (y - 3) + '">' + f.n + '</text><text x="' + (x + 15) + '" y="' + (y + 18) + '" class="b"' + (obj ? ' style="fill:var(--so-' + (f.v >= obj ? 'vert' : 'rouge') + ')"' : '') + '>' + nb(f.v, 1) + (f.j ? '<tspan class="j">' + f.j + '</tspan>' : '') + '</text>'; });
         return h + '</svg>';
     }
     // Anneau : part de 0 à 1 remplie ; vide si pas de chiffre
@@ -21544,7 +21547,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             return { volume: soBarres(d => val(d, 'activite').total, 'colis'), unite: 'colis à préparer', objectif: soObjectif(nb(val(jour, 'activite').total), 'colis', soCapacites(), 'Capacité par équipe'),
                 tuiles: [soAt(), soEquipes('Absents', 'du jour, effectif ' + (auj.e ? nb(auj.e) : VIDE), val(jour, 'planning_matin').absents, val(jour, 'planning_am').absents),
                     soAnneau('Absentéisme', 'du jour', pc(taux), 'Semaine ' + pc(tauxAbs(ts.a, ts.e)), taux === null ? 0 : taux || 1, taux ? 'ambre' : 'vert'),
-                    soMini('Réappro', 'stockage, ' + jj(vc), [['Matin', nb(ch.reappro_matin, 1)], ['Après-midi', nb(ch.reappro_am, 1)], ['Nuit', nb(ch.reappro_nuit, 1)]])],
+                    soMini('Réappro' + ilYa(vc), 'stockage, ' + jj(vc), [['Matin', nb(ch.reappro_matin, 1)], ['Après-midi', nb(ch.reappro_am, 1)], ['Nuit', nb(ch.reappro_nuit, 1)]])],
                 prod: ["Point Prod'", 'colis/h, semaine ' + remplir('{s}', v) + ', objectif ' + OBJ_COLIS_H + (manque(nuit) ? '' : ', nuit ' + nb(nuit, 1)), soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10, OBJ_COLIS_H)],
                 detail: soDetail('Personnel de la semaine ' + remplir('{s}', jour), soTable([''].concat(jours.map(soJourCourt), ['Total']), [
                     ligne('Effectif matin', m, 'effectif'), ligne('Absents matin', m, 'absents'), ligne('Effectif après-midi', a, 'effectif'), ligne('Absents après-midi', a, 'absents'),
@@ -21559,7 +21562,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const present = (s, abs) => { const e = val(jour, s).effectif; return manque(e) ? null : nb(Math.max(0, e - (abs || 0))); }; // prévu au planning moins les absents
             return { cinq: true, volume: soBarres(d => val(d, 'activite').total, 'colis'), unite: 'colis à préparer', objectif: soObjectif(nb(x.a.total), 'colis', soCapacites(), 'Capacité par équipe'),
                 tuiles: [soAt(), soEquipes('Absents', 'du jour', abs5, abs13, [soChamp(S('sqa_absents_5h', 'Absents 5h'), nb(pm)).replace('À saisir', '?'), soChamp(S('sqa_absents_13h', 'Absents 13h'), nb(pa)).replace('À saisir', '?')]),
-                    soAnneau('Litiges', 'client, ' + jj(v), nb(tot), 'Matin ' + nb(l.matin) + ', AM ' + nb(l.am) + ', Nuit ' + nb(l.nuit), manque(tot) ? 0 : 1, tot ? 'ambre' : 'vert'),
+                    soAnneau('Litiges' + ilYa(v), 'client, ' + jj(v), nb(tot), 'Matin ' + nb(l.matin) + ', AM ' + nb(l.am) + ', Nuit ' + nb(l.nuit), manque(tot) ? 0 : 1, tot ? 'ambre' : 'vert'),
                     soAnneau('Avance', 'théorique', nb(x.avance), 'colis', x.avance === null ? 0 : 1, x.avance < 0 ? 'rouge' : 'vert'), soHorloge()],
                 prod: ["Point Prod'", 'colis/h, semaine ' + remplir('{s}', v) + ', objectif ' + OBJ_COLIS_H, soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10, OBJ_COLIS_H)],
                 detail: soDetail('Activité du jour', '<div class="so-l">' + soLignes([['Avance de la veille', nb(x.a.avance)], ['Reste à faire à ' + h1, nb(x.reste)], ['Export du jour', nb(x.a.export)], ['Reste après-midi', nb(x.a.reste_am)], ['Export après-midi', nb(x.a.export_am)], ['Heure de fin', soChamp(S('sqa_heure_fin', 'Heure de fin', 'texte'), fin && heureTxt(finEq))]]) + '</div>'
@@ -21569,18 +21572,18 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const v = veilleColis(), nc = calculNc(v), me = val(jour, 'mercareon'), occ = val(jour, 'occupation').taux, al = saisiNb('gv_allees');
             return { volume: soBarres(d => val(d, 'mercareon').reception, 'palettes'), unite: 'palettes en réception',
                 objectif: soObjectif(nb(me.reception), 'palettes', [['Dont flux', nb(me.flux)], ['Conso', S('gv_conso', 'Conso')], ['Ménissez', S('gv_menissez', 'Ménissez')], ['Gerbés S', S('gv_gerbes_s', 'Gerbés S')]]),
-                tuiles: [soAt(), soAnneau('Taux NC', 'Objectif &lt; 0,02 %', pc(nc, 3), nb(val(v, 'litiges').gv) + ' en litige le ' + jj(v), nc === null ? 0 : 1, nc < SEUIL_NC ? 'vert' : 'rouge'),
+                tuiles: [soAt(), soAnneau('Taux NC' + ilYa(v), 'Objectif &lt; 0,02 %', pc(nc, 3), nb(val(v, 'litiges').gv) + ' en litige le ' + jj(v), nc === null ? 0 : 1, nc < SEUIL_NC ? 'vert' : 'rouge'),
                     soAnneau('Occupation', 'du stock', pc(occ), 'Seuil 95 %', occ, occ >= SEUIL_OCC ? 'rouge' : 'vert'),
                     soAnneau('Inventaire', 'allées contrôlées', pc(al === null ? null : al / ALLEES, 0), (al === null ? '' : nb(al) + ' ') + 'sur ' + ALLEES + ' allées', al === null ? 0 : al / ALLEES, 'vert')],
                 prod: ['Point Stock', "taux d'occupation en %", soCourbe(jour, [['Occupation', 'l1', d => { const t = val(d, 'occupation').taux; return manque(t) ? null : t * 100; }]], 10, SEUIL_OCC * 100)],
-                detail: soDetail('Qualité et stock', '<div class="so-l un">' + soLignes([['Colis préparés le ' + jj(v), nb(val(v, 'colis_heure').colis_prepares)], ['Taux de service', S('gv_taux_service', 'Taux de service', '', '%')], ['Allées contrôlées', S('gv_allees', 'Allées contrôlées')], ['Fiabilité pickings', S('gv_fiabilite', 'Fiabilité pickings', '', '%')], ['Casse', S('gv_casse', 'Casse')]]) + '</div>') };
+                detail: soDetail('Qualité et stock', '<div class="so-l un">' + soLignes([['Colis préparés' + ilYa(v) + ', ' + jj(v), nb(val(v, 'colis_heure').colis_prepares)], ['Taux de service', S('gv_taux_service', 'Taux de service', '', '%')], ['Allées contrôlées', S('gv_allees', 'Allées contrôlées')], ['Fiabilité pickings', S('gv_fiabilite', 'Fiabilité pickings', '', '%')], ['Casse', S('gv_casse', 'Casse')]]) + '</div>') };
         },
         expe() {
-            const v = veilleTravaillee(jour), vc = veilleColis(), ch = val(vc, 'colis_heure'), s = val(v, 'chargement'), ponct = (t, x) => soAnneau(t, 'ponctualité, ' + jj(v), pc(x), '', x, x >= SEUIL_PONCT ? 'vert' : 'ambre');
+            const v = veilleTravaillee(jour), vc = veilleColis(), ch = val(vc, 'colis_heure'), s = val(v, 'chargement'), ponct = (t, x) => soAnneau(t + ilYa(v), 'ponctualité, ' + jj(v), pc(x), '', x, x >= SEUIL_PONCT ? 'vert' : 'ambre');
             return { cinq: true, volume: soBarres(d => val(d, 'chargement').camions, 'camions'), unite: 'camions à charger',
-                objectif: soObjectif(nb(val(jour, 'chargement').camions), 'camions', [['Réception', nb(ch.pal_h_reception, 1)], ['Expédition', nb(ch.pal_h_expedition, 1)]], 'Palettes par heure, ' + jj(vc)),
+                objectif: soObjectif(nb(val(jour, 'chargement').camions), 'camions', [['Réception', nb(ch.pal_h_reception, 1)], ['Expédition', nb(ch.pal_h_expedition, 1)]], 'Palettes par heure' + ilYa(vc) + ', ' + jj(vc)),
                 tuiles: [soAt(), ponct('Transport', s.ponct_transport), ponct('Entrepôt', s.ponct_entrepot),
-                    soAnneau('Pal. cherchées', jj(v), pc(s.pal_cherchees), '', manque(s.pal_cherchees) ? 0 : s.pal_cherchees || 1, s.pal_cherchees ? 'ambre' : 'vert'), soMini('RAQ / RAL', jj(v), [['RAQ', pc(s.raq)], ['RAL', pc(s.ral)]])],
+                    soAnneau('Cherchées' + ilYa(v), 'palettes, ' + jj(v), pc(s.pal_cherchees), '', manque(s.pal_cherchees) ? 0 : s.pal_cherchees || 1, s.pal_cherchees ? 'ambre' : 'vert'), soMini('RAQ / RAL' + ilYa(v), jj(v), [['RAQ', pc(s.raq)], ['RAL', pc(s.ral)]])],
                 prod: ["Point Prod'", 'palettes/h, semaine ' + remplir('{s}', v), soProd(v, 'pal_h_reception', 'Réception', 'pal_h_expedition', 'Expédition', 5)], detail: '' };
         }
     };
