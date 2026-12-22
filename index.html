@@ -4880,7 +4880,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <div class="menu-card-description">Commander la rotation d'une benne ou d'un compacteur (PDF envoyé par mail)</div>
                     </div>
                 </div>
-                <!-- [INDICATEURS] briefs : une tuile par partie, même écran (indVoir) ; RAE et SQA ici, GV et Expédition dans le bloc GV -->
+                <!-- [INDICATEURS] briefs : une tuile par partie, même écran (indVoir) ; RAE et SQA ici, GV et Expédition dans leur bloc -->
                 <div class="menu-card" data-mod="formBriefRae" onclick="indVoir('rae');showForm('formIndicateurs')">
                     <div class="menu-card-icon">📈</div>
                     <div class="menu-card-text">
@@ -4937,13 +4937,6 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                     <div class="menu-card-text">
                         <div class="menu-card-title">Brief GV</div>
                         <div class="menu-card-description">Qualité, réception du jour, inventaire et stock</div>
-                    </div>
-                </div>
-                <div class="menu-card" data-mod="formBriefExpe" onclick="indVoir('expe');showForm('formIndicateurs')">
-                    <div class="menu-card-icon">📈</div>
-                    <div class="menu-card-text">
-                        <div class="menu-card-title">Brief Expédition</div>
-                        <div class="menu-card-description">Camions du jour, palettes par heure et ponctualité</div>
                     </div>
                 </div>
             </div>
@@ -5214,6 +5207,14 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <div class="menu-card-description">Camions et palettes chargés par agent, jour par jour, sur la semaine</div>
                     </div>
                 </div>
+                <!-- [INDICATEURS] -->
+                <div class="menu-card" data-mod="formBriefExpe" onclick="indVoir('expe');showForm('formIndicateurs')">
+                    <div class="menu-card-icon">📈</div>
+                    <div class="menu-card-text">
+                        <div class="menu-card-title">Brief Expédition</div>
+                        <div class="menu-card-description">Camions du jour, palettes par heure et ponctualité</div>
+                    </div>
+                </div>
                 <div class="menu-card" id="tuileBorneChauffeur" onclick="showForm('formBorneChauffeur')" style="display:none">
                     <div class="menu-card-icon">📟</div>
                     <div class="menu-card-text">
@@ -5307,7 +5308,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
             </div>
         </div>
 
-        <!-- ===== [INDICATEURS] BRIEFS : RAE et SQA (bloc Exploitation), GV et Expédition (bloc GV), une partie affichée à la fois (fichiers : Configuration › Fichiers des briefs) ===== -->
+        <!-- ===== [INDICATEURS] BRIEFS : RAE et SQA (bloc Exploitation), GV (bloc GV), Expédition (bloc Expédition), une partie affichée à la fois (fichiers : Configuration › Fichiers des briefs) ===== -->
         <div id="formIndicateurs" class="form-section sc">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
             <div class="form-header"><div class="form-icon">📈</div><div class="form-title">Briefs</div></div>
@@ -20745,7 +20746,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const PARTIES = {
         rae: { titre: 'Brief RAE', bloc: 'menuExploit', sources: ['activite', 'colis_heure', 'planning_matin', 'planning_am'] },
         gv: { titre: 'Brief GV', bloc: 'menuGV', sources: ['colis_heure', 'mercareon', 'occupation', 'litiges'] },
-        expe: { titre: 'Brief Expédition', bloc: 'menuGV', sources: ['colis_heure', 'chargement'] },
+        expe: { titre: 'Brief Expédition', bloc: 'menuExpedition', sources: ['colis_heure', 'chargement'] },
         sqa: { titre: 'SQA opérateurs', bloc: 'menuExploit', sources: ['activite', 'prevision', 'colis_heure', 'litiges'] }
     };
     const COURTS = { colis_heure: 'Colis Heure', activite: 'Activité', prevision: 'Prévision', planning_matin: 'Planning matin', planning_am: 'Planning après-midi',
