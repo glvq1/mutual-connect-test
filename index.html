@@ -20683,10 +20683,11 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             if (!js) throw absent(iso, n);
             const col = 2 + 6 * (js - 1), titre = r => { const c = cel(ws, r, 0); return c && /^\s*nombre de personnes/i.test(String(c.v)); };
             let r = titre(ligneNb) ? ligneNb : null;
-            for (let i = 60; !r && i <= 110; i++) if (titre(i)) r = i;
+            for (let i = 20; !r && i <= 200; i++) if (titre(i)) r = i;
             if (!r) throw new Error('ligne « Nombre de personnes » introuvable dans l\'onglet « ' + n + ' »');
             let absents = 0;
-            for (let i = 7; i <= 76; i++) { const c = cel(ws, i, col); if (c && String(c.v).trim().toUpperCase() === 'ABSENT') absents++; }
+            for (let i = 7; i < r; i++) { const c = cel(ws, i, col); // toute l'équipe, jusqu'à la ligne du total (la liste s'allonge)
+                if (c && String(c.v).trim().toUpperCase() === 'ABSENT') absents++; }
             const nb = nombre(cel(ws, r, col));
             return nb === null ? { effectif: null, absents: null } : { effectif: nb + absents, absents };
         } };
