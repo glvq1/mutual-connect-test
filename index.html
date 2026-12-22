@@ -4123,8 +4123,10 @@ html.mc-sombre .so{--so-txt:#eee9de;--so-gris:#b3aa98;--so-fond:#23201c;--so-tui
 #soMsg .alerte{margin:0 0 14px}
 /* téléphone, tablette, petite fenêtre : tout en colonne */
 .so.so-etroit{grid-template-columns:minmax(0,1fr)}.so-etroit .so-main{grid-template-rows:none;gap:34px}.so-etroit .so-rg{grid-template-columns:minmax(0,1fr);gap:34px}.so-etroit .so-tuiles{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.so-etroit .so-t{padding-bottom:16px}
-.so-etroit .so-bas{flex-direction:column}.so-etroit .so-nf.det>div{overflow-x:auto}.so-etroit .so-obj{flex-wrap:wrap;justify-content:center;gap:18px}.so-etroit .so-eq{min-width:240px}.so-etroit .so-brs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.so-etroit .so-bas{flex-direction:column}.so-etroit .so-nf.det>div{overflow-x:auto}.so-etroit .so-obj{flex-wrap:wrap;justify-content:center;gap:18px}.so-etroit .so-eq{min-width:240px}.so-etroit .so-brs{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.so-etroit .so-brs .so-br{padding:13px 4px;font-size:18px}
 .so-brs{display:grid;gap:13px}
+/* SQA à part ; RAE, GV et Expédition forment un même brief */
+.so-seul{margin-bottom:14px}.so-etroit .so-seul{grid-column:1/-1;margin-bottom:0}
 #brImpression{display:none}
 
 @media print{
@@ -5409,7 +5411,7 @@ html.mc-sombre .ut-qui, html.mc-sombre .ut-code, html.mc-sombre .ut-tab th, html
                         <div class="so-date"><button type="button" id="soPrec" aria-label="Jour précédent">◀</button><span id="soDate"></span><button type="button" id="soSuiv" aria-label="Jour suivant">▶</button></div>
                         <button type="button" id="soAuj" hidden>Aujourd'hui</button>
                         <div class="so-lb">Briefs</div>
-                        <div class="so-brs"><button type="button" class="so-br" data-so="rae">RAE</button><button type="button" class="so-br" data-so="sqa">SQA</button><button type="button" class="so-br" data-so="gv">GV</button><button type="button" class="so-br" data-so="expe">Expédition</button></div>
+                        <div class="so-brs"><button type="button" class="so-br so-seul" data-so="sqa">SQA</button><button type="button" class="so-br" data-so="rae">RAE</button><button type="button" class="so-br" data-so="gv">GV</button><button type="button" class="so-br" data-so="expe">Expédition</button></div>
                         <button type="button" class="so-maj" id="soMaj">Mettre à jour</button>
                         <div class="so-duo"><button type="button" id="soPlein">Plein écran</button><button type="button" id="soImprimer">Imprimer</button><button type="button" id="soExporter">Exporter</button></div>
                     </aside>
@@ -20863,7 +20865,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
 
     let ecran = 'brief'; // 'brief' = écran Briefs, 'so' = écran Stand Op : mêmes chiffres, mêmes saisies
     const corps = () => $(ecran === 'so' ? '#soCorps' : '#brCorps');
-    let jour = null, partie = 'rae', at = null, envoi = false, racine = null, racineLue = false, fichiers = null, donnees = null;
+    let jour = null, partie = 'sqa', at = null, envoi = false, racine = null, racineLue = false, fichiers = null, donnees = null;
     let resultats = {};       // source → { ok, texte } du dernier passage sur ce poste
     let autorisationAPerdre = false; // autorisation non gardée par le navigateur : la mise à jour auto attend un clic
 
@@ -21408,12 +21410,30 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const duree = p.heures * 60 + 30, matin = Math.min(13 * 60, 5 * 60 + duree);
         return { debut: matin - duree, matin, fin: sam ? matin : 13 * 60 + duree };
     }
-    function soFin(iso) { // saisie si elle est remplie, sinon Prévision
-        const t = /^\s*(\d{1,2})\s*(?:h|:)\s*(\d{2})?/i.exec(saisi('sqa_heure_fin')), p = val(iso, 'prevision'), f = soFins(p, samedi(iso));
-        if (t && +t[1] < 24 && +(t[2] || 0) < 60) { const mn = +t[1] * 60 + +(t[2] || 0); return { mn, sous: 'saisie', tard: mn > 21 * 60 || mn < 5 * 60 }; }
-        if (!f) return null;
-        return { mn: f.fin, sous: f.debut < 5 * 60 ? 'démarrage ' + heureTxt(f.debut) : samedi(iso) ? 'équipe du samedi' : 'matin ' + heureTxt(f.matin), tard: f.fin > 21 * 60 };
+    // Équipe concernée : aujourd'hui, le matin jusqu'à 12h45 puis l'après-midi (début 13h) ; jour passé = après-midi, jour à venir = matin
+    const BASCULE = 12 * 60 + 45;
+    function soEquipe(iso) {
+        const auj = aujourdhui(), h = new Date();
+        return samedi(iso) ? 'samedi' : iso < auj ? 'am' : iso > auj ? 'matin' : h.getHours() * 60 + h.getMinutes() < BASCULE ? 'matin' : 'am';
     }
+    // Saisie prioritaire pour l'équipe qu'elle concerne (jusqu'à 13h = matin, après = après-midi), sinon Prévision
+    function soFin(iso) {
+        const t = /^\s*(\d{1,2})\s*(?:h|:)\s*(\d{2})?/i.exec(saisi('sqa_heure_fin')), f = soFins(val(iso, 'prevision'), samedi(iso)), eq = soEquipe(iso);
+        const nomEq = { matin: 'équipe du matin', am: "équipe d'après-midi", samedi: 'équipe du samedi' }[eq];
+        if (t && +t[1] < 24 && +(t[2] || 0) < 60) {
+            const mn = +t[1] * 60 + +(t[2] || 0), duMatin = mn >= 5 * 60 && mn <= 13 * 60;
+            if (eq === 'samedi' || duMatin === (eq === 'matin')) return { mn, sous: nomEq, tard: !duMatin && (mn > 21 * 60 || mn < 5 * 60) };
+        }
+        if (!f) return null;
+        const mn = eq === 'am' ? f.fin : f.matin;
+        return { mn, sous: eq !== 'am' && f.debut < 5 * 60 ? 'matin, démarrage ' + heureTxt(f.debut) : nomEq, tard: mn > 21 * 60 };
+    }
+    // Écran laissé ouvert (TV) : l'horloge change d'équipe toute seule
+    let equipeVue = '';
+    setInterval(() => {
+        if (ecran !== 'so' || !ecranOuvert() || !jour) return;
+        if (soEquipe(jour) !== equipeVue) rendre();
+    }, 20000);
     function soHorloge() {
         const f = soFin(jour), aig = (deg, l, ep, coul) => '<path d="M85 85V' + (85 - l) + '" transform="rotate(' + deg + ' 85 85)" style="stroke:var(--so-' + coul + ')" stroke-width="' + ep + '" stroke-linecap="round"/>', coul = f && f.tard ? 'rouge' : 'jour';
         let h = '<svg viewBox="0 0 170 170" role="img" aria-label="Heure de fin ' + (f ? heureTxt(f.mn) : 'inconnue') + '"><circle cx="85" cy="85" r="79" style="fill:var(--so-fond);stroke:var(--so-' + (f ? coul : 'trait') + ')" stroke-width="8"/>';
@@ -21462,14 +21482,14 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         sqa() {
             const v = veilleTravaillee(jour), l = val(v, 'litiges'), tot = somme(l.matin, l.am, l.nuit), x = calculActivite(jour);
             const pm = val(jour, 'planning_matin').absents, pa = val(jour, 'planning_am').absents; // plannings, corrigés par la saisie
-            const abs5 = saisiNb('sqa_absents_5h') ?? pm, abs13 = samedi(jour) ? null : saisiNb('sqa_absents_13h') ?? pa, fin = soFins(val(jour, 'prevision'), samedi(jour));
+            const abs5 = saisiNb('sqa_absents_5h') ?? pm, abs13 = samedi(jour) ? null : saisiNb('sqa_absents_13h') ?? pa, fin = soFins(val(jour, 'prevision'), samedi(jour)), finEq = fin && (soEquipe(jour) === 'am' ? fin.fin : fin.matin);
             const deux = (t, k) => [t, S('sqa_' + k + '_5h', t + ' 5h'), S('sqa_' + k + '_13h', t + ' 13h')];
             return { cinq: true, volume: soBarres(d => val(d, 'activite').total, 'colis'), unite: 'colis à préparer', objectif: soObjectif(nb(x.a.total), 'colis', soCapacites(), 'Capacité par équipe'),
                 tuiles: [soAt(), soEquipes('Absents', 'du jour', abs5, abs13, [soChamp(S('sqa_absents_5h', 'Absents 5h'), nb(pm)).replace('À saisir', '?'), soChamp(S('sqa_absents_13h', 'Absents 13h'), nb(pa)).replace('À saisir', '?')]),
                     soAnneau('Litiges', 'client, ' + jj(v), nb(tot), 'Matin ' + nb(l.matin) + ', AM ' + nb(l.am) + ', Nuit ' + nb(l.nuit), manque(tot) ? 0 : 1, tot ? 'ambre' : 'vert'),
                     soAnneau('Avance', 'théorique', nb(x.avance), 'colis', x.avance === null ? 0 : 1, x.avance < 0 ? 'rouge' : 'vert'), soHorloge()],
                 prod: ["Point Prod'", 'colis par heure', soProd(v, 'colis_h_matin', 'Matin', 'colis_h_am', 'Après-midi', 10)],
-                detail: soDetail('Activité du jour', '<div class="so-l">' + soLignes([['Avance de la veille', nb(x.a.avance)], ['Reste à faire à 5h', nb(x.reste)], ['Export du jour', nb(x.a.export)], ['Reste après-midi', nb(x.a.reste_am)], ['Export après-midi', nb(x.a.export_am)], ['Heure de fin', soChamp(S('sqa_heure_fin', 'Heure de fin', 'texte'), fin && heureTxt(fin.fin))]]) + '</div>'
+                detail: soDetail('Activité du jour', '<div class="so-l">' + soLignes([['Avance de la veille', nb(x.a.avance)], ['Reste à faire à 5h', nb(x.reste)], ['Export du jour', nb(x.a.export)], ['Reste après-midi', nb(x.a.reste_am)], ['Export après-midi', nb(x.a.export_am)], ['Heure de fin', soChamp(S('sqa_heure_fin', 'Heure de fin', 'texte'), fin && heureTxt(finEq))]]) + '</div>'
                     + soTable(['', '5h', '13h'], [deux('Effectif', 'effectif'), deux('Débords au démarrage', 'debords'), ['Situations à risque', S('sqa_situations', 'Situations à risque'), '']])) };
         },
         gv() {
@@ -21492,6 +21512,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         }
     };
     function soVue() {
+        equipeVue = soEquipe(jour);
         const b = SO[partie]();
         return '<div class="so-rg">' + soCadre('Point Volume', b.unite + ', semaine ' + remplir('{s}', jour), b.volume) + b.objectif + '</div><div class="so-rg"><div class="so-tuiles' + (b.cinq ? ' so-5' : '') + '">' + b.tuiles.join('') + '</div>' + soCadre(b.prod[0], b.prod[1], b.prod[2]) + '</div>'
             + '<div class="so-bas">' + b.detail + soInfos() + '</div><div class="so-pied"><span>Dernière mise à jour des données :</span>' + pastilles(partie, soSources()) + '</div>';
