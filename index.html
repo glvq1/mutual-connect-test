@@ -91,7 +91,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     entretien: { entTableau: 'ent_tableau', entSuivi: 'ent_suivi', entDebuter: 'ent_debuter', entTerminer: 'ent_terminer', entAnnuler: 'ent_annuler', entNonFait: 'ent_non_fait', entIdentifier: 'ent_identifier',
                  entPause: 'ent_pause', entReprendre: 'ent_reprendre', entCatalogue: 'ent_catalogue', entAutre: 'ent_autre' }, // [ENTRETIEN GESTION]
     // [CHARGEMENT] synthèses de chargement : lecture / écriture directes (import, bilan mail et trame suivi : Apps Script)
-    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares', chgHorsPlan: 'chg_hors_plan', chgRestesHistorique: 'chg_restes_historique' },
+    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares', chgHorsPlan: 'chg_hors_plan', chgCreerExport: 'chg_creer_export', chgRestesHistorique: 'chg_restes_historique' },
     // [EXPORTS] lecture directe ; import, saisie et tournées : Apps Script (mot de passe Transport, mail + notification)
     exports: { expLire: 'exp_lire', expHistorique: 'exp_historique', expGares: 'exp_gares', expPlanning: 'exp_planning' },
     // [INDICATEURS] chiffres des briefs lus dans les fichiers Excel par le navigateur du poste
@@ -22964,7 +22964,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const L = labels(v);
         p.innerHTML = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><h2 style="margin:0">Tournée ' + esc(nomT(v)) + ' · ' + esc(voyProv(v) ? 'hors plan' : v.voyage) + '</h2><span style="margin-left:auto">' + statutHtml(v) + '</span></div>'
             + '<p class="note" style="margin:0 0 10px">' + esc(v.plan.transporteur) + ' · ' + esc(v.plan.tracteur) + ' · prévu ' + dateFr(v.prevue) + ' ' + heure(v) + ' · ' + esc(v.plan.commentaire) + (v.agent ? ' · pris par <b>' + esc(v.agent) + '</b>' : '') + '</p>'
-            + '<div class="lien-gares">' + (gs ? 'Plan des gares : ' + garesChips(v) + ' · ' + supGares(v) + ' supports' : 'Pas encore garée au plan des gares : gares et nb de supports se rempliront tout seuls dès qu\'elle le sera.') + '</div>'
+            + '<div class="lien-gares">' + (gs ? 'Plan des gares : ' + garesChips(v) + ' · ' + supGares(v) + ' supports' : String(v.tournee) === 'EXPORT' ? 'Export, plusieurs tournées : gares et nb de supports à saisir.' : 'Pas encore garée au plan des gares : gares et nb de supports se rempliront tout seuls dès qu\'elle le sera.') + '</div>'
             + '<div class="champs">'
             + '<div class="champ"><label>Heure d\'arrivée chauffeur</label><div class="ligne-maint"><input data-k="arrivee" type="time" value="' + esc(s.arrivee || '') + '"><button data-now="arrivee">Maintenant</button></div></div>'
             + '<div class="champ"><label>Nb total de supports ' + (gs && !manuel ? '<span class="src g">plan des gares</span>' : '') + (manuel ? '<span class="src">corrigé</span>' : '') + '</label><input data-k="nbSup" type="number" inputmode="numeric" value="' + esc(nbSup(v)) + '"></div>'
@@ -23071,30 +23071,33 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         p.innerHTML = '<h2 style="margin-top:0">Créer une synthèse</h2>'
             + '<p class="note" style="margin-top:-6px">Pour un voyage absent du plan de chargement. Transporteur, heure, magasins et n° de voyage se complètent ensuite dans la synthèse.</p>'
             + '<div class="champs">'
-            + '<div class="champ"><label>N° de tournée</label><input id="chgMnT" inputmode="numeric" maxlength="6" placeholder="ex. 5090"></div>'
+            + '<div class="champ"><label>N° de tournée</label><div class="ligne-maint"><input id="chgMnT" inputmode="numeric" maxlength="6" placeholder="ex. 5090"><button type="button" id="chgMnX">EXPORT</button></div></div>'
             + '<div class="champ"><label>Journée</label><select id="chgMnJ">' + js.map(j => '<option value="' + esc(j) + '"' + (j === defJ ? ' selected' : '') + '>' + dateFr(j) + '</option>').join('') + '</select></div>'
             + '</div>'
             + '<div class="barre" style="margin-top:10px"><button type="button" class="btn s" id="chgMnAnnul">Annuler</button><button type="button" class="btn p" id="chgMnOk">Créer la synthèse</button></div>';
         const champT = $('#chgMnT');
-        champT.addEventListener('input', () => { champT.value = champT.value.replace(/\D/g, '').slice(0, 6); });
+        champT.addEventListener('input', () => { const x = champT.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); // chiffres, ou « EXPORT »
+            champT.value = x && 'EXPORT'.startsWith(x) ? x : x.replace(/\D/g, '').slice(0, 6); });
+        $('#chgMnX').onclick = () => { champT.value = 'EXPORT'; };
         champT.focus();
         $('#chgMnAnnul').onclick = () => renderPanneau();
         $('#chgMnOk').onclick = () => {
             const t = champT.value.trim(), j = $('#chgMnJ').value;
-            if (!/^\d{1,6}$/.test(t)) { err('N° de tournée manquant (chiffres seulement).'); return; }
+            const exp = t === 'EXPORT'; // plusieurs tournées dans le voyage : une nouvelle synthèse à chaque fois
+            if (!exp && !/^\d{1,6}$/.test(t)) { err('N° de tournée ou EXPORT à saisir.'); return; }
             showLoading();
-            google.script.run
+            const appel = google.script.run
                 .withSuccessHandler(r => {
                     hideLoading();
                     if (!r || !r.success) { err((r && r.error) || 'Synthèse non créée.'); return; }
                     selV = r.voyage.voyage;
                     vueJour = String(r.voyage.journee);
                     if (r.deja) showToast('La tournée ' + esc(t) + ' a déjà une synthèse : elle est ouverte.', 'info', 4000);
-                    else ok('Synthèse créée pour la tournée ' + t);
+                    else ok(exp ? 'Synthèse EXPORT créée' : 'Synthèse créée pour la tournée ' + t);
                     chgCharger(true);
                 })
-                .withFailureHandler(e => { hideLoading(); err('Synthèse non créée : ' + e.message); })
-                .chgHorsPlan({ op: 'creer', tournee: t, date: j });
+                .withFailureHandler(e => { hideLoading(); err('Synthèse non créée : ' + e.message); });
+            if (exp) appel.chgCreerExport({ date: j }); else appel.chgHorsPlan({ op: 'creer', tournee: t, date: j });
         };
     }
 
