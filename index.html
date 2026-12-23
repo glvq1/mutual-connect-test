@@ -4621,7 +4621,7 @@ html.mc-sombre .ar-barre { background: #26231f; }
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.8.0</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.8.1</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -19672,8 +19672,8 @@ const SY_ECRANS = {
     formColisFragiles: { modules: ['colis'],      relire: () => cfRecharger_(), tableau: '#cfBody',
                          message: 'L\'enregistrement sera refusé pour ne rien écraser : notez vos changements, rechargez, puis ressaisissez-les.' },
     formEntretien:     { modules: ['entretien'],  relire: () => entRecharger_(), occupe: () => entEnvoi > 0 || entJustif !== null }, // [ENTRETIEN]
-    formChgBureau:     { modules: ['chargement', 'tournees', 'gares'], relire: () => chgRelire(), occupe: () => chgOccupe() }, // [CHARGEMENT]
-    formChgAgent:      { modules: ['chargement', 'tournees', 'gares'], relire: () => chgRelire(), occupe: () => chgOccupe() },
+    formChgBureau:     { modules: ['chargement', 'tournees'], relire: () => chgRelire(), occupe: () => chgOccupe() }, // [CHARGEMENT]
+    formChgAgent:      { modules: ['chargement', 'tournees'], relire: () => chgRelire(), occupe: () => chgOccupe() },
     formChgSemaine:    { modules: ['chargement'], relire: () => chgRelireSemaine() },
     formExports:       { modules: ['exports', 'tournees'], relire: () => expRelire(), occupe: () => expOccupe() }, // [EXPORTS]
     formPlanExport:    { modules: ['exports'], relire: () => expPlanRelire(), occupe: () => expPlanOccupe() }, // [PLANNING]
@@ -22784,7 +22784,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const RENFORTS = ['Après-midi', 'Matin', 'Nuit'];
 
     // ---------- état ----------
-    let S = { journee: null, journees: [], voyages: {}, ordre: [], tous: [], gares: {}, portes: {}, parties: new Set(), bilanEnvoye: null, recu: null, fichier: '' };
+    let S = { journee: null, journees: [], voyages: {}, ordre: [], tous: [], gares: {}, portes: {}, bilanEnvoye: null, recu: null, fichier: '' };
     let selV = null, vueJour = null, chargement = false, envois = 0;
     let T = { agent: null, voyage: null };
     try { T.agent = localStorage.getItem(CLE_AGENT) || null; } catch (e) {}
@@ -22902,15 +22902,14 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         if (v.saisie.arrivee) return 'arr';
         return 'plan';
     }
-    // [PARTIES] expédiée, ou tournée libérée au plan des gares (sauf si un agent est encore dessus ou si elle est de nouveau garée)
-    const estPartie = v => !!v.valideLe || (!v.nonCharge && !v.agent && toutesT(v).length > 0
-        && toutesT(v).every(t => S.parties.has(String(t)) && !(S.gares[t] || []).length && !(S.portes[t] || []).length));
+    // [PARTIES] synthèse validée seulement (règle de Gaël, 23/12) : les gares sont parfois libérées pendant le chargement
+    const estPartie = v => !!v.valideLe;
     let voirParties = false;
     const boutonParties = n => n ? '<button type="button" class="btn s" data-parties aria-pressed="' + voirParties + '">' + (voirParties ? '🙈 Masquer' : '👁️ Afficher')
         + (n > 1 ? ' les ' + n + ' tournées parties' : ' la tournée partie') + '</button>' : '';
     function brancherParties(zone) { const b = zone.querySelector('[data-parties]'); if (b) b.onclick = () => { voirParties = !voirParties; rendreTout(); }; }
     const statutTxt = v => ({ nc: 'Non chargé', plan: 'Planifié', arr: 'Chauffeur arrivé', dispo: 'Disponible', chg: 'En chargement', parti: 'Expédié' })[statut(v)];
-    const statutHtml = v => estPartie(v) && !v.valideLe ? '<span class="st st-parti">Partie</span>' : '<span class="st st-' + statut(v) + '">' + statutTxt(v) + '</span>';
+    const statutHtml = v => '<span class="st st-' + statut(v) + '">' + statutTxt(v) + '</span>';
     const masqueFRC = x => { const d = String(x || '').replace(/\D/g, '').slice(0, 4); return d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; };
     const frcValide = x => /^(0[1-9]|1[0-2])\/\d{2}$/.test(x);
     const frcExpire = x => { if (!frcValide(x)) return false; const m = +x.slice(0, 2), a = 2000 + +x.slice(3); const d = new Date(); return a * 12 + m < d.getFullYear() * 12 + d.getMonth() + 1; };
@@ -22951,7 +22950,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         S = { journee: r.journee, journees: r.journees || [], voyages: vs,
               // voyages sans tournée masqués partout, sauf leurs RAL / RAQ (bilan) : ils apparaissent dès que la tournée est connue
               ordre: (r.voyages || []).filter(v => toutesT(v).length).sort(ordrePrevu).map(v => v.voyage), tous: (r.voyages || []).map(v => v.voyage),
-              gares: r.gares || {}, portes: r.portes || {}, parties: new Set((r.parties || []).map(String)), bilanEnvoye: r.bilanEnvoye, recu: r.recu, fichier: r.fichier || '' };
+              gares: r.gares || {}, portes: r.portes || {}, bilanEnvoye: r.bilanEnvoye, recu: r.recu, fichier: r.fichier || '' };
         if (selV && !S.ordre.includes(selV)) selV = null;
         rendreTout();
         syMemoriser(document.getElementById('formChgAgent').classList.contains('active') ? 'formChgAgent' : 'formChgBureau');
@@ -23325,22 +23324,19 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<span>' + garesChips(v) + (s.quai ? ' Quai ' + esc(s.quai) + ' · ' : ' ') + (n !== '' ? esc(n) + ' supports' : '') + '</span>';
         if (mode === 'moi') return '<button type="button" class="tuile moi" data-ouvre="' + v.voyage + '">' + info + '<span class="st st-chg">Reprendre ▶</span></button>';
         if (mode === 'dispo') return '<button type="button" class="tuile" data-prend="' + v.voyage + '">' + info + '<span class="st st-dispo">Prendre ce voyage</span></button>';
-        const raison = estPartie(v) ? 'Partie' : v.nonCharge ? 'Non chargé : ' + esc(v.nonCharge.raison || '') : v.agent ? 'Pris par ' + esc(v.agent) : !s.arrivee ? 'En attente arrivée chauffeur' : !s.quai ? 'Quai à attribuer au bureau' : 'Nb de supports à saisir au bureau';
+        const raison = v.nonCharge ? 'Non chargé : ' + esc(v.nonCharge.raison || '') : v.agent ? 'Pris par ' + esc(v.agent) : !s.arrivee ? 'En attente arrivée chauffeur' : !s.quai ? 'Quai à attribuer au bureau' : 'Nb de supports à saisir au bureau';
         return '<div class="tuile off">' + info + '<span class="st st-plan">' + raison + '</span></div>';
     }
     function renderListe() {
-        const tous = S.ordre.map(k => S.voyages[k]).filter(v => !v.valideLe), nParties = tous.filter(estPartie).length;
-        const vs = tous.filter(v => voirParties || !estPartie(v));
+        const vs = S.ordre.map(k => S.voyages[k]).filter(v => !v.valideLe);
         const moi = vs.filter(v => moiAgent(v.agent)), dispo = vs.filter(v => statut(v) === 'dispo'), autres = vs.filter(v => !moi.includes(v) && !dispo.includes(v));
         const partis = S.ordre.map(k => S.voyages[k]).filter(v => v.valideLe && moiAgent(v.agent));
         const B = $('#chgTBody');
         B.innerHTML = !S.ordre.length ? '<p class="alerte a">' + (S.tous.length ? 'Aucun voyage avec tournée.' : 'Aucun plan reçu pour l\'instant.') + '</p>' :
             (moi.length ? '<h2>Mes chargements en cours</h2><div class="tuiles">' + moi.map(v => tuile(v, 'moi')).join('') + '</div><br>' : '')
             + '<h2>Disponibles (' + dispo.length + ')</h2>' + (dispo.length ? '<div class="tuiles">' + dispo.map(v => tuile(v, 'dispo')).join('') + '</div>' : '<p class="note">Aucun. Le bureau saisit l\'heure d\'arrivée du chauffeur et le quai, le nb de supports vient du plan des gares.</p>')
-            + (nParties ? '<br><div class="barre">' + boutonParties(nParties) + '</div>' : '')
             + '<br><h2>Pas encore disponibles (' + autres.length + ')</h2><div class="tuiles">' + autres.slice(0, 60).map(v => tuile(v, 'off')).join('') + '</div>'
             + (partis.length ? '<br><h2>Mes voyages validés</h2><div class="tuiles">' + partis.map(v => '<button type="button" class="tuile" data-voir="' + v.voyage + '"><b class="n">Tournée ' + esc(nomT(v)) + '</b><span class="st st-parti">Expédié ' + esc((v.agentData || {}).depart || '') + '</span><span>Revoir / réimprimer la synthèse</span></button>').join('') + '</div>' : '');
-        brancherParties(B);
         B.querySelectorAll('[data-prend]').forEach(b => b.onclick = () => {
             const k = b.dataset.prend;
             maj(k, 'prendre', { agent: T.agent }, nv => { T.voyage = nv.voyage; brouillon = JSON.parse(JSON.stringify(nv.agentData || {})); rendreTablette(); window.scrollTo(0, 0); });
