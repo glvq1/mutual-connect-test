@@ -91,7 +91,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     entretien: { entTableau: 'ent_tableau', entSuivi: 'ent_suivi', entDebuter: 'ent_debuter', entTerminer: 'ent_terminer', entAnnuler: 'ent_annuler', entNonFait: 'ent_non_fait', entIdentifier: 'ent_identifier',
                  entPause: 'ent_pause', entReprendre: 'ent_reprendre', entCatalogue: 'ent_catalogue', entAutre: 'ent_autre' }, // [ENTRETIEN GESTION]
     // [CHARGEMENT] synthèses de chargement : lecture / écriture directes (import, bilan mail et trame suivi : Apps Script)
-    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares', chgHorsPlan: 'chg_hors_plan', chgCreerExport: 'chg_creer_export', chgRestesHistorique: 'chg_restes_historique' },
+    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares', chgHorsPlan: 'chg_hors_plan', chgCreerExport: 'chg_creer_export', chgRestesHistorique: 'chg_restes_historique', chgCamions: 'chg_camions' },
     // [EXPORTS] lecture directe ; import, saisie et tournées : Apps Script (mot de passe Transport, mail + notification)
     exports: { expLire: 'exp_lire', expHistorique: 'exp_historique', expGares: 'exp_gares', expPlanning: 'exp_planning', expPlanningReste: 'exp_planning_reste' },
     // [INDICATEURS] chiffres des briefs lus dans les fichiers Excel par le navigateur du poste
@@ -258,7 +258,9 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
   var SYNCHROS = { gares: ['gares'], remontees: [], stockage: ['tournees', 'anomalie', 'nettoyage', 'pointages'], colis: ['colis'], entretien: ['entretien'], chargement: ['chargement'], exports: ['exports'], indicateurs: ['indicateurs'] };
   // Action directe : remontées → relecture immédiate (sinon toutes les 15 s)
   var ACTIONS = {
-    remontees: function () { if (typeof window.rafraichirRemontees === 'function') { try { window.rafraichirRemontees(); } catch (e) {} } }
+    remontees: function () { if (typeof window.rafraichirRemontees === 'function') { try { window.rafraichirRemontees(); } catch (e) {} } },
+    // [CAMIONS] plan des gares ouvert : camions arrivés / en chargement relus, sans relire tout le plan
+    chargement: function () { if (typeof window.gaCamionsSignal === 'function') { try { window.gaCamionsSignal(); } catch (e) {} } }
   };
   var modulesTempsReel = Object.keys(TABLES).filter(function (m) { return SB && SB.modules && SB.modules[m]; });
   if (!modulesTempsReel.length) return;
@@ -3646,6 +3648,23 @@ html.mc-sombre .rem-filtre button { background: #26231f; }
 .ga-plein .ga-bloc .ga-tt { font-size: 14px; }
 /* [GROUPAGES] pastilles sur les gares + liste dans la fenêtre d'une gare */
 .ga-bloc .ga-gerb { font-style: normal; font-size: 11px; margin-left: 2px; vertical-align: top; cursor: help; } /* [GERBÉES] */
+/* [CAMIONS] camion arrivé (orange) / en chargement (vert, qui avance) sous le n° de tournée */
+.ga-cam { display: flex; align-items: center; justify-content: center; height: 15px; margin: 1px 2px 2px; border-radius: 5px; border: 1px solid #fff; color: #fff; overflow: hidden; }
+.ga-cam svg { width: 22px; height: 12px; fill: currentColor; flex: none; }
+.ga-cam.arr { background: #c65300; }
+.ga-cam.chg { background: #17702f; }
+.ga-cam.chg svg { animation: gaCamion 1.8s ease-in-out infinite; }
+@keyframes gaCamion { 0%, 100% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .ga-cam.chg svg { animation: none; } }
+.ga-tt .ga-cam { margin: 0 1px 1px; height: 12px; }
+.ga-tt .ga-cam svg { width: 18px; height: 10px; }
+.ga-bloc td.porte .ga-cam { display: inline-flex; writing-mode: horizontal-tb; width: 26px; margin: 2px 0; }
+.ga-plein .ga-bloc td > .ga-cam { height: 18px; }
+.ga-plein .ga-bloc td > .ga-cam svg { width: 27px; height: 15px; }
+.ga-cam-leg { display: none; align-items: center; gap: 18px; font-size: 16px; font-weight: 700; }
+.ga-cam-leg.on { display: flex; }
+.ga-cam-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.ga-cam-leg .ga-cam { width: 36px; height: 18px; margin: 0; }
 .ga-bloc .ga-grp { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin-top: 2px; }
 .ga-grp b { display: inline-block; min-width: 18px; padding: 0 3px; border-radius: 5px; font-size: 10px; font-weight: 800; line-height: 14px; text-align: center; }
 .ga-plein .ga-grp b { font-size: 12px; line-height: 16px; }
@@ -4818,6 +4837,7 @@ html.mc-sombre .ar-barre { background: #26231f; }
                         </div>
                         <div class="ga-titre">Attribution des gares</div>
                         <div class="ga-ref">OMP.002.D07&nbsp;&nbsp; V15 du 20-10-2026</div>
+                        <div class="ga-cam-leg" id="gaCamLeg"></div>
                         <div class="ga-datebox">Date de Préparation : <span id="gaDate" style="font-size:14px"></span></div>
                     </div>
                     <div id="gaBlocs"></div>
@@ -17280,7 +17300,7 @@ function gaExporterExcel() {
             }
             plan.push([g, gaChambre(g), r.places, etat + (r.occasionnelle ? ' (occasionnelle)' : ''), ts.map(o => o.t).join(' / '), ts.length ? gaTotalGare(g) : '',
                 b ? b.motif : (r.indispo || ''), b ? (b.precision || '') : '', b ? (b.duree === 'jour' ? 'Ce jour' : "Jusqu'à levée") : '', b ? b.du : '']);
-            ts.forEach((o, i) => tournees.push([o.t, g, gaChambre(g), o.s, i === 0 ? 'Principale' : 'Partagée', /^76/.test(String(o.t)) ? 'Oui' : 'Non']));
+            ts.forEach((o, i) => tournees.push([o.t, g, gaChambre(g), o.s, i === 0 ? 'Principale' : 'Partagée', /^76/.test(String(o.t)) ? 'Oui' : 'Non', gaCamions[o.t] ? (gaCamions[o.t].etat === 'chg' ? 'En chargement' : 'Arrivé') : '']));
             if (b) bloquees.push([g, gaChambre(g), b.usage ? 'Usage' : 'Blocage', b.motif, b.precision || '', b.duree === 'jour' ? 'Ce jour' : "Jusqu'à levée", b.du]);
         }
         tournees.sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'fr', { numeric: true }) || a[1] - b[1]);
@@ -17303,7 +17323,7 @@ function gaExporterExcel() {
                     { t: 'Tournée(s)', l: 20 }, { t: 'Supports', type: 'nombre', l: 10 }, { t: 'Motif / usage', l: 18 }, { t: 'Précision', l: 30 }, { t: 'Durée', l: 14 }, { t: 'Depuis le', type: 'date', l: 12 }],
                   lignes: plan, total: { libelle: 'TOTAL' } },
                 { nom: 'Tournées', colonnes: [{ t: 'Tournée', l: 10 }, { t: 'Gare', type: 'nombre', l: 8 }, { t: 'Chambre', l: 12 }, { t: 'Supports', type: 'nombre', l: 10 },
-                    { t: 'Place dans la gare', l: 18 }, { t: 'Export', type: 'oui', l: 9 }], lignes: tournees, total: true },
+                    { t: 'Place dans la gare', l: 18 }, { t: 'Export', type: 'oui', l: 9 }, { t: 'Camion', l: 16 }], lignes: tournees, total: true },
                 { nom: 'Blocages', colonnes: [{ t: 'Gare', type: 'nombre', l: 8 }, { t: 'Chambre', l: 12 }, { t: 'Type', l: 10 }, { t: 'Motif', l: 18 }, { t: 'Précision', l: 34 },
                     { t: 'Durée', l: 14 }, { t: 'Depuis le', type: 'date', l: 12 }], lignes: bloquees, vide: 'Aucune gare bloquée.' },
                 { nom: 'Portes rouges', colonnes: [{ t: 'Porte', l: 12 }, { t: 'Tournée', l: 12 }, { t: 'Supports', type: 'nombre', l: 10 }], lignes: portes, total: true, vide: 'Aucune tournée devant les portes rouges.' }
@@ -19995,6 +20015,7 @@ function gaRecevoir(r) {
     document.getElementById('gaMaj').textContent = '🕒 À jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     gaRendu();
     gaGrpCharger(); // [GROUPAGES]
+    gaCamionsCharger(); // [CAMIONS]
     // [IMPORT] plan de chargement chargé d'office (dernier envoi du fichier Excel) ; suggestions masquées jusqu'à « 💡 Suggestions »
     if (!gaImp) gaImpAuto(true);
     gaImpRendreListe(); // [IMPORT] suggestions recalculées sur le plan à jour
@@ -20059,7 +20080,7 @@ function gaRendu() {
                     const pn = gaPortesOrdre()[iPorte++], lp = gaPortes()[pn] || [];
                     rows.nb.push(gaTd('porte pr click' + (lp.length ? ' pr-occ' : ''),
                         '<div class="pr-l">' + lp.map(x => '<span class="ga-tt" style="background:' + gaCouleur(x.t) + '">' + gaEsc(x.t)
-                            + (x.s != null ? '<small>' + x.s + ' sup.</small>' : '') + '</span>').join('') + gaGrpPastilles('P' + pn, lp.map(x => x.t)) + '</div><div class="pr-lab">PORTE ROUGE</div>',
+                            + (x.s != null ? '<small>' + x.s + ' sup.</small>' : '') + gaCamionMarque(x.t) + '</span>').join('') + gaGrpPastilles('P' + pn, lp.map(x => x.t)) + '</div><div class="pr-lab">PORTE ROUGE</div>',
                         ' rowspan="' + hauteur + '" onclick="gaOuvrirPorte(' + pn + ')" title="Porte rouge ' + pn + ' : noter des tournées"'));
                 }
                 return; // 'mur' : pas de colonne, trait épais sur la gare suivante
@@ -20097,9 +20118,9 @@ function gaRendu() {
             else if (indispo) rows.tou.push(gaTd(bord, ''));
             else if (sg) rows.tou.push(gaTd('ga-sug' + bord + clic + etatCls, gaEsc(sg.t), on + ' title="Suggestion (non enregistrée)"'));
             else if (liste.length > 1) rows.tou.push(gaTd('t-attr t-multi' + bord + clic + etatCls, // [MULTI] tournées empilées
-                liste.map(o => '<span class="ga-tt" style="background:' + gaCouleur(o.t) + '">' + gaEsc(o.t) + '</span>').join('')
+                liste.map(o => '<span class="ga-tt" style="background:' + gaCouleur(o.t) + '">' + gaEsc(o.t) + gaCamionMarque(o.t) + '</span>').join('')
                 + gaGrpPastilles(g, liste.map(o => o.t)) + gaGerbMarque(g, liste.map(o => o.t)), on));
-            else rows.tou.push(gaTd((a ? 't-attr' : (ref.occasionnelle ? 'occ' : '')) + bord + clic + etatCls, a ? gaEsc(a.t) + gaGrpPastilles(g, [a.t]) + gaGerbMarque(g, [a.t]) : '',
+            else rows.tou.push(gaTd((a ? 't-attr' : (ref.occasionnelle ? 'occ' : '')) + bord + clic + etatCls, a ? gaEsc(a.t) + gaGrpPastilles(g, [a.t]) + gaGerbMarque(g, [a.t]) + gaCamionMarque(a.t) : '',
                 on + (a ? ' style="background:' + gaCouleur(a.t) + '"' : '')));
             // 9 cases supports
             const debutRun = (() => { let d = g; while (gaRef(d - 1).indispo === 'Filmeuse' && d > 1) d--; return d; })();
@@ -20164,6 +20185,7 @@ function gaRendu() {
 
     // compteurs
     gaMajGerbees(); // [GERBÉES]
+    gaCamionsLegende(); // [CAMIONS]
     const libres = (de, a) => { let n = 0; for (let g = de; g <= a; g++) if (!gaRef(g).indispo && !gaPlan.bloc[g] && !gaPlan.attr[g]) n++; return n; };
     document.getElementById('gaKCh').innerHTML = gaChambres().map(c => '<div class="ga-kpi"><b>' + libres(c.de, Math.min(c.a, gaMaxGare())) + '</b><span>Libres ' + gaEsc(c.nom.toLowerCase()) + '</span></div>').join(''); // [MULTI-SITE]
     document.getElementById('gaKAttr').textContent = Object.keys(gaPlan.attr).length;
@@ -20291,6 +20313,8 @@ function gaOuvrir(g, n) {
     document.getElementById('gaBtnLib').textContent = '🧹 Libérer la gare ' + g;
     document.getElementById('gaRowLibT').style.display = garesT.length > 1 ? '' : 'none';
     document.getElementById('gaBtnLibT').textContent = '🧹 Libérer toute la tournée ' + (a ? a.t : '') + ' (gares ' + garesT.join(', ') + ')';
+    // [CAMIONS] camion de chaque tournée de la gare
+    info.innerHTML = gaTourneesGare(g).filter(o => gaCamions[o.t]).map(o => '<div class="ga-info">🚚 Tournée <b>' + gaEsc(o.t) + '</b> : ' + gaEsc(gaCamionTexte(o.t)) + '</div>').join('');
     gaExtras = [];
     // [IMPORT] gare en pointillés : tournée, supports et autres gares de la suggestion préremplis (modifiables)
     const sg = !a && gaImpSurPlan()[g];
@@ -20385,6 +20409,51 @@ function gaGrpCharger() {
         })
         .withFailureHandler(() => {}) // module Chargement absent : pas de pastilles
         .chgGroupages();
+}
+// ===== [CAMIONS] CAMION ARRIVÉ / EN CHARGEMENT SUR LE PLAN =====
+// Lu dans les synthèses (chgCamions) : arrivée notée au Suivi des expéditions, puis voyage pris par un agent.
+// Disparaît quand la synthèse est validée. Relu avec le plan et à chaque changement d'une synthèse (temps réel).
+let gaCamions = {};      // tournée → { voyage, etat: 'arr' | 'chg', arrivee, quai }
+let gaCamionsLu = false; // au moins une lecture réussie (sinon pas de compteur, jamais un faux zéro)
+let gaCamionsNum = 0;
+const GA_SVG_CAMION = '<svg viewBox="0 0 44 24" aria-hidden="true"><path d="M1 2h26v16H1zM29 7h8l6 6v5H29z"/><circle cx="9" cy="19.5" r="4"/><circle cx="35" cy="19.5" r="4"/></svg>';
+function gaCamionsCharger() {
+    const num = ++gaCamionsNum;
+    google.script.run
+        .withSuccessHandler(r => {
+            if (num !== gaCamionsNum || !r || !r.success || !Array.isArray(r.camions)) return;
+            const m = {};
+            // deux camions pour une tournée : celui en chargement d'abord
+            r.camions.forEach(c => (c.tournees || []).forEach(t => { if (!m[t] || (c.etat === 'chg' && m[t].etat !== 'chg')) m[t] = c; }));
+            const change = !gaCamionsLu || JSON.stringify(m) !== JSON.stringify(gaCamions);
+            gaCamions = m; gaCamionsLu = true;
+            if (change && !gaTrace) gaRendu(); // tracé au doigt en cours : affiché au rendu suivant
+        })
+        .withFailureHandler(() => {}) // module Chargement absent / hors ligne : plan sans camions
+        .chgCamions();
+}
+// Temps réel : une synthèse a changé (appelé par front/rpc-client.js)
+function gaCamionsSignal() {
+    const e = document.getElementById('formGares');
+    if (e && e.classList.contains('active')) gaCamionsCharger();
+}
+function gaCamionTexte(t) {
+    const c = gaCamions[t];
+    if (!c) return '';
+    return (c.etat === 'chg' ? 'en chargement' : 'camion arrivé') + (c.arrivee ? (c.etat === 'chg' ? ' · arrivé à ' : ' à ') + c.arrivee : '') + (c.quai ? ' · quai ' + c.quai : '');
+}
+function gaCamionMarque(t) {
+    const c = gaCamions[t];
+    return c ? '<div class="ga-cam ' + (c.etat === 'chg' ? 'chg' : 'arr') + '" title="' + gaEsc(t + ' : ' + gaCamionTexte(t)) + '">' + GA_SVG_CAMION + '</div>' : '';
+}
+// Légende avec le nombre de camions des tournées du plan (un camion à plusieurs tournées compte une fois)
+function gaCamionsLegende() {
+    const e = document.getElementById('gaCamLeg'), v = { arr: new Set(), chg: new Set() };
+    if (!e) return;
+    gaToutesTournees().forEach(t => { const c = gaCamions[t]; if (c) v[c.etat === 'chg' ? 'chg' : 'arr'].add(c.voyage); });
+    e.classList.toggle('on', gaCamionsLu);
+    e.innerHTML = '<span><i class="ga-cam arr">' + GA_SVG_CAMION + '</i>' + v.arr.size + ' arrivé' + (v.arr.size > 1 ? 's' : '') + '</span>'
+        + '<span><i class="ga-cam chg">' + GA_SVG_CAMION + '</i>' + v.chg.size + ' en chargement</span>';
 }
 // [GERBÉES] 📦 sur la 1re gare d'une tournée dont une partie est gerbée (allée ou caisse à quai) ; détail au survol
 function gaGerbMarque(g, tournees) {
