@@ -22730,7 +22730,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const EMB = [['055', 'Palettes EUR'], ['052', 'Palettes CHEP'], ['026', 'Palettes Demi-CHEP'], ['1450', 'Palettes ISO'], ['340', 'Roll classique'], ['243', 'Palette LPR'], ['058', 'Palette PERDUE'], ['888', 'Palette EUR CASSÉE']];
     const transporteurs = () => mcListe('transporteurs');
     const MOTIFS = [['DEMI', 'Pas assez de ½ palettes dans la cde'], ['VOLUME', 'Volume ½ CHEP trop grand'], ['AUTRE', 'Autre (précisez)']];
-    const motifTxt = r => r.motif === 'AUTRE' ? r.precision : r.motif === 'EUROPE' ? 'Palettes Europe dans le camion' : ((MOTIFS.find(m => m[0] === r.motif) || [])[1] || ''); // EUROPE : anciens restes
+    const motifTxt = r => r.motif === 'AUTRE' ? (r.precision || 'Autre') : r.motif === 'EUROPE' ? 'Palettes Europe dans le camion' : ((MOTIFS.find(m => m[0] === r.motif) || [])[1] || ''); // EUROPE : anciens restes
     const CLE_AGENT = 'mc_chg_agent';
     const RENFORTS = ['Après-midi', 'Matin', 'Nuit'];
 
@@ -23440,17 +23440,16 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const L = [];
         S.ordre.forEach(k => { const v = S.voyages[k]; (v.restes || []).forEach(r => L.push({ v, r })); });
         const nc = S.ordre.map(k => S.voyages[k]).filter(v => v.nonCharge);
-        const x = on => on ? 'X' : '';
         const attente = L.filter(o => o.r.reprog !== 'OUI'), sansCarla = attente.filter(o => carlaManque(o.r)).length;
         $('#chgBilanMail').disabled = sansCarla > 0;
         const sect = (titre, def, rows) => '<div class="carte"><h2>➜ ' + titre + ' : ' + rows.length + '</h2>' + (def ? '<p class="note" style="margin-top:-6px">' + def + '</p>' : '')
-            + '<div class="tab"><table class="mini"><tr><th>N° tournée</th><th>N° voyage</th><th>N° magasin</th><th>N° support</th><th>Pas assez de ½ pal. dans la cde</th><th>Autre</th><th>N° Carla</th><th>Reprogrammé</th><th></th></tr>'
+            + '<div class="tab"><table class="mini"><tr><th>N° tournée</th><th>N° voyage</th><th>N° magasin</th><th>N° support</th><th>Motif</th><th>N° Carla</th><th>Reprogrammé</th><th></th></tr>'
             + (rows.length ? rows.map(({ v, r }) => { const oui = r.reprog === 'OUI', manque = carlaManque(r);
-                return '<tr><td>' + esc(nomT(v)) + '</td><td>' + esc(v.voyage) + '</td><td>' + esc(r.code) + '</td><td class="mono">' + esc(r.support) + '</td><td style="text-align:center">' + x(r.motif === 'DEMI') + '</td><td>' + esc(r.motif === 'DEMI' ? '' : motifTxt(r)) + '</td>'
+                return '<tr><td>' + esc(nomT(v)) + '</td><td>' + esc(v.voyage) + '</td><td>' + esc(r.code) + '</td><td class="mono">' + esc(r.support) + '</td><td>' + esc(motifTxt(r)) + '</td>'
                 + '<td><input data-bcarla="' + esc(r.id) + '" data-bv="' + v.voyage + '" value="' + esc(r.carla) + '" placeholder="' + (oui ? '' : 'à compléter') + '" style="width:110px' + (manque ? ';border-color:var(--amber);background:var(--amber-bg)' : '') + '"></td>'
                 + '<td><div class="choix" style="flex-wrap:nowrap">' + [['NON', 'Non'], ['OUI', 'Oui']].map(o => '<button type="button" style="min-height:44px;padding:0 14px" data-breprog="' + o[0] + '" data-bid="' + esc(r.id) + '" data-bv="' + v.voyage + '" aria-pressed="' + ((oui ? 'OUI' : 'NON') === o[0]) + '">' + o[1] + '</button>').join('') + '</div></td>'
                 + '<td><button type="button" class="btn s" style="min-height:44px;padding:0 10px" data-bedit="' + esc(r.id) + '" data-bv="' + v.voyage + '">✎</button></td></tr>'; }).join('')
-                : '<tr><td colspan="9" class="note">Aucun.</td></tr>') + '</table></div></div>';
+                : '<tr><td colspan="8" class="note">Aucun.</td></tr>') + '</table></div></div>';
         corps.innerHTML = '<p><b>Bilan de la journée du : ' + dateFr(S.journee) + '</b></p>'
             + (sansCarla ? '<p class="alerte r">⛔ Envoi du bilan bloqué : ' + sansCarla + (sansCarla > 1 ? ' supports' : ' support') + ' sans N° Carla.</p>' : '')
             + sect('Reste à Livrer (RAL)', 'Support non chargé et non facturé', attente.filter(o => o.r.type === 'RAL'))
