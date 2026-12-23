@@ -22735,7 +22735,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const RENFORTS = ['Après-midi', 'Matin', 'Nuit'];
 
     // ---------- état ----------
-    let S = { journee: null, journees: [], voyages: {}, ordre: [], gares: {}, portes: {}, bilanEnvoye: null, recu: null, fichier: '' };
+    let S = { journee: null, journees: [], voyages: {}, ordre: [], tous: [], gares: {}, portes: {}, bilanEnvoye: null, recu: null, fichier: '' };
     let selV = null, vueJour = null, chargement = false, envois = 0;
     let T = { agent: null, voyage: null };
     try { T.agent = localStorage.getItem(CLE_AGENT) || null; } catch (e) {}
@@ -22889,8 +22889,11 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         });
         const vs = {};
         (r.voyages || []).forEach(v => { v.saisie = v.saisie || {}; v.mag = v.mag || {}; v.restes = v.restes || []; vs[v.voyage] = v; });
-        S = { journee: r.journee, journees: r.journees || [], voyages: vs, ordre: (r.voyages || []).map(v => v.voyage),
+        S = { journee: r.journee, journees: r.journees || [], voyages: vs,
+              // voyages sans tournée masqués partout, sauf leurs RAL / RAQ (bilan) : ils apparaissent dès que la tournée est connue
+              ordre: (r.voyages || []).filter(v => toutesT(v).length).map(v => v.voyage), tous: (r.voyages || []).map(v => v.voyage),
               gares: r.gares || {}, portes: r.portes || {}, bilanEnvoye: r.bilanEnvoye, recu: r.recu, fichier: r.fichier || '' };
+        if (selV && !S.ordre.includes(selV)) selV = null;
         rendreTout();
         syMemoriser(document.getElementById('formChgAgent').classList.contains('active') ? 'formChgAgent' : 'formChgBureau');
     }
@@ -22932,6 +22935,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
     function renderTable() {
         const t = $('#chgTVoy');
+        if (!S.ordre.length && S.tous.length) { t.innerHTML = '<tr><td class="note" style="padding:30px;text-align:center">Aucun voyage avec tournée pour cette journée.</td></tr>'; return; }
         if (!S.ordre.length) { t.innerHTML = '<tr><td style="padding:30px;text-align:center;color:var(--muted)">Aucun plan reçu pour l\'instant. Il arrive tout seul à l\'enregistrement du fichier Excel de l\'Expédition.</td></tr>'; return; }
         t.innerHTML = '<tr><th>Tournée</th><th>Prévu</th><th>Transporteur</th><th>Gares</th><th>Arrivée</th><th>Nb sup.</th><th>Quai</th><th>Statut</th><th></th></tr>' +
             S.ordre.map(k => {
@@ -23253,7 +23257,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const moi = vs.filter(v => moiAgent(v.agent)), dispo = vs.filter(v => statut(v) === 'dispo'), autres = vs.filter(v => !moi.includes(v) && !dispo.includes(v));
         const partis = S.ordre.map(k => S.voyages[k]).filter(v => v.valideLe && moiAgent(v.agent));
         const B = $('#chgTBody');
-        B.innerHTML = !S.ordre.length ? '<p class="alerte a">Aucun plan reçu pour l\'instant.</p>' :
+        B.innerHTML = !S.ordre.length ? '<p class="alerte a">' + (S.tous.length ? 'Aucun voyage avec tournée.' : 'Aucun plan reçu pour l\'instant.') + '</p>' :
             (moi.length ? '<h2>Mes chargements en cours</h2><div class="tuiles">' + moi.map(v => tuile(v, 'moi')).join('') + '</div><br>' : '')
             + '<h2>Disponibles (' + dispo.length + ')</h2>' + (dispo.length ? '<div class="tuiles">' + dispo.map(v => tuile(v, 'dispo')).join('') + '</div>' : '<p class="note">Aucun. Le bureau saisit l\'heure d\'arrivée du chauffeur et le quai, le nb de supports vient du plan des gares.</p>')
             + '<br><h2>Pas encore disponibles (' + autres.length + ')</h2><div class="tuiles">' + autres.slice(0, 60).map(v => tuile(v, 'off')).join('') + '</div>'
@@ -23436,10 +23440,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     function renderBilan() {
         const corps = $('#chgBilan');
         $('#chgBilanEtat').textContent = S.bilanEnvoye ? 'Dernier envoi : ' + new Date(S.bilanEnvoye).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Pas encore envoyé pour cette journée.';
-        if (!S.ordre.length) { corps.innerHTML = '<p class="alerte a">Aucun plan reçu pour l\'instant.</p>'; return; }
+        if (!S.tous.length) { corps.innerHTML = '<p class="alerte a">Aucun plan reçu pour l\'instant.</p>'; return; }
         const L = [];
-        S.ordre.forEach(k => { const v = S.voyages[k]; (v.restes || []).forEach(r => L.push({ v, r })); });
-        const nc = S.ordre.map(k => S.voyages[k]).filter(v => v.nonCharge);
+        S.tous.forEach(k => { const v = S.voyages[k]; (v.restes || []).forEach(r => L.push({ v, r })); });
+        const nc = S.tous.map(k => S.voyages[k]).filter(v => v.nonCharge);
         const attente = L.filter(o => o.r.reprog !== 'OUI'), sansCarla = attente.filter(o => carlaManque(o.r)).length;
         $('#chgBilanMail').disabled = sansCarla > 0;
         const sect = (titre, def, rows) => '<div class="carte"><h2>➜ ' + titre + ' : ' + rows.length + '</h2>' + (def ? '<p class="note" style="margin-top:-6px">' + def + '</p>' : '')
@@ -23467,7 +23471,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         corps.querySelectorAll('[data-bedit]').forEach(b => b.onclick = () => { const v = S.voyages[b.dataset.bv]; const r = v.restes.find(y => y.id === b.dataset.bedit); ouvrirReste(v, r.code, r.id); });
     }
     function declarerResteBureau() {
-        if (!S.ordre.length) { err('Aucun plan reçu.'); return; }
+        if (!S.ordre.length) { err('Aucun voyage.'); return; }
         $('#chgModalC').innerHTML = '<h2>Déclarer un reste depuis le bureau</h2><div class="champs">'
             + '<div class="champ"><label>Voyage</label><select id="chgBaV">' + S.ordre.map(k => '<option value="' + k + '">Tournée ' + esc(nomT(S.voyages[k])) + ' · ' + k + '</option>').join('') + '</select></div>'
             + '<div class="champ"><label>Magasin</label><select id="chgBaM"></select></div></div>'
@@ -23480,7 +23484,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
     function envoyerBilan() {
         if (!S.journee) { err('Aucun plan reçu.'); return; }
-        const rs = S.ordre.reduce((l, k) => l.concat(S.voyages[k].restes || []), []).filter(r => r.reprog !== 'OUI');
+        const rs = S.tous.reduce((l, k) => l.concat(S.voyages[k].restes || []), []).filter(r => r.reprog !== 'OUI');
         const n = rs.length;
         if (rs.some(carlaManque)) { err('Bilan bloqué : N° Carla manquant.'); return; }
         chgConfirmer('Envoyer le bilan du ' + dateFr(S.journee) + ' : ' + n + (n > 1 ? ' supports' : ' support') + ' ?', () => {
