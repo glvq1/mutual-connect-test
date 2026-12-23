@@ -91,7 +91,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     entretien: { entTableau: 'ent_tableau', entSuivi: 'ent_suivi', entDebuter: 'ent_debuter', entTerminer: 'ent_terminer', entAnnuler: 'ent_annuler', entNonFait: 'ent_non_fait', entIdentifier: 'ent_identifier',
                  entPause: 'ent_pause', entReprendre: 'ent_reprendre', entCatalogue: 'ent_catalogue', entAutre: 'ent_autre' }, // [ENTRETIEN GESTION]
     // [CHARGEMENT] synthèses de chargement : lecture / écriture directes (import, bilan mail et trame suivi : Apps Script)
-    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares', chgHorsPlan: 'chg_hors_plan', chgCreerExport: 'chg_creer_export', chgRestesHistorique: 'chg_restes_historique', chgCamions: 'chg_camions' },
+    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares', chgHorsPlan: 'chg_hors_plan', chgCreerExport: 'chg_creer_export', chgRestesHistorique: 'chg_restes_historique', chgCamions: 'chg_camions', chgNotes: 'chg_notes' },
     // [EXPORTS] lecture directe ; import, saisie et tournées : Apps Script (mot de passe Transport, mail + notification)
     exports: { expLire: 'exp_lire', expHistorique: 'exp_historique', expGares: 'exp_gares', expPlanning: 'exp_planning', expPlanningReste: 'exp_planning_reste' },
     // [INDICATEURS] chiffres des briefs lus dans les fichiers Excel par le navigateur du poste
@@ -4034,6 +4034,23 @@ html.mc-sombre .ent-kpi.rouge b { color: #ff8a7a; }
 .sc .a4 .box{display:inline-block;width:10px;height:10px;border:1px solid #000;margin-right:3px;vertical-align:-1px;text-align:center;line-height:9px;font-size:10px;font-weight:700}
 .sc .a4 img.s{height:46px;display:block}
 .sc .a4 .vide{color:#bbb}
+/* [NOTES] écriture sur la synthèse : chaque note est un dessin posé dans sa case (écran et impression) */
+.a4{position:relative}
+.a4 .nt-case{position:relative}
+.a4 svg.nt{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;z-index:2;pointer-events:none}
+.a4 svg.nt path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6}
+.a4 svg.nt path.nt-large{stroke:transparent!important;stroke-width:14}
+.a4 svg.nt text{font:700 13px Arial,Helvetica,sans-serif}
+.sc .a4.nt-actif{touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.sc .a4.nt-gomme{cursor:cell}
+.sc .a4.nt-gomme svg.nt path{pointer-events:stroke}
+.sc .a4.nt-gomme svg.nt text{pointer-events:bounding-box}
+.sc .a4 input.nt-saisie{position:absolute;z-index:3;width:190px;height:22px;padding:0 4px;border:2px solid var(--primary);border-radius:4px;background:#fff;font:700 13px Arial,Helvetica,sans-serif}
+.sc .nt-outils{position:sticky;top:-24px;z-index:5;background:var(--bg);padding:10px 0;margin:0}
+.sc .nt-outils .btn{min-height:var(--touch);min-width:var(--touch)}
+.sc .nt-outils .btn[aria-pressed=true]{border-color:var(--primary);background:var(--sel);box-shadow:inset 0 0 0 1px var(--primary)}
+.sc .nt-outils i{width:24px;height:24px;border-radius:50%;display:block}
+.sc .modal>div.nt-plein{max-width:1240px}
 .sc .legende{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;margin:6px 0}
 .sc .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px}
 .sc .modal>div{background:var(--bg);border-radius:18px;padding:16px;max-width:900px;width:100%}
@@ -4204,6 +4221,11 @@ html.mc-sombre .so{--so-txt:#eee9de;--so-gris:#b3aa98;--so-fond:#23201c;--so-tui
   html.chg-imp #chgImpression .v{font-weight:700;color:#003a8c}
   html.chg-imp #chgImpression .box{display:inline-block;width:9px;height:9px;border:1px solid #000;margin-right:3px;text-align:center;line-height:8px;font-size:9px;font-weight:700}
   html.chg-imp #chgImpression img.s{height:40px;display:block}
+  /* [NOTES] synthèse annotée : imprimée aux dimensions de l'écran, pour que les notes tombent au même endroit */
+  html.chg-imp #chgImpression .a4.annotee{width:210mm;padding:9mm;font:11px/1.25 Arial,Helvetica,sans-serif;zoom:.9;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html.chg-imp #chgImpression .a4.annotee td,html.chg-imp #chgImpression .a4.annotee th{padding:2px 4px;height:16px;vertical-align:middle}
+  html.chg-imp #chgImpression .a4.annotee .titre{font-size:20px}
+  html.chg-imp #chgImpression .a4.annotee img.s{height:46px}
   @page{size:A4;margin:6mm}
 }
 
@@ -23100,7 +23122,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 return '<tr class="clic ' + (selV === k ? 'actif' : '') + '" data-v="' + k + '"><td class="mono"><b>' + esc(nomT(v)) + '</b><br><span class="note">' + (voyProv(v) ? 'n° voyage ?' : k) + '</span></td><td>' + (jourPrevu(v) ? '<span class="note">' + jourPrevu(v) + '</span><br>' : '') + heure(v) + '</td><td>' + esc(transp(v)) + '</td>'
                     + '<td>' + (garesChips(v) || '<span class="note">pas garée</span>') + '</td>'
                     + '<td>' + esc(v.saisie.arrivee || '') + (v.saisie.borne === 'oui' ? ' <span title="Annoncé à la borne chauffeur">📟</span>' : '') + (c.retardCamion ? ' <span class="st st-ret">retard</span>' : '') + (v.saisie.arrivee && !v.saisie.quai && statut(v) !== 'parti' ? ' <span class="st st-arr">quai ?</span>' : '') + '</td><td>' + esc(nbSup(v)) + '</td><td>' + esc(v.saisie.quai || '') + '</td><td>' + statutHtml(v) + '</td>'
-                    + '<td>' + (v.controle10 ? '<span class="st st-dispo">10 %</span> ' : '') + (frcExpire(v.saisie.frc) ? '<span class="flag">FRC expiré</span> ' : '') + (v.modifie ? '<span class="flag">modifié</span> ' : '') + (v.absent ? '<span class="flag">hors dernier plan</span>' : '') + (v.horsPlan ? '<span class="flag">hors plan</span>' : '') + '</td></tr>';
+                    + '<td>' + (v.controle10 ? '<span class="st st-dispo">10 %</span> ' : '') + (frcExpire(v.saisie.frc) ? '<span class="flag">FRC expiré</span> ' : '') + (v.modifie ? '<span class="flag">modifié</span> ' : '') + (v.absent ? '<span class="flag">hors dernier plan</span>' : '') + (v.horsPlan ? '<span class="flag">hors plan</span> ' : '') + (notesDe(v).length ? '<span class="st st-arr">✏️ Notes</span>' : '') + '</td></tr>';
             }).join('');
         t.querySelectorAll('tr.clic').forEach(tr => tr.onclick = () => { selV = tr.dataset.v; renderTable(); renderPanneau(); });
     }
@@ -23133,7 +23155,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<h2 style="margin-top:14px">Restes déclarés (RAL / RAQ)</h2>' + listeRestesHtml(v, true)
             + '<div class="champs" style="margin-top:12px"><div class="champ"><label>Camion non chargé</label><select id="chgNc"><option value="">Non</option><option value="1"' + (v.nonCharge ? ' selected' : '') + '>Oui</option></select></div>'
             + '<div class="champ"><label>Raison</label><input id="chgNcR" value="' + esc((v.nonCharge && v.nonCharge.raison) || '') + '"' + (v.nonCharge ? '' : ' disabled') + '></div></div>'
-            + '<div class="barre" style="margin-top:12px"><button class="btn p" id="chgApercu">📄 Aperçu / imprimer la synthèse</button>'
+            + '<div class="barre" style="margin-top:12px"><button class="btn p" id="chgApercu">📄 Voir, écrire, imprimer la synthèse</button>'
             + (v.agent && !v.valideLe ? '<button class="btn d" id="chgRetirer">Retirer à l\'agent</button>' : '') + '</div>';
         brancherFRC(p);
         p.querySelectorAll('input[data-k]').forEach(i => {
@@ -23345,7 +23367,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const s = v.saisie, a = agentData(v), c = calc(v), L = labels(v);
         const rows = v.plan.lignes.map((l, i) => { const m = v.mag[i] || {}, am = (a.mag || {})[i] || {};
             const rs = restesMag(v, l.code), q = rs.filter(r => r.type === 'RAQ').length, nL = rs.length - q;
-            return '<tr' + sepGrp(L, i) + '><td>' + esc(L[i]) + '</td><td>' + esc(l.code) + '</td><td colspan="3">' + esc(l.nom) + (tMagTxt(v, l) ? ' (T ' + esc(tMagTxt(v, l)) + ')' : '') + '</td><td>' + val(am.gares || m.gares || '') + '</td><td>' + val(m.supT) + '</td><td>' + val(m.charger) + '</td><td>'
+            return '<tr data-mag="' + esc(l.code) + '"' + sepGrp(L, i) + '><td>' + esc(L[i]) + '</td><td>' + esc(l.code) + '</td><td colspan="3">' + esc(l.nom) + (tMagTxt(v, l) ? ' (T ' + esc(tMagTxt(v, l)) + ')' : '') + '</td><td>' + val(am.gares || m.gares || '') + '</td><td>' + val(m.supT) + '</td><td>' + val(m.charger) + '</td><td>'
                 + val([q ? q : '', nL ? nL + ' RAL' : ''].filter(Boolean).join(' + ')) + '</td><td>' + val(am.chep) + '</td><td>' + val(am.demi) + '</td><td>' + val(am.autres) + '</td></tr>'; });
         while (rows.length < 28) rows.push('<tr><td></td><td></td><td colspan="3"></td>' + '<td></td>'.repeat(7) + '</tr>');
         const emb = EMB.map(e => '<tr><td colspan="2">' + e[0] + ' - ' + e[1] + '</td><td style="width:40px">' + val((a.emb || {})[e[0]]) + '</td></tr>').join('');
@@ -23369,18 +23391,227 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<td colspan="2" style="vertical-align:top">Nom et signature du chauffeur :<br>' + val(a.nomChauffeur) + (a.sigChauffeur ? '<img class="s" src="' + a.sigChauffeur + '">' : '') + '</td>'
             + '<td colspan="2" style="vertical-align:top">Dérogation si température groupe ou paroi hors seuils, infos + nom et prénom du donneur d\'ordre :<br>' + val(a.derog) + '</td></tr></table></div>';
     }
-    function ouvrirSynthese(v) {
-        $('#chgModalC').innerHTML = '<div class="barre"><h2 style="margin:0">Synthèse, tournée ' + esc(nomT(v)) + '</h2><span style="flex:1"></span>'
+    // ---------- [NOTES] écrire sur la synthèse (au doigt, au stylet ou au clavier), enregistré avec le voyage ----------
+    // Une note est accrochée à la case où elle commence (magasin + colonne) : elle suit son magasin si le plan change.
+    // { id, o: 't' trait | 'x' texte, c: couleur, a: case, p: [x, y, …] en 1/10 px dans la case, t: texte }
+    const NT_COUL = { r: '#d11f1f', n: '#111111', v: '#12803c' };
+    const NT_SVG = 'http://www.w3.org/2000/svg';
+    let N = null; // fenêtre ouverte : { v, ajouts, retraits, pile, outil, coul, zoom, a4, cases, envoi }
+    function casesA4(a4) {
+        const cases = new Map(), vus = {};
+        [...a4.children].filter(t => t.tagName === 'TABLE').forEach((t, ti) => [...t.querySelectorAll('tr')].forEach((tr, ri) => {
+            let base = 't' + ti + ':' + ri;
+            if (tr.dataset.mag !== undefined) { const c = tr.dataset.mag; vus[c] = (vus[c] || 0) + 1; base = 'm:' + c + ':' + vus[c]; }
+            [...tr.cells].forEach((td, ci) => { td.dataset.nt = base + ':' + ci; cases.set(td.dataset.nt, td); });
+        }));
+        return cases;
+    }
+    const notesDe = v => Array.isArray(v.notes) ? v.notes : [];
+    const ntNombres = p => (Array.isArray(p) ? p : []).map(x => (+x || 0) / 10);
+    function ntChemin(P) {
+        if (P.length < 4) return 'M' + P[0] + ' ' + P[1] + 'h.1'; // simple point
+        let d = 'M' + P[0] + ' ' + P[1];
+        for (let i = 2; i + 3 < P.length; i += 2) d += 'Q' + P[i] + ' ' + P[i + 1] + ' ' + (P[i] + P[i + 2]) / 2 + ' ' + (P[i + 1] + P[i + 3]) / 2;
+        return d + 'L' + P[P.length - 2] + ' ' + P[P.length - 1];
+    }
+    function ntDessiner(case_, n, P) {
+        let s = [...case_.children].find(x => x.classList.contains('nt'));
+        if (!s) { s = document.createElementNS(NT_SVG, 'svg'); s.setAttribute('class', 'nt'); case_.appendChild(s); if (!case_.classList.contains('a4')) case_.classList.add('nt-case'); }
+        const g = document.createElementNS(NT_SVG, 'g'), coul = NT_COUL[n.c] || NT_COUL.r;
+        g.setAttribute('data-id', String(n.id));
+        if (n.o === 'x') {
+            const t = document.createElementNS(NT_SVG, 'text');
+            t.setAttribute('x', P[0]); t.setAttribute('y', P[1]); t.setAttribute('fill', coul); t.textContent = String(n.t || ''); g.appendChild(t);
+        } else ['', 'nt-large'].forEach(c => {
+            const p = document.createElementNS(NT_SVG, 'path');
+            if (c) p.setAttribute('class', c);
+            p.setAttribute('stroke', coul); p.setAttribute('d', ntChemin(P)); g.appendChild(p);
+        });
+        s.appendChild(g);
+        return g;
+    }
+    // Pose les notes ; renvoie le nombre de notes dont la case n'existe plus (magasin retiré du plan) : gardées mais pas
+    // affichées, car elles tomberaient sur un autre magasin
+    function ntPoser(a4, notes) {
+        const cases = casesA4(a4);
+        let perdues = 0;
+        a4.querySelectorAll('svg.nt').forEach(s => s.remove());
+        a4.classList.toggle('annotee', notes.length > 0);
+        notes.forEach(n => {
+            const P = ntNombres(n.p), c = n.a === 'page' ? a4 : cases.get(n.a);
+            if (P.length < 2) return;
+            if (c) ntDessiner(c, n, P); else perdues++;
+        });
+        return { cases, perdues };
+    }
+    const ntListe = () => notesDe(N.v).filter(n => !N.retraits.has(n.id) && !N.ajouts.has(n.id)).concat([...N.ajouts.values()]);
+    const ntModifie = () => !!N && (N.ajouts.size > 0 || N.retraits.size > 0);
+    function ntRendre() {
+        const r = ntPoser(N.a4, ntListe());
+        $('#chgNtAlerte').innerHTML = r.perdues ? '<div class="alerte a" style="margin:0 0 10px">⚠️ Plan modifié : ' + r.perdues + (r.perdues > 1 ? ' notes masquées, magasins retirés.' : ' note masquée, magasin retiré.') + '</div>' : '';
+        ntEtat();
+    }
+    function ntEtat() {
+        if (!N) return;
+        const der = notesDe(N.v).reduce((m, n) => !m || String(n.le) > String(m.le) ? n : m, null);
+        $('#chgNtEtat').textContent = N.envoi ? 'Enregistrement…' : ntModifie() ? 'Notes non enregistrées'
+            : der && der.le ? 'Dernière note le ' + new Date(der.le).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (der.par ? ' · ' + der.par : '') : '';
+        if (!$('#chgNtSave')) return;
+        $('#chgNtSave').disabled = !ntModifie() || !!N.envoi;
+        $('#chgNtUndo').disabled = !N.pile.length;
+        document.querySelectorAll('#chgNtOutils [data-nto]').forEach(b => b.setAttribute('aria-pressed', b.dataset.nto === N.outil));
+        document.querySelectorAll('#chgNtOutils [data-ntc]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ntc === N.coul));
+        N.a4.classList.toggle('nt-actif', !!N.outil);
+        N.a4.classList.toggle('nt-gomme', N.outil === 'gomme');
+    }
+    function ntAjouter(n) { N.ajouts.set(n.id, n); N.pile.push({ ajout: n.id }); }
+    function ntRetirer(id) {
+        const base = notesDe(N.v).find(x => x.id === id), n = N.ajouts.get(id) || base;
+        N.ajouts.delete(id);
+        if (base) N.retraits.add(id);
+        N.pile.push({ retrait: id, note: n });
+    }
+    function ntAnnuler() {
+        const x = N.pile.pop();
+        if (!x) return;
+        if (x.ajout) { N.ajouts.delete(x.ajout); if (notesDe(N.v).some(n => n.id === x.ajout)) N.retraits.add(x.ajout); }
+        else { N.retraits.delete(x.retrait); if (x.note && !notesDe(N.v).includes(x.note)) N.ajouts.set(x.retrait, x.note); }
+        ntRendre();
+    }
+    // Envoie seulement les changements ; ce qui est écrit pendant l'envoi reste à enregistrer
+    function ntEnregistrer(apres) {
+        const n = N;
+        if (!n) return;
+        ntFinTexte();
+        if (!ntModifie()) { if (apres) apres(); return; }
+        if (n.envoi) { if (apres) n.envoi.push(apres); return; }
+        const suites = n.envoi = apres ? [apres] : [], ajouts = [...n.ajouts.values()], retraits = [...n.retraits];
+        const fini = erreur => {
+            envois--; n.envoi = null;
+            if (erreur) { err('Notes non enregistrées : ' + erreur); if (N === n) ntEtat(); return; }
+            if (N === n) ntRendre();
+            ok('Notes enregistrées');
+            suites.forEach(f => f());
+        };
+        ntEtat(); envois++;
+        google.script.run
+            .withSuccessHandler(r => {
+                if (!r || !r.success) return fini((r && r.error) || 'réessayez.');
+                const recues = notesDe(r.voyage), avant = notesDe(n.v);
+                // annulé pendant l'envoi : l'inverse reste à enregistrer
+                ajouts.forEach(x => { if (n.ajouts.get(x.id) === x) n.ajouts.delete(x.id); else if (!n.ajouts.has(x.id)) n.retraits.add(x.id); });
+                retraits.forEach(id => { const x = avant.find(y => y.id === id); if (!n.retraits.delete(id) && x) n.ajouts.set(id, x); });
+                n.v.notes = recues;
+                if (S.voyages[n.v.voyage]) S.voyages[n.v.voyage].notes = recues;
+                fini();
+            })
+            .withFailureHandler(e => fini(e.message))
+            .chgNotes({ voyage: n.v.voyage, ajouts, retraits, par: $('#formChgAgent').classList.contains('active') ? (T.agent || '') : 'Bureau' });
+    }
+    // Position du doigt : case touchée, point dans la case et sur la page (px de la synthèse, zoom retiré)
+    function ntPoint(e, case_) {
+        const z = N.zoom, page = N.a4.getBoundingClientRect();
+        let c = case_;
+        if (!c) { const el = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.dataset && x.dataset.nt && N.a4.contains(x)); c = el || N.a4; }
+        const b = c.getBoundingClientRect();
+        // le dessin part du bord intérieur de la case (position absolue) : on retire la bordure
+        return { c, x: (e.clientX - b.left) / z - c.clientLeft, y: (e.clientY - b.top) / z - c.clientTop,
+                 gx: (b.left - page.left) / z + c.clientLeft, gy: (b.top - page.top) / z + c.clientTop };
+    }
+    const ntId = () => (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).slice(0, 24);
+    const dix = x => Math.round(x * 10);
+    const ntNote = (o, k, P, t) => Object.assign({ id: ntId(), o, c: N.coul, a: k.c === N.a4 ? 'page' : k.c.dataset.nt, p: P.map(dix) }, t ? { t } : {});
+    function ntFinTexte() { const i = N && N.a4.querySelector('input.nt-saisie'); if (i) i.blur(); }
+    function ntTexte(e) {
+        const k = ntPoint(e), i = document.createElement('input');
+        i.className = 'nt-saisie'; i.maxLength = 80; i.style.color = NT_COUL[N.coul];
+        const large = N.a4.clientWidth;
+        i.style.left = Math.min(k.gx + k.x, large - 200) + 'px'; i.style.top = (k.gy + k.y - 11) + 'px';
+        const dx = Math.min(k.gx + k.x, large - 200) - (k.gx + k.x);
+        N.a4.appendChild(i);
+        let fait = false;
+        const fin = garder => { if (fait) return; fait = true; const t = i.value.trim(); i.remove(); if (garder && t) { ntAjouter(ntNote('x', k, [k.x + dx + 6, k.y + 5], t)); ntRendre(); } };
+        i.onblur = () => fin(true);
+        i.onkeydown = x => { if (x.key === 'Enter') fin(true); else if (x.key === 'Escape') fin(false); };
+        setTimeout(() => i.focus(), 0);
+    }
+    function ntGommer(e) {
+        const el = document.elementFromPoint(e.clientX, e.clientY), g = el && el.closest && el.closest('svg.nt g');
+        if (!g || !N.a4.contains(g)) return;
+        ntRetirer(g.getAttribute('data-id')); g.remove(); ntEtat();
+    }
+    function ntBrancher() {
+        const a4 = N.a4;
+        let doigt = null, k = null, P = null, g = null;
+        const finir = () => { if (doigt === null) return; doigt = null; if (g) { g.remove(); g = null; ntAjouter(ntNote('t', k, P)); ntRendre(); } };
+        a4.onpointerdown = e => {
+            if (!N.outil || doigt !== null || e.button > 0 || e.target.classList.contains('nt-saisie')) return;
+            const enSaisie = !!a4.querySelector('input.nt-saisie');
+            ntFinTexte(); e.preventDefault();
+            if (N.outil === 'texte') { if (!enSaisie) ntTexte(e); return; } // un appui à côté valide le texte en cours
+            doigt = e.pointerId; try { a4.setPointerCapture(doigt); } catch (x) {}
+            if (N.outil === 'gomme') { ntGommer(e); return; }
+            k = ntPoint(e); P = [k.x, k.y]; g = ntDessiner(k.c, { id: '', o: 't', c: N.coul }, P);
+        };
+        a4.onpointermove = e => {
+            if (e.pointerId !== doigt) return;
+            if (N.outil === 'gomme') { ntGommer(e); return; }
+            (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]).forEach(x => {
+                const q = ntPoint(x, k.c);
+                if (Math.hypot(q.x - P[P.length - 2], q.y - P[P.length - 1]) >= 1) P.push(q.x, q.y);
+            });
+            g.querySelectorAll('path').forEach(p => p.setAttribute('d', ntChemin(P)));
+        };
+        a4.onpointerup = a4.onpointercancel = e => { if (e.pointerId === doigt) finir(); };
+    }
+    function ntZoom(z) { N.zoom = Math.max(.6, Math.min(2.4, Math.round(z * 100) / 100)); N.a4.style.zoom = N.zoom; }
+    function ntOutils() {
+        const bt = (o, t) => '<button type="button" class="btn s" data-nto="' + o + '">' + t + '</button>';
+        $('#chgNtOutils').innerHTML = '<div class="barre nt-outils">' + bt('stylo', '✏️ Stylo') + bt('texte', '🔤 Texte') + bt('gomme', '🧽 Gomme') + bt('', '✋ Défiler')
+            + Object.keys(NT_COUL).map(c => '<button type="button" class="btn s" data-ntc="' + c + '" aria-label="' + { r: 'Rouge', n: 'Noir', v: 'Vert' }[c] + '"><i style="background:' + NT_COUL[c] + '"></i></button>').join('')
+            + '<button type="button" class="btn s" id="chgNtUndo">↩ Annuler</button>'
+            + '<button type="button" class="btn s" id="chgNtMoins" aria-label="Réduire">➖</button><button type="button" class="btn s" id="chgNtPlus" aria-label="Agrandir">➕</button>'
+            + '<span style="flex:1"></span><button type="button" class="btn p" id="chgNtSave">💾 Enregistrer</button></div>';
+        document.querySelectorAll('#chgNtOutils [data-nto]').forEach(b => b.onclick = () => { ntFinTexte(); N.outil = b.dataset.nto; ntEtat(); });
+        document.querySelectorAll('#chgNtOutils [data-ntc]').forEach(b => b.onclick = () => { ntFinTexte(); N.coul = b.dataset.ntc; if (!N.outil || N.outil === 'gomme') N.outil = 'stylo'; ntEtat(); });
+        $('#chgNtUndo').onclick = () => { ntFinTexte(); ntAnnuler(); };
+        $('#chgNtMoins').onclick = () => ntZoom(N.zoom - .2);
+        $('#chgNtPlus').onclick = () => ntZoom(N.zoom + .2);
+        $('#chgNtSave').onclick = () => ntEnregistrer();
+    }
+    function ntEcrire() {
+        $('#chgModalC').classList.add('nt-plein');
+        $('#chgEcrire').hidden = true;
+        ntOutils(); ntBrancher();
+        N.outil = 'stylo';
+        const w = N.a4.parentNode, cs = getComputedStyle(w); // toute la largeur disponible : plus facile à écrire au doigt
+        ntZoom(Math.max(.8, (w.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) / N.a4.offsetWidth));
+        ntEtat();
+    }
+    // Fermer enregistre d'abord les notes en cours ; en cas d'échec la fenêtre reste ouverte
+    function fermerSynthese() {
+        ntEnregistrer(() => { N = null; $('#chgModalC').classList.remove('nt-plein'); modal(false); rendreTout(); });
+    }
+
+    function ouvrirSynthese(v0) {
+        const v = S.voyages[v0.voyage] || v0;
+        $('#chgModalC').innerHTML = '<div class="barre"><h2 style="margin:0">Synthèse, tournée ' + esc(nomT(v)) + '</h2><span class="note" id="chgNtEtat"></span><span style="flex:1"></span>'
+            + (v.valideLe ? '' : '<button type="button" class="btn s" id="chgEcrire">✏️ Écrire</button>')
             + '<button type="button" class="btn p" id="chgPrint">🖨️ Imprimer</button><button type="button" class="btn s" id="chgFermer">Fermer</button></div>'
+            + '<div id="chgNtOutils" style="display:contents"></div><div id="chgNtAlerte"></div>'
             + '<p class="note">Valeurs en bleu = préremplies par l\'appli. Champs vides = à compléter (tablette, ou à la main si imprimée avant).</p>'
             + '<div class="a4-wrap">' + syntheseHtml(v) + '</div>';
         modal(true);
-        $('#chgFermer').onclick = () => modal(false);
-        $('#chgPrint').onclick = () => imprimer(v);
+        N = { v, ajouts: new Map(), retraits: new Set(), pile: [], outil: '', coul: 'r', zoom: 1, a4: $('#chgModalC .a4'), envoi: null };
+        ntRendre();
+        if ($('#chgEcrire')) $('#chgEcrire').onclick = ntEcrire;
+        $('#chgFermer').onclick = fermerSynthese;
+        $('#chgPrint').onclick = () => ntEnregistrer(() => imprimer(v));
     }
     function imprimer(v) {
         const zone = document.getElementById('chgImpression');
         zone.innerHTML = syntheseHtml(v);
+        ntPoser(zone.querySelector('.a4'), notesDe(v)); // [NOTES]
         document.documentElement.classList.add('chg-imp');
         const fin = () => { document.documentElement.classList.remove('chg-imp'); zone.innerHTML = ''; window.removeEventListener('afterprint', fin); };
         window.addEventListener('afterprint', fin);
@@ -23461,7 +23692,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         const pasAMoi = !moiAgent(v.agent);
         $('#chgTBody').innerHTML = (pasAMoi ? '<div class="alerte r">Ce voyage a été retiré ou pris par ' + esc(v.agent || 'personne') + ' : ta saisie n\'est plus enregistrée.</div>' : '')
             + '<div class="barre"><button type="button" class="btn s" id="chgFRetour">◀ Mes voyages</button><span style="flex:1"></span>'
-            + '<button type="button" class="btn s" id="chgFApercu">📄 Aperçu synthèse</button><button type="button" class="btn s" id="chgFRendre">Rendre le voyage</button></div>'
+            + '<button type="button" class="btn s" id="chgFApercu">📄 Voir et écrire</button><button type="button" class="btn s" id="chgFRendre">Rendre le voyage</button></div>'
             + '<div class="etape"><div class="etape-t"><span class="etape-n">1</span>En-tête <small>prérempli par le plan, le plan des gares et le bureau</small></div>'
             + '<div class="champs c4">'
             + '<div class="champ"><label>Tournée / voyage</label><input disabled value="' + esc(nomT(v)) + ' / ' + esc(numV(v) || 'hors plan') + '"></div>'
@@ -23853,8 +24084,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     $('#chgFichier').onchange = e => { const f = e.target.files[0]; e.target.value = ''; deposerFichier(f); };
     $('#chgBilanAjout').onclick = declarerResteBureau;
     $('#chgBilanMail').onclick = envoyerBilan;
-    $('#chgModal').onclick = e => { if (e.target.id === 'chgModal') modal(false); };
-    document.addEventListener('visibilitychange', () => { if (document.hidden) enregistrerBrouillon(); });
+    $('#chgModal').onclick = e => { if (e.target.id === 'chgModal') { if (N) fermerSynthese(); else modal(false); } };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { enregistrerBrouillon(); if (ntModifie() && !N.envoi) ntEnregistrer(); } });
 
 
     // ---------- MES CHARGEMENTS : semaine du dimanche au samedi ----------
