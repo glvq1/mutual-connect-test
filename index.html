@@ -5408,7 +5408,7 @@ html.mc-sombre .ar-barre { background: #26231f; }
                 <div class="info-box-title">ℹ️ Information</div>
                 <div class="info-box-text">Le plan arrive tout seul à l'enregistrement du fichier Excel de l'Expédition (onglet « copie fichier »). Tournée, gares et nb de supports viennent du plan des gares. Tout est enregistré à chaque saisie et visible en direct sur les tablettes.</div>
             </div>
-            <div class="sc-onglets"><button type="button" data-p="voy" aria-pressed="true">🚚 Voyages du jour</button><button type="button" data-p="bilan" aria-pressed="false">📧 Bilan RAL / RAQ</button><button type="button" data-p="histo" aria-pressed="false">🗂️ Historique RAL / RAQ</button><button type="button" data-p="xl" aria-pressed="false">📊 Suivi Excel</button></div>
+            <div class="sc-onglets"><button type="button" data-p="voy" aria-pressed="true">🚚 Voyages du jour</button><button type="button" data-p="bilan" aria-pressed="false">📧 Bilan RAL / RAQ</button><button type="button" data-p="histo" aria-pressed="false">🗂️ Historique RAL / RAQ</button><button type="button" data-p="client" aria-pressed="false">📨 Bilan client</button><button type="button" data-p="xl" aria-pressed="false">📊 Suivi Excel</button></div>
             <div class="sc-pane on" id="chgP-voy">
                 <div class="barre">
                     <select id="chgJour" class="chg-jour"></select>
@@ -5443,6 +5443,15 @@ html.mc-sombre .ar-barre { background: #26231f; }
                 </div>
                 <div class="champ" style="margin-bottom:12px"><input type="search" id="chgHTexte" placeholder="🔍 Support, tournée, magasin, N° Carla" aria-label="Rechercher"></div>
                 <div id="chgHisto"></div>
+            </div>
+            <div class="sc-pane" id="chgP-client"> <!-- [BILAN CLIENT] -->
+                <div class="barre">
+                    <select id="chgCJour" class="chg-jour" aria-label="Journée"></select>
+                    <span style="flex:1"></span>
+                    <span class="note" id="chgCEtat"></span>
+                    <button type="button" class="btn p" id="chgCMail" disabled>📨 Envoyer au client</button>
+                </div>
+                <div id="chgClient"></div>
             </div>
             <div class="sc-pane" id="chgP-xl">
                 <div class="carte">
@@ -23535,6 +23544,41 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         }), 'Préparation de l\'historique…');
     }
 
+    // ---------- [BILAN CLIENT] synthèse des expéditions au format de la trame : l'écran montre le mail tel qu'il part ----------
+    let C = null, cLecture = 0;
+    const quandFr = x => new Date(x).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    function lireClient(jour) {
+        const n = ++cLecture, j = jour || S.journee;
+        const fin = r => { if (n !== cLecture) return; hideLoading(); C = r && r.success ? r : null; rendreClient(j, (r && r.error) || 'Bilan indisponible.'); };
+        C = null; $('#chgCMail').disabled = true; showLoading();
+        google.script.run.withSuccessHandler(fin).withFailureHandler(e => fin({ error: 'Bilan indisponible : ' + e.message })).chgBilanClient(j, true);
+    }
+    function rendreClient(j, erreur) {
+        $('#chgCJour').innerHTML = [...new Set((S.journees || []).concat(j || []))].sort().reverse().map(x => '<option value="' + esc(x) + '"' + (x === j ? ' selected' : '') + '>Journée du ' + dateFr(x) + '</option>').join('');
+        $('#chgCMail').disabled = !C || !C.dest;
+        $('#chgCEtat').textContent = C ? (C.envoye ? 'Envoyé le ' + quandFr(C.envoye) : 'Pas encore envoyé') : '';
+        const z = $('#chgClient');
+        if (!C) { z.innerHTML = '<p class="alerte r">' + esc(erreur) + '</p>'; return; }
+        z.innerHTML = (C.dest ? '' : '<p class="alerte r">⛔ Aucun destinataire : remplir la liste « Bilan des expéditions client » dans Configuration.</p>')
+            + (C.incomplets.length ? '<p class="alerte a">⚠️ ' + C.incomplets.length + (C.incomplets.length > 1 ? ' tournées incomplètes : ' : ' tournée incomplète : ') + esc(C.incomplets.join(', ')) + '</p>' : '')
+            + '<div class="carte" style="margin-top:12px"><p class="note" style="margin:0 0 4px"><b>À :</b> ' + esc(C.dest || '—') + '</p><p class="note" style="margin:0 0 10px"><b>Objet :</b> ' + esc(C.sujet) + '</p>'
+            + '<iframe title="Aperçu du mail" style="width:100%;height:500px;border:2px solid var(--line);border-radius:8px;background:#fff" sandbox="allow-same-origin"></iframe></div>';
+        const f = z.querySelector('iframe');
+        f.onload = () => { try { f.style.height = Math.min(2400, f.contentDocument.documentElement.scrollHeight + 20) + 'px'; } catch (e) {} };
+        f.srcdoc = '<meta charset="utf-8"><body style="margin:14px;background:#fff">' + C.html;
+    }
+    function envoyerClient() {
+        if (!C) return;
+        const j = C.journee, m = C.incomplets.length;
+        chgConfirmer('Envoyer au client la synthèse du ' + dateFr(j) + ' ?' + (m ? ' ' + m + (m > 1 ? ' tournées sont incomplètes.' : ' tournée est incomplète.') : '') + (C.envoye ? ' Elle a déjà été envoyée le ' + quandFr(C.envoye) + '.' : ''), () => {
+            showLoading();
+            google.script.run
+                .withSuccessHandler(r => { hideLoading(); if (r && r.success) { ok('Bilan envoyé au client'); lireClient(j); } else err((r && r.error) || 'Envoi impossible.'); })
+                .withFailureHandler(e => { hideLoading(); err('Envoi impossible : ' + e.message); })
+                .chgBilanClient(j, false);
+        });
+    }
+
     // ---------- SUIVI EXCEL (aperçu de ce que lit la macro ImporterMutualConnect) ----------
     const COLS = [['B', 'Transporteur'], ['C', 'N° Tournée'], ['D', 'N° voyage'], ['E', 'Mise à quai prévue'], ['F', 'Nb sup prévu'], ['G', 'Reste à charger'], ['H', 'H. arrivée'], ['J', 'Retard'], ['K', 'H. mise à quai'], ['L', 'H. fin chgt'], ['M', 'H. départ'], ['N', 'T° arrivée'], ['O', 'T° chgt'], ['Q', 'Chgt à l\'heure'], ['R', 'N° FRC'], ['S', 'PAL SNCF'], ['T', 'PAL CHEP'], ['U', 'PAL LPR'], ['V', 'PAL PERDUE'], ['W', '½ CHEP'], ['X', 'PAL ISO'], ['Y', 'ROLL'], ['Z', 'PAL CASSÉE'], ['AA', 'TOTAL SUP'], ['AB', 'PAL MQ'], ['AC', 'Caisse à quai'], ['AD', 'Présence chauffeur'], ['AE', 'Commentaires'], ['AF', 'Agent'], ['AG', 'Nuisible'], ['AH', 'Propreté'], ['AI', 'Double T°']];
     function ligneExcel(v) {
@@ -23639,7 +23683,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         document.querySelectorAll('#formChgBureau .sc-onglets button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === id)));
         document.querySelectorAll('#formChgBureau .sc-pane').forEach(p => p.classList.toggle('on', p.id === 'chgP-' + id));
     }
-    document.querySelectorAll('#formChgBureau .sc-onglets button').forEach(b => b.onclick = () => { onglet(b.dataset.p); if (b.dataset.p === 'histo') ouvrirHisto(); });
+    document.querySelectorAll('#formChgBureau .sc-onglets button').forEach(b => b.onclick = () => { onglet(b.dataset.p); if (b.dataset.p === 'histo') ouvrirHisto(); if (b.dataset.p === 'client') lireClient(); });
+    $('#chgCJour').onchange = () => lireClient($('#chgCJour').value);
+    $('#chgCMail').onclick = envoyerClient;
     $('#chgHDu').onchange = $('#chgHAu').onchange = lireHisto;
     $('#chgHType').onchange = $('#chgHRep').onchange = $('#chgHTexte').oninput = () => rendreHisto();
     $('#chgJour').onchange = () => { vueJour = $('#chgJour').value || null; selV = null; chgCharger(false); };
