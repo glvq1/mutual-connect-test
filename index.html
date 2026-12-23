@@ -24262,6 +24262,17 @@ const EXP_XLS = (() => {
         dch.onchange = () => { if (!dpl.value || dpl.dataset.suit !== 'non') dpl.value = dch.value; };
         dpl.onchange = () => { dpl.dataset.suit = dpl.value && dpl.value !== dch.value ? 'non' : ''; };
         if (tete.datePlan && tete.datePlan !== tete.date) dpl.dataset.suit = 'non';
+        // [DÉPART +1 H] (Gaël 23/12/2026) nouveau voyage : départ = heure de chargement + 1 h, sauf heure changée à la main
+        if (tete.cree) {
+            const hch = $('#expEdHeure'), plus1 = h => /^\d{2}:\d{2}$/.test(h) ? p2((Number(h.slice(0, 2)) + 1) % 24) + h.slice(2) : '';
+            let avant = hch.value;
+            const departs = () => {
+                tab.querySelectorAll('[data-f="heureDep"]').forEach(i => { if (!i.value || i.value === plus1(avant)) i.value = plus1(hch.value); });
+                avant = hch.value;
+            };
+            hch.onchange = departs;
+            departs();
+        }
         total();
     }
     function enregistrer(v, cree) {
@@ -24797,14 +24808,14 @@ const EXP_XLS = (() => {
                 if (!r || !r.success) { err((r && r.error) || 'Lecture du planning impossible.'); return; }
                 const pris = new Set(lireGrille().lignes.map(l => String(l.planClient || '')).filter(Boolean));
                 const auj = isoDe(new Date()), zone = $('#expEdPlanning');
-                const props = (r.clients || []).filter(c => !pris.has(String(c.id)));
-                if (!props.length) { zone.innerHTML = '<p class="note" style="margin-top:8px">Tout le planning est traité.</p>'; return; }
                 const date = c => c.dateChg ? String(c.dateChg) : '';
-                // le jour du voyage d'abord, puis à venir, en retard (le plus récent en premier) et sans date
+                // chargement passé : pas proposé (Gaël 23/12), sauf le jour du voyage saisi
+                const props = (r.clients || []).filter(c => !pris.has(String(c.id)) && (!date(c) || date(c) >= auj || date(c) === dch));
+                if (!props.length) { zone.innerHTML = '<p class="note" style="margin-top:8px">Aucun client à reprendre dans le planning.</p>'; return; }
+                // le jour du voyage d'abord, puis à venir et sans date
                 const groupes = [
                     ['Chargement du ' + fr(dch), props.filter(c => date(c) === dch)],
-                    ['À venir', props.filter(c => date(c) && date(c) !== dch && date(c) >= auj)],
-                    ['En retard', props.filter(c => date(c) && date(c) !== dch && date(c) < auj).reverse()],
+                    ['À venir', props.filter(c => date(c) && date(c) !== dch)],
                     ['Sans date de chargement', props.filter(c => !date(c))]
                 ].filter(g => g[1].length);
                 const ligne = c => '<tr data-pl="' + esc((c.client + ' ' + c.nClient + ' ' + (c.tournee || '')).toLowerCase()) + '"><td><input type="checkbox" data-pi="' + esc(c.id) + '"' + (date(c) === dch ? ' checked' : '') + '></td><td>'
@@ -24833,7 +24844,7 @@ const EXP_XLS = (() => {
                     choix.forEach(c => lignes.push({ client: c.client, code: c.nClient, palettes: palCl(c), tournee: c.tournee || '', planClient: String(c.id) }));
                     dessinerGrille(Object.assign(tete, g.v), lignes);
                     zone.innerHTML = '';
-                    ok(choix.length + ' client(s) repris du planning : complétez heure de départ et ordre.');
+                    ok(choix.length + ' client(s) repris du planning : ' + (tete.cree ? 'complétez l\'ordre.' : 'complétez heure de départ et ordre.'));
                 };
             })
             .withFailureHandler(e => { hideLoading(); err('Lecture du planning impossible : ' + e.message); })
