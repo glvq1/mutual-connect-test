@@ -4617,7 +4617,7 @@ html.mc-sombre .ar-barre { background: #26231f; }
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.7.18</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.7.19</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -5424,14 +5424,14 @@ html.mc-sombre .ar-barre { background: #26231f; }
                 </div>
             </div>
             <div class="sc-pane" id="chgP-bilan">
-                <p class="sous">Rempli tout seul par les restes déclarés sur les synthèses (tablette ou bureau). Le N° Carla peut être ajouté ici plus tard.</p>
+                <p class="sous">Un mail part à chaque RAL / RAQ déclaré. À la réponse, passer le support à « Oui » s'il est reprogrammé, sinon saisir son N° Carla.</p>
                 <div class="barre">
                     <button type="button" class="btn s" id="chgBilanAjout">＋ Déclarer un reste (bureau)</button>
                     <span style="flex:1"></span>
                     <span class="note" id="chgBilanEtat"></span>
                     <button type="button" class="btn p" id="chgBilanMail">📧 Envoyer le bilan</button>
                 </div>
-                <div class="rapport" style="background:var(--blue-bg);color:var(--blue)">Mail au format de la trame mail_type_chargt (RAL, puis RAQ, puis camions non chargés), envoyé à la liste « chargement » de Configuration › Destinataires des mails. Envoi uniquement avec le bouton.</div>
+                <div class="rapport" style="background:var(--blue-bg);color:var(--blue)">Le bilan envoie seulement les supports non reprogrammés avec un N° Carla.</div>
                 <div id="chgBilan"></div>
             </div>
             <div class="sc-pane" id="chgP-xl">
@@ -23085,19 +23085,32 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 + '<td>' + (editable ? '<input data-carla="' + esc(r.id) + '" value="' + esc(r.carla) + '" placeholder="à compléter" style="width:110px">' : esc(r.carla || '—')) + '</td>'
                 + '<td><button type="button" class="btn s" style="min-height:32px;padding:0 10px" data-redit="' + esc(r.id) + '">✎</button></td></tr>').join('') + '</table></div>';
     }
+    // Mail automatique à la déclaration. Échec : proposé à nouveau, le reste est déjà enregistré.
+    function mailReste(v, id) {
+        const rate = m => {
+            if (!$('#chgModal').hidden) { setTimeout(() => rate(m), 1500); return; } // saisie en cours : attendre la fermeture
+            chgConfirmer('Le mail RAL / RAQ n\'est pas parti : ' + m + ' Réessayer ?', () => mailReste(v, id));
+        };
+        google.script.run
+            .withSuccessHandler(r => { if (r && r.success) ok('Mail RAL / RAQ envoyé'); else rate((r && r.error) || 'envoi impossible.'); })
+            .withFailureHandler(e => rate(e.message))
+            .chgMailReste(v.journee || S.journee, v.voyage, id);
+    }
+    // Même règle que le serveur (Chargement.gs, chgResteAuBilan_)
+    const resteAuBilan = r => r.reprog !== 'OUI' && !!String(r.carla || '').trim();
     function ouvrirReste(v, code, id, apres) {
         const ex = id ? (v.restes || []).find(r => r.id === id) : null;
-        const r = ex ? Object.assign({}, ex) : { type: '', motif: '', reprog: '', support: '', precision: '', carla: '' };
+        const r = ex ? Object.assign({}, ex) : { type: '', motif: '', reprog: 'NON', support: '', precision: '', carla: '' };
         if (r.motif === 'EUROPE') r.motif = ''; // motif retiré : à rechoisir
         const mag = v.plan.lignes.find(l => l.code === code) || {};
         const dessin = () => {
             $('#chgModalC').innerHTML = '<h2>' + (ex ? 'Modifier' : 'Déclarer') + ' un reste : ' + esc(mag.nom || code) + ' <span class="note">(' + esc(code) + ' · tournée ' + esc(nomT(v)) + ')</span></h2>'
                 + '<div class="champ"><label>Type *</label></div>' + choix('type', [['RAL', 'Reste à livrer : non chargé, non facturé'], ['RAQ', 'Reste à quai : non chargé, facturé']], r.type)
                 + '<div class="champs" style="margin-top:12px"><div class="champ"><label>N° support *</label><input id="chgRSup" value="' + esc(r.support) + '" inputmode="numeric"></div>'
-                + '<div class="champ"><label>N° Carla <span style="font-weight:600">(facultatif, peut être ajouté plus tard au bureau)</span></label><input id="chgRCarla" value="' + esc(r.carla) + '"></div></div>'
+                + '<div class="champ"><label>N° Carla</label><input id="chgRCarla" value="' + esc(r.carla) + '"></div></div>'
                 + '<div class="champ" style="margin-top:12px"><label>Motif *</label></div>' + choix('motif', MOTIFS, r.motif)
                 + (r.motif === 'AUTRE' ? '<div class="champ" style="margin-top:10px"><label>Précisez *</label><input id="chgRPrec" value="' + esc(r.precision) + '"></div>' : '')
-                + '<div class="champ" style="margin-top:12px"><label>Palettes reprogrammées en chargement *</label></div>' + choix('reprog', [['OUI', 'OUI'], ['NON', 'NON']], r.reprog)
+                + '<div class="champ" style="margin-top:12px"><label>Reprogrammé *</label></div>' + choix('reprog', [['NON', 'NON'], ['OUI', 'OUI']], r.reprog)
                 + '<p id="chgRErr" style="color:var(--red);font-weight:700"></p>'
                 + '<div class="barre"><button type="button" class="btn p" id="chgROk">Enregistrer</button>' + (ex ? '' : '<button type="button" class="btn s" id="chgROk2">Enregistrer + autre support</button>')
                 + (ex ? '<button type="button" class="btn d" id="chgRDel">Supprimer</button>' : '') + '<span style="flex:1"></span><button type="button" class="btn s" id="chgRAn">Annuler</button></div>';
@@ -23111,7 +23124,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 if (r.motif !== 'AUTRE') r.precision = '';
                 maj(v.voyage, 'reste', { reste: Object.assign({}, r, { code: code, par: T.agent || 'BUREAU' }) }, nv => {
                     ok('Reste enregistré');
-                    if (encore) { Object.assign(r, { id: '', type: '', motif: '', reprog: '', precision: '', support: '', carla: '' }); v = nv; dessin(); }
+                    if (!r.id) mailReste(nv, (nv.restes[nv.restes.length - 1] || {}).id); // nouvelle déclaration seulement
+                    if (encore) { Object.assign(r, { id: '', type: '', motif: '', reprog: 'NON', precision: '', support: '', carla: '' }); v = nv; dessin(); }
                     else modal(false);
                     rendreTout(); if (apres) apres();
                 });
@@ -23417,17 +23431,29 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         S.ordre.forEach(k => { const v = S.voyages[k]; (v.restes || []).forEach(r => L.push({ v, r })); });
         const nc = S.ordre.map(k => S.voyages[k]).filter(v => v.nonCharge);
         const x = on => on ? 'X' : '';
-        const sect = (titre, def, rows) => '<div class="carte"><h2>➜ ' + titre + ' : ' + rows.length + '</h2><p class="note" style="margin-top:-6px">' + def + '</p>'
-            + '<div class="tab"><table class="mini"><tr><th>N° tournée</th><th>N° voyage</th><th>N° magasin</th><th>N° support</th><th>Pas assez de ½ pal. dans la cde</th><th>Autre (précisez)</th><th>N° Carla</th><th>Pal. reprogrammées</th><th></th></tr>'
-            + (rows.length ? rows.map(({ v, r }) => '<tr><td>' + esc(nomT(v)) + '</td><td>' + esc(v.voyage) + '</td><td>' + esc(r.code) + '</td><td class="mono">' + esc(r.support) + '</td><td style="text-align:center">' + x(r.motif === 'DEMI') + '</td><td>' + esc(r.motif === 'DEMI' ? '' : motifTxt(r)) + '</td>'
-                + '<td><input data-bcarla="' + esc(r.id) + '" data-bv="' + v.voyage + '" value="' + esc(r.carla) + '" placeholder="à compléter" style="width:110px"></td><td>' + esc(r.reprog) + '</td><td><button type="button" class="btn s" style="min-height:30px;padding:0 8px" data-bedit="' + esc(r.id) + '" data-bv="' + v.voyage + '">✎</button></td></tr>').join('')
+        const attente = L.filter(o => o.r.reprog !== 'OUI'), sansCarla = attente.filter(o => !resteAuBilan(o.r)).length;
+        const sect = (titre, def, rows) => '<div class="carte"><h2>➜ ' + titre + ' : ' + rows.length + '</h2>' + (def ? '<p class="note" style="margin-top:-6px">' + def + '</p>' : '')
+            + '<div class="tab"><table class="mini"><tr><th>N° tournée</th><th>N° voyage</th><th>N° magasin</th><th>N° support</th><th>Pas assez de ½ pal. dans la cde</th><th>Autre</th><th>N° Carla</th><th>Reprogrammé</th><th></th></tr>'
+            + (rows.length ? rows.map(({ v, r }) => { const oui = r.reprog === 'OUI', manque = !oui && !resteAuBilan(r);
+                return '<tr><td>' + esc(nomT(v)) + '</td><td>' + esc(v.voyage) + '</td><td>' + esc(r.code) + '</td><td class="mono">' + esc(r.support) + '</td><td style="text-align:center">' + x(r.motif === 'DEMI') + '</td><td>' + esc(r.motif === 'DEMI' ? '' : motifTxt(r)) + '</td>'
+                + '<td><input data-bcarla="' + esc(r.id) + '" data-bv="' + v.voyage + '" value="' + esc(r.carla) + '" placeholder="à compléter" style="width:110px' + (manque ? ';border-color:var(--amber);background:var(--amber-bg)' : '') + '"></td>'
+                + '<td><div class="choix" style="flex-wrap:nowrap">' + [['NON', 'Non'], ['OUI', 'Oui']].map(o => '<button type="button" style="min-height:44px;padding:0 14px" data-breprog="' + o[0] + '" data-bid="' + esc(r.id) + '" data-bv="' + v.voyage + '" aria-pressed="' + ((oui ? 'OUI' : 'NON') === o[0]) + '">' + o[1] + '</button>').join('') + '</div></td>'
+                + '<td><button type="button" class="btn s" style="min-height:44px;padding:0 10px" data-bedit="' + esc(r.id) + '" data-bv="' + v.voyage + '">✎</button></td></tr>'; }).join('')
                 : '<tr><td colspan="9" class="note">Aucun.</td></tr>') + '</table></div></div>';
         corps.innerHTML = '<p><b>Bilan de la journée du : ' + dateFr(S.journee) + '</b></p>'
-            + sect('Reste à Livrer (RAL)', 'Support non chargé et non facturé', L.filter(o => o.r.type === 'RAL'))
-            + sect('Reste à Quai (RAQ)', 'Support non chargé et facturé (flashé ou post-chargement)', L.filter(o => o.r.type === 'RAQ'))
+            + (sansCarla ? '<p class="alerte a">⚠️ ' + sansCarla + (sansCarla > 1 ? ' supports sans N° Carla : ils ne partiront pas' : ' support sans N° Carla : il ne partira pas') + ' dans le bilan.</p>' : '')
+            + sect('Reste à Livrer (RAL)', 'Support non chargé et non facturé', attente.filter(o => o.r.type === 'RAL'))
+            + sect('Reste à Quai (RAQ)', 'Support non chargé et facturé', attente.filter(o => o.r.type === 'RAQ'))
+            + (L.length > attente.length ? sect('Reprogrammés, hors bilan', '', L.filter(o => o.r.reprog === 'OUI')) : '')
             + '<div class="carte"><h2>➜ Camions non chargés : ' + nc.length + '</h2><p class="note" style="margin-top:-6px">Se déclare dans le panneau du voyage (onglet Voyages du jour).</p>'
             + '<div class="tab"><table class="mini"><tr><th>N° tournée</th><th>N° voyage</th><th>Raison</th></tr>' + (nc.length ? nc.map(v => '<tr><td>' + esc(nomT(v)) + '</td><td>' + esc(v.voyage) + '</td><td>' + esc(v.nonCharge.raison) + '</td></tr>').join('') : '<tr><td colspan="3" class="note">Aucun.</td></tr>') + '</table></div></div>';
-        corps.querySelectorAll('[data-bcarla]').forEach(i => i.onchange = () => maj(i.dataset.bv, 'carla', { id: i.dataset.bcarla, carla: i.value }, () => ok('N° Carla enregistré')));
+        corps.querySelectorAll('[data-bcarla]').forEach(i => i.onchange = () => maj(i.dataset.bv, 'carla', { id: i.dataset.bcarla, carla: i.value }, () => { ok('N° Carla enregistré'); rendreTout(); }));
+        // « Oui » / « Non » : enregistré sans mail
+        corps.querySelectorAll('[data-breprog]').forEach(b => b.onclick = () => {
+            const r = S.voyages[b.dataset.bv].restes.find(y => y.id === b.dataset.bid);
+            if (!r || r.reprog === b.dataset.breprog) return;
+            maj(b.dataset.bv, 'reste', { reste: Object.assign({}, r, { reprog: b.dataset.breprog }) }, () => { ok(b.dataset.breprog === 'OUI' ? 'Support reprogrammé' : 'Support non reprogrammé'); rendreTout(); });
+        });
         corps.querySelectorAll('[data-bedit]').forEach(b => b.onclick = () => { const v = S.voyages[b.dataset.bv]; const r = v.restes.find(y => y.id === b.dataset.bedit); ouvrirReste(v, r.code, r.id); });
     }
     function declarerResteBureau() {
@@ -23444,7 +23470,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
     function envoyerBilan() {
         if (!S.journee) { err('Aucun plan reçu.'); return; }
-        chgConfirmer('Envoyer le bilan RAL / RAQ du ' + dateFr(S.journee) + ' à la liste « chargement » ?', () => {
+        const rs = S.ordre.reduce((l, k) => l.concat(S.voyages[k].restes || []), []).filter(r => r.reprog !== 'OUI');
+        const n = rs.filter(resteAuBilan).length, m = rs.length - n;
+        chgConfirmer('Envoyer le bilan du ' + dateFr(S.journee) + ' : ' + n + (n > 1 ? ' supports' : ' support') + ' ?'
+            + (m ? ' ' + m + ' sans N° Carla ' + (m > 1 ? 'ne partiront pas.' : 'ne partira pas.') : ''), () => {
             showLoading();
             google.script.run
                 .withSuccessHandler(r => { hideLoading(); if (r && r.success) { ok('Bilan envoyé : ' + r.ral + ' RAL, ' + r.raq + ' RAQ'); chgCharger(true); } else err((r && r.error) || 'Envoi impossible.'); })
