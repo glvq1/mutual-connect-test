@@ -5334,7 +5334,7 @@ html.mc-sombre .ar-barre { background: #26231f; }
                 <div class="menu-card" onclick="showForm('formChgBureau')">
                     <div class="menu-card-icon">📋</div>
                     <div class="menu-card-text">
-                        <div class="menu-card-title">Synthèses de chargement</div>
+                        <div class="menu-card-title">Suivi des expéditions</div>
                         <div class="menu-card-description">Plan du jour, arrivées, préremplissage, bilan RAL / RAQ</div>
                     </div>
                 </div>
@@ -5342,7 +5342,7 @@ html.mc-sombre .ar-barre { background: #26231f; }
                 <div class="menu-card" onclick="showForm('formChgSemaine')">
                     <div class="menu-card-icon">📊</div>
                     <div class="menu-card-text">
-                        <div class="menu-card-title">Synthèse individuelle</div>
+                        <div class="menu-card-title">Chargements par agent</div>
                         <div class="menu-card-description">Camions et palettes chargés par agent, jour par jour, sur la semaine</div>
                     </div>
                 </div>
@@ -5364,7 +5364,7 @@ html.mc-sombre .ar-barre { background: #26231f; }
                 <div class="menu-card" onclick="showForm('formChgAgent')">
                     <div class="menu-card-icon">✅</div>
                     <div class="menu-card-text">
-                        <div class="menu-card-title">Saisie des synthèses</div>
+                        <div class="menu-card-title">Saisie des chargements</div>
                         <div class="menu-card-description">En attendant la tablette d'expédition : prendre un voyage et remplir la synthèse</div>
                     </div>
                 </div>
@@ -5402,7 +5402,7 @@ html.mc-sombre .ar-barre { background: #26231f; }
         <!-- ===== [CHARGEMENT] SYNTHÈSES DE CHARGEMENT : BUREAU ===== -->
         <div id="formChgBureau" class="form-section sc">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
-            <div class="form-header"><div class="form-icon">📋</div><div class="form-title">Synthèses de chargement</div></div>
+            <div class="form-header"><div class="form-icon">📋</div><div class="form-title">Suivi des expéditions</div></div>
             <div class="xls-barre"><button type="button" class="btn-xls" onclick="chgExporterPeriode()"><span class="ic-xls" aria-hidden="true"></span>Exporter</button></div>
             <div class="info-box">
                 <div class="info-box-title">ℹ️ Information</div>
@@ -5598,7 +5598,7 @@ html.mc-sombre .ar-barre { background: #26231f; }
         <!-- ===== [CHARGEMENT] MES CHARGEMENTS : TABLEAU DE LA SEMAINE ===== -->
         <div id="formChgSemaine" class="form-section sc">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
-            <div class="form-header"><div class="form-icon">📊</div><div class="form-title">Synthèse individuelle</div></div>
+            <div class="form-header"><div class="form-icon">📊</div><div class="form-title">Chargements par agent</div></div>
             <div class="barre"><button type="button" class="btn s" id="chgSemPrec">◀ Semaine précédente</button><b id="chgSemTitre" style="font-size:17px"></b><button type="button" class="btn s" id="chgSemSuiv">Semaine suivante ▶</button><button type="button" class="btn-xls sm" onclick="chgExporterSemaine()"><span class="ic-xls" aria-hidden="true"></span>Exporter</button></div>
             <p class="note">Rempli tout seul par les synthèses validées : 1 camion = 1 voyage parti, Nb pals = supports chargés (total par emballage). « Total suivi jour » = total de la journée, tous agents confondus. Un renfort compte dans la ligne de son équipe.</p>
             <div id="chgSemNote"></div>
@@ -5608,7 +5608,7 @@ html.mc-sombre .ar-barre { background: #26231f; }
         <!-- ===== [CHARGEMENT] SAISIE DES SYNTHÈSES (provisoire, en attendant la tablette d'expédition) ===== -->
         <div id="formChgAgent" class="form-section sc">
             <button class="back-button" onclick="backToMenu()">← Retour au menu</button>
-            <div class="form-header"><div class="form-icon">✅</div><div class="form-title">Saisie des synthèses</div></div>
+            <div class="form-header"><div class="form-icon">✅</div><div class="form-title">Saisie des chargements</div></div>
             <div class="chg-qui" id="chgQui"></div>
             <div id="chgTBody"></div>
         </div>
@@ -5619,7 +5619,7 @@ html.mc-sombre .ar-barre { background: #26231f; }
             <div class="form-header"><div class="form-icon">📟</div><div class="form-title">Borne chauffeur</div></div>
             <div class="info-box">
                 <div class="info-box-title">ℹ️ Aperçu</div>
-                <div class="info-box-text">La borne telle que la voit le chauffeur sur la tablette d'accueil. Les arrivées saisies ici sont de vraies saisies de test : elles remontent dans « Synthèses de chargement ».</div>
+                <div class="info-box-text">La borne telle que la voit le chauffeur sur la tablette d'accueil. Les arrivées saisies ici sont de vraies saisies de test : elles remontent dans « Suivi des expéditions ».</div>
             </div>
             <div class="barre" style="margin-bottom:12px">
                 <button type="button" class="btn s" onclick="bcRecharger()">🔄 Recommencer</button>
@@ -7599,7 +7599,7 @@ function mcChargerPersonnes(apres) {
                 const connus = new Set(mcPersonnes.map(p => mcNormaliser(p.nom)));
                 agents.forEach(n => { if (n && !connus.has(mcNormaliser(n))) { connus.add(mcNormaliser(n)); mcPersonnes.push({ nom: String(n), poste: 'Agent d\'expédition' }); } });
             }
-            // [AGENTS] liste « Agents d'expédition » de Configuration : palettes iso, synthèses et « Synthèse individuelle » suivent
+            // [AGENTS] liste « Agents d'expédition » de Configuration : palettes iso, synthèses et « Chargements par agent » suivent
             if (res && res.success && Array.isArray(res.agentsExpedition) && (res.agentsExpedition.length || autreSite)
                 && res.agentsExpedition.join('|') !== EQUIPE_EXPEDITION.join('|')) {
                 EQUIPE_EXPEDITION.splice(0, EQUIPE_EXPEDITION.length, ...res.agentsExpedition);
@@ -11979,7 +11979,7 @@ const MD_ECRANS = {
     formInvEmb: [{ nom: 'Emballages comptés', vue: 'emballages' }, { nom: 'Délai de correction', vue: 'regles' }, MD_MAILS],
     formBonEmballage: [MD_LISTE('Matériel du bon', "Bon d'emballages"), MD_COORD, MD_MAILS],
     formRollsIso: [MD_MAILS], formInvEpi: [MD_MAILS],
-    formChgBureau: [MD_LISTE('Transporteurs', 'Synthèses de chargement')], formChgSemaine: [MD_LISTE('Transporteurs', 'Synthèses de chargement')],
+    formChgBureau: [MD_LISTE('Transporteurs', 'Suivi des expéditions')], formChgSemaine: [MD_LISTE('Transporteurs', 'Suivi des expéditions')],
     formQhse: [MD_LISTE('Personnes prévenues', 'QHSE')],
     formIndicateurs: MD_BRIEFS, formStandOp: MD_BRIEFS,
     formRemontees: [{ nom: 'Relances et délais', vue: 'regles' }],
@@ -12736,7 +12736,7 @@ const MC_LISTES_DEF = {
                         champs: [{ k: 'zone', nom: 'Zone' }, { k: 'tache', nom: 'Tâche' }],
                         aide: 'Les tâches d\'une même zone sont regroupées. Une tâche retirée disparaît aussi des jours passés.' },
     ent_pauses:       { groupe: 'Entretien', nom: 'Motifs de pause', defaut: () => ENT_MOTIFS_PAUSE },
-    transporteurs:    { groupe: 'Synthèses de chargement', nom: 'Transporteurs suivis', defaut: () => CHG_TRANSPORTEURS, aide: 'Écrits comme dans le plan de chargement. Un transporteur absent de la liste reste compté dans l\'export.' }
+    transporteurs:    { groupe: 'Suivi des expéditions', nom: 'Transporteurs suivis', defaut: () => CHG_TRANSPORTEURS, aide: 'Écrits comme dans le plan de chargement. Un transporteur absent de la liste reste compté dans l\'export.' }
 };
 const CHG_TRANSPORTEURS = ['CARREFOUR', 'STEF', 'MUTUAL', 'SOFRILOG', 'PERRENOT', 'BESNIER', 'FIRST', 'BERTO'];
 function mcListe(cle) {
@@ -23257,7 +23257,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<label class="field-label" style="margin-top:16px">Renfort</label>'
             + '<div class="btn-select-group">' + RENFORTS.map(a => '<button type="button" class="btn-select-item" data-rf="' + esc(a) + '">' + esc(a) + '</button>').join('') + '</div>'
             + '<div id="chgRf" hidden style="margin-top:12px"><div class="champ"><label>Nom du renfort *</label><input id="chgRfNom" placeholder="NOM Prénom" maxlength="40"></div><button type="button" class="btn p" id="chgRfOk" style="margin-top:10px">Continuer</button></div>'
-            + '<p class="note" style="margin-top:10px">L\'agent reste choisi sur cette tablette jusqu\'à « Changer d\'agent ». Un renfort compte dans la ligne de son équipe dans « Synthèse individuelle ».</p></div>';
+            + '<p class="note" style="margin-top:10px">L\'agent reste choisi sur cette tablette jusqu\'à « Changer d\'agent ». Un renfort compte dans la ligne de son équipe dans « Chargements par agent ».</p></div>';
         const choisir = nom => { T.agent = nom; try { localStorage.setItem(CLE_AGENT, T.agent); } catch (e) {} rendreTablette(); };
         $('#chgTBody').querySelectorAll('[data-ag]').forEach(b => b.onclick = () => choisir(b.dataset.ag));
         let rf = null;
@@ -23626,7 +23626,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     };
     window.chgExporterPeriode = async () => {
         if ($('#chgP-histo').classList.contains('on')) { if (H) exporterHisto(); return; } // onglet Historique : ce qui est affiché
-        const per = await mcxDemanderPeriode({ titre: '📋 Exporter les synthèses de chargement', defaut: '7j', maxJours: 62,
+        const per = await mcxDemanderPeriode({ titre: '📋 Exporter le suivi des expéditions', defaut: '7j', maxJours: 62,
             aide: 'Une ligne par voyage (colonnes de la trame suivi), ponctualité par transporteur, restes RAL / RAQ, camions non chargés et arrivées des chauffeurs.' });
         if (!per) return;
         mcxLancer(async () => {
@@ -23649,7 +23649,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             const kpis = transp.map(t => [t, kpi[t][0], kpi[t][1], pct(kpi[t][1], kpi[t][0]), kpi[t][2], pct(kpi[t][2], kpi[t][0])]);
             if (kpis.length) kpis.push({ s: 'total', v: ['TOTAL SITE', tot[0], tot[1], pct(tot[1], tot[0]), tot[2], pct(tot[2], tot[0])] });
             return {
-                fichier: mcxNomFichier('Syntheses_chargement', per.du, per.au), titre: 'Synthèses de chargement', sousTitre: mcxPeriodeTexte(per.du, per.au) + ' · ' + voy.length + ' voyage(s)',
+                fichier: mcxNomFichier('Suivi_expeditions', per.du, per.au), titre: 'Suivi des expéditions', sousTitre: mcxPeriodeTexte(per.du, per.au) + ' · ' + voy.length + ' voyage(s)',
                 feuilles: [
                     { nom: 'Ponctualité', colonnes: [{ t: 'Transporteur', l: 16 }, { t: 'Nb camions', type: 'nombre', l: 11 }, { t: 'Camions en retard', type: 'nombre', l: 12 },
                         { t: 'Ponctualité', type: 'pct', l: 12 }, { t: 'Chargements en retard', type: 'nombre', l: 13 }, { t: 'Chargements à l\'heure', type: 'pct', l: 13 }], lignes: kpis },
@@ -23782,7 +23782,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             w.suivi.forEach(n => suivi.push('', n));
             suivi.push('', w.suivi.reduce((a, b) => a + b, 0));
             return {
-                fichier: mcxNomFichier('Synthese_individuelle', w.dates[0], w.dates[6]), titre: 'Synthèse individuelle des chargements',
+                fichier: mcxNomFichier('Chargements_par_agent', w.dates[0], w.dates[6]), titre: 'Chargements par agent',
                 sousTitre: 'Semaine du ' + dateFr(w.dates[0]) + ' au ' + dateFr(w.dates[6]) + (w.hors.length ? ' · hors liste des agents : ' + w.hors.join(', ') : ''),
                 feuilles: [
                     { nom: 'Semaine', tableaux: [{ colonnes: cols, lignes: lignes.concat([{ s: 'groupe', v: suivi }]), total: true }] },
