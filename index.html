@@ -91,7 +91,7 @@ addEventListener('message', function (e) { if (window.mcsFile) window.mcsFile.pu
     entretien: { entTableau: 'ent_tableau', entSuivi: 'ent_suivi', entDebuter: 'ent_debuter', entTerminer: 'ent_terminer', entAnnuler: 'ent_annuler', entNonFait: 'ent_non_fait', entIdentifier: 'ent_identifier',
                  entPause: 'ent_pause', entReprendre: 'ent_reprendre', entCatalogue: 'ent_catalogue', entAutre: 'ent_autre' }, // [ENTRETIEN GESTION]
     // [CHARGEMENT] synthèses de chargement : lecture / écriture directes (import, bilan mail et trame suivi : Apps Script)
-    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares', chgHorsPlan: 'chg_hors_plan' },
+    chargement: { chgLire: 'chg_lire', chgMaj: 'chg_maj', chgSemaine: 'chg_semaine', chgGroupages: 'chg_groupages', chgMajGares: 'chg_maj_gares', chgHorsPlan: 'chg_hors_plan', chgRestesHistorique: 'chg_restes_historique' },
     // [EXPORTS] lecture directe ; import, saisie et tournées : Apps Script (mot de passe Transport, mail + notification)
     exports: { expLire: 'exp_lire', expHistorique: 'exp_historique', expGares: 'exp_gares', expPlanning: 'exp_planning' },
     // [INDICATEURS] chiffres des briefs lus dans les fichiers Excel par le navigateur du poste
@@ -5408,7 +5408,7 @@ html.mc-sombre .ar-barre { background: #26231f; }
                 <div class="info-box-title">ℹ️ Information</div>
                 <div class="info-box-text">Le plan arrive tout seul à l'enregistrement du fichier Excel de l'Expédition (onglet « copie fichier »). Tournée, gares et nb de supports viennent du plan des gares. Tout est enregistré à chaque saisie et visible en direct sur les tablettes.</div>
             </div>
-            <div class="sc-onglets"><button type="button" data-p="voy" aria-pressed="true">🚚 Voyages du jour</button><button type="button" data-p="bilan" aria-pressed="false">📧 Bilan RAL / RAQ</button><button type="button" data-p="xl" aria-pressed="false">📊 Suivi Excel</button></div>
+            <div class="sc-onglets"><button type="button" data-p="voy" aria-pressed="true">🚚 Voyages du jour</button><button type="button" data-p="bilan" aria-pressed="false">📧 Bilan RAL / RAQ</button><button type="button" data-p="histo" aria-pressed="false">🗂️ Historique RAL / RAQ</button><button type="button" data-p="xl" aria-pressed="false">📊 Suivi Excel</button></div>
             <div class="sc-pane on" id="chgP-voy">
                 <div class="barre">
                     <select id="chgJour" class="chg-jour"></select>
@@ -5431,8 +5431,18 @@ html.mc-sombre .ar-barre { background: #26231f; }
                     <span class="note" id="chgBilanEtat"></span>
                     <button type="button" class="btn p" id="chgBilanMail">📧 Envoyer le bilan</button>
                 </div>
-                <div class="rapport" style="background:var(--blue-bg);color:var(--blue)">Le bilan envoie seulement les supports non reprogrammés avec un N° Carla.</div>
+                <div class="rapport" style="background:var(--blue-bg);color:var(--blue)">Le bilan envoie les supports non reprogrammés. Il faut un N° Carla pour chacun.</div>
                 <div id="chgBilan"></div>
+            </div>
+            <div class="sc-pane" id="chgP-histo"> <!-- [HISTORIQUE RAL / RAQ] -->
+                <div class="champs c4" style="margin-bottom:12px">
+                    <div class="champ"><label>Du</label><input type="date" id="chgHDu"></div>
+                    <div class="champ"><label>Au</label><input type="date" id="chgHAu"></div>
+                    <div class="champ"><label>Type</label><select id="chgHType"><option value="">Tous</option><option>RAL</option><option>RAQ</option></select></div>
+                    <div class="champ"><label>Reprogrammé</label><select id="chgHRep"><option value="">Tous</option><option value="NON">Non</option><option value="OUI">Oui</option></select></div>
+                </div>
+                <div class="champ" style="margin-bottom:12px"><input type="search" id="chgHTexte" placeholder="🔍 Support, tournée, magasin, N° Carla" aria-label="Rechercher"></div>
+                <div id="chgHisto"></div>
             </div>
             <div class="sc-pane" id="chgP-xl">
                 <div class="carte">
@@ -23096,8 +23106,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             .withFailureHandler(e => rate(e.message))
             .chgMailReste(v.journee || S.journee, v.voyage, id);
     }
-    // Même règle que le serveur (Chargement.gs, chgResteAuBilan_)
-    const resteAuBilan = r => r.reprog !== 'OUI' && !!String(r.carla || '').trim();
+    // Un seul support non reprogrammé sans N° Carla bloque le bilan (même règle que le serveur, chgEnvoyerBilan)
+    const carlaManque = r => r.reprog !== 'OUI' && !String(r.carla || '').trim();
     function ouvrirReste(v, code, id, apres) {
         const ex = id ? (v.restes || []).find(r => r.id === id) : null;
         const r = ex ? Object.assign({}, ex) : { type: '', motif: '', reprog: 'NON', support: '', precision: '', carla: '' };
@@ -23431,17 +23441,18 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         S.ordre.forEach(k => { const v = S.voyages[k]; (v.restes || []).forEach(r => L.push({ v, r })); });
         const nc = S.ordre.map(k => S.voyages[k]).filter(v => v.nonCharge);
         const x = on => on ? 'X' : '';
-        const attente = L.filter(o => o.r.reprog !== 'OUI'), sansCarla = attente.filter(o => !resteAuBilan(o.r)).length;
+        const attente = L.filter(o => o.r.reprog !== 'OUI'), sansCarla = attente.filter(o => carlaManque(o.r)).length;
+        $('#chgBilanMail').disabled = sansCarla > 0;
         const sect = (titre, def, rows) => '<div class="carte"><h2>➜ ' + titre + ' : ' + rows.length + '</h2>' + (def ? '<p class="note" style="margin-top:-6px">' + def + '</p>' : '')
             + '<div class="tab"><table class="mini"><tr><th>N° tournée</th><th>N° voyage</th><th>N° magasin</th><th>N° support</th><th>Pas assez de ½ pal. dans la cde</th><th>Autre</th><th>N° Carla</th><th>Reprogrammé</th><th></th></tr>'
-            + (rows.length ? rows.map(({ v, r }) => { const oui = r.reprog === 'OUI', manque = !oui && !resteAuBilan(r);
+            + (rows.length ? rows.map(({ v, r }) => { const oui = r.reprog === 'OUI', manque = carlaManque(r);
                 return '<tr><td>' + esc(nomT(v)) + '</td><td>' + esc(v.voyage) + '</td><td>' + esc(r.code) + '</td><td class="mono">' + esc(r.support) + '</td><td style="text-align:center">' + x(r.motif === 'DEMI') + '</td><td>' + esc(r.motif === 'DEMI' ? '' : motifTxt(r)) + '</td>'
-                + '<td><input data-bcarla="' + esc(r.id) + '" data-bv="' + v.voyage + '" value="' + esc(r.carla) + '" placeholder="à compléter" style="width:110px' + (manque ? ';border-color:var(--amber);background:var(--amber-bg)' : '') + '"></td>'
+                + '<td><input data-bcarla="' + esc(r.id) + '" data-bv="' + v.voyage + '" value="' + esc(r.carla) + '" placeholder="' + (oui ? '' : 'à compléter') + '" style="width:110px' + (manque ? ';border-color:var(--amber);background:var(--amber-bg)' : '') + '"></td>'
                 + '<td><div class="choix" style="flex-wrap:nowrap">' + [['NON', 'Non'], ['OUI', 'Oui']].map(o => '<button type="button" style="min-height:44px;padding:0 14px" data-breprog="' + o[0] + '" data-bid="' + esc(r.id) + '" data-bv="' + v.voyage + '" aria-pressed="' + ((oui ? 'OUI' : 'NON') === o[0]) + '">' + o[1] + '</button>').join('') + '</div></td>'
                 + '<td><button type="button" class="btn s" style="min-height:44px;padding:0 10px" data-bedit="' + esc(r.id) + '" data-bv="' + v.voyage + '">✎</button></td></tr>'; }).join('')
                 : '<tr><td colspan="9" class="note">Aucun.</td></tr>') + '</table></div></div>';
         corps.innerHTML = '<p><b>Bilan de la journée du : ' + dateFr(S.journee) + '</b></p>'
-            + (sansCarla ? '<p class="alerte a">⚠️ ' + sansCarla + (sansCarla > 1 ? ' supports sans N° Carla : ils ne partiront pas' : ' support sans N° Carla : il ne partira pas') + ' dans le bilan.</p>' : '')
+            + (sansCarla ? '<p class="alerte r">⛔ Envoi du bilan bloqué : ' + sansCarla + (sansCarla > 1 ? ' supports' : ' support') + ' sans N° Carla.</p>' : '')
             + sect('Reste à Livrer (RAL)', 'Support non chargé et non facturé', attente.filter(o => o.r.type === 'RAL'))
             + sect('Reste à Quai (RAQ)', 'Support non chargé et facturé', attente.filter(o => o.r.type === 'RAQ'))
             + (L.length > attente.length ? sect('Reprogrammés, hors bilan', '', L.filter(o => o.r.reprog === 'OUI')) : '')
@@ -23471,15 +23482,54 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     function envoyerBilan() {
         if (!S.journee) { err('Aucun plan reçu.'); return; }
         const rs = S.ordre.reduce((l, k) => l.concat(S.voyages[k].restes || []), []).filter(r => r.reprog !== 'OUI');
-        const n = rs.filter(resteAuBilan).length, m = rs.length - n;
-        chgConfirmer('Envoyer le bilan du ' + dateFr(S.journee) + ' : ' + n + (n > 1 ? ' supports' : ' support') + ' ?'
-            + (m ? ' ' + m + ' sans N° Carla ' + (m > 1 ? 'ne partiront pas.' : 'ne partira pas.') : ''), () => {
+        const n = rs.length;
+        if (rs.some(carlaManque)) { err('Bilan bloqué : N° Carla manquant.'); return; }
+        chgConfirmer('Envoyer le bilan du ' + dateFr(S.journee) + ' : ' + n + (n > 1 ? ' supports' : ' support') + ' ?', () => {
             showLoading();
             google.script.run
                 .withSuccessHandler(r => { hideLoading(); if (r && r.success) { ok('Bilan envoyé : ' + r.ral + ' RAL, ' + r.raq + ' RAQ'); chgCharger(true); } else err((r && r.error) || 'Envoi impossible.'); })
                 .withFailureHandler(e => { hideLoading(); err('Envoi impossible : ' + e.message); })
                 .chgEnvoyerBilan(S.journee);
         });
+    }
+
+    // ---------- [HISTORIQUE RAL / RAQ] tous les supports déclarés, reprogrammés compris (table chg_restes_histo) ----------
+    let H = null, hLecture = 0;
+    const isoJour = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    function ouvrirHisto() {
+        if (!$('#chgHAu').value) { const d = new Date(); $('#chgHAu').value = isoJour(d); d.setDate(d.getDate() - 30); $('#chgHDu').value = isoJour(d); }
+        lireHisto();
+    }
+    function lireHisto() {
+        const du = $('#chgHDu').value, au = $('#chgHAu').value, n = ++hLecture;
+        if (!du || !au) return;
+        const fin = r => { if (n !== hLecture) return; hideLoading(); H = r && r.success ? r.restes : null; rendreHisto((r && r.error) || 'Historique indisponible.'); };
+        showLoading();
+        google.script.run.withSuccessHandler(fin).withFailureHandler(e => fin({ error: 'Historique indisponible : ' + e.message })).chgRestesHistorique(du, au);
+    }
+    function histoFiltre() {
+        const t = $('#chgHType').value, rep = $('#chgHRep').value, q = $('#chgHTexte').value.trim().toLowerCase();
+        return (H || []).filter(r => (!t || r.type === t) && (!rep || (r.reprog === 'OUI' ? 'OUI' : 'NON') === rep)
+            && (!q || [r.support, r.tournees, r.voyage, r.code, r.magasin, r.carla].join(' ').toLowerCase().includes(q)));
+    }
+    function rendreHisto(erreur) {
+        if (!H) { $('#chgHisto').innerHTML = erreur ? '<p class="alerte r">' + esc(erreur) + '</p>' : ''; return; }
+        const L = histoFiltre(), oui = L.filter(r => r.reprog === 'OUI').length, vus = L.slice(0, 300);
+        $('#chgHisto').innerHTML = '<div class="carte"><h2>' + L.length + (L.length > 1 ? ' supports' : ' support') + ' · ' + oui + (oui > 1 ? ' reprogrammés' : ' reprogrammé') + ' · ' + (L.length - oui) + ' non</h2>'
+            + '<div class="tab"><table class="mini"><tr><th>Journée</th><th>Type</th><th>N° tournée</th><th>N° voyage</th><th>Magasin</th><th>N° support</th><th>Motif</th><th>Reprogrammé</th><th>N° Carla</th><th>Déclaré par</th></tr>'
+            + (vus.map(r => '<tr><td>' + dateFr(r.journee) + '</td><td><span class="st ' + (r.type === 'RAL' ? 'st-ret' : 'st-arr') + '">' + esc(r.type) + '</span></td><td>' + esc(r.tournees) + '</td><td>' + esc(r.voyage) + '</td><td>' + esc(r.code) + ' ' + esc(r.magasin) + '</td><td class="mono">' + esc(r.support) + '</td>'
+                + '<td>' + esc(motifTxt(r)) + '</td><td><b style="color:var(--' + (r.reprog === 'OUI' ? 'green">Oui' : 'red">Non') + '</b></td><td>' + esc(r.carla || '—') + '</td><td>' + esc(r.par === 'BUREAU' ? 'Bureau' : r.par) + '</td></tr>').join('')
+                || '<tr><td colspan="10" class="note">Aucun support sur la période.</td></tr>') + '</table></div>'
+            + (L.length > vus.length ? '<p class="note">300 premiers affichés, export complet.</p>' : '') + '</div>';
+    }
+    function exporterHisto() {
+        const L = histoFiltre(), du = $('#chgHDu').value, au = $('#chgHAu').value;
+        mcxLancer(async () => ({
+            fichier: mcxNomFichier('Historique_RAL_RAQ', du, au), titre: 'Historique RAL / RAQ', sousTitre: mcxPeriodeTexte(du, au) + ' · ' + L.length + (L.length > 1 ? ' supports' : ' support'),
+            feuilles: [{ nom: 'RAL - RAQ', colonnes: [{ t: 'Journée', type: 'date', l: 12 }, { t: 'Type', l: 7 }, { t: 'N° tournée', l: 12 }, { t: 'N° voyage', l: 12 }, { t: 'N° magasin', l: 11 }, { t: 'Magasin', l: 30 },
+                { t: 'N° support', l: 14 }, { t: 'Motif', l: 34 }, { t: 'Reprogrammé', l: 13 }, { t: 'N° Carla', l: 13 }, { t: 'Déclaré par', l: 20 }],
+                lignes: L.map(r => [String(r.journee).slice(0, 10), r.type, r.tournees, r.voyage, r.code, r.magasin, r.support, motifTxt(r), r.reprog === 'OUI' ? 'Oui' : 'Non', r.carla, r.par === 'BUREAU' ? 'Bureau' : r.par]), vide: 'Aucun support sur la période.' }]
+        }), 'Préparation de l\'historique…');
     }
 
     // ---------- SUIVI EXCEL (aperçu de ce que lit la macro ImporterMutualConnect) ----------
@@ -23516,6 +23566,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         return e;
     };
     window.chgExporterPeriode = async () => {
+        if ($('#chgP-histo').classList.contains('on')) { if (H) exporterHisto(); return; } // onglet Historique : ce qui est affiché
         const per = await mcxDemanderPeriode({ titre: '📋 Exporter les synthèses de chargement', defaut: '7j', maxJours: 62,
             aide: 'Une ligne par voyage (colonnes de la trame suivi), ponctualité par transporteur, restes RAL / RAQ, camions non chargés et arrivées des chauffeurs.' });
         if (!per) return;
@@ -23585,7 +23636,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
         document.querySelectorAll('#formChgBureau .sc-onglets button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === id)));
         document.querySelectorAll('#formChgBureau .sc-pane').forEach(p => p.classList.toggle('on', p.id === 'chgP-' + id));
     }
-    document.querySelectorAll('#formChgBureau .sc-onglets button').forEach(b => b.onclick = () => onglet(b.dataset.p));
+    document.querySelectorAll('#formChgBureau .sc-onglets button').forEach(b => b.onclick = () => { onglet(b.dataset.p); if (b.dataset.p === 'histo') ouvrirHisto(); });
+    $('#chgHDu').onchange = $('#chgHAu').onchange = lireHisto;
+    $('#chgHType').onchange = $('#chgHRep').onchange = $('#chgHTexte').oninput = () => rendreHisto();
     $('#chgJour').onchange = () => { vueJour = $('#chgJour').value || null; selV = null; chgCharger(false); };
     $('#chgCreer').onclick = creerManuelle; // [SYNTHÈSE MANUELLE]
     $('#chgFichier').onchange = e => { const f = e.target.files[0]; e.target.value = ''; deposerFichier(f); };
