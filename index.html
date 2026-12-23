@@ -23124,9 +23124,17 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
     // Un seul support non reprogrammé sans N° Carla bloque le bilan (même règle que le serveur, chgEnvoyerBilan)
     const carlaManque = r => r.reprog !== 'OUI' && !String(r.carla || '').trim();
-    function ouvrirReste(v, code, id, apres) {
+    // Déclarant : agent de la tablette (qui), sinon choisi dans la liste ; jamais repris d'une autre session sur le poste
+    function optsDeclarant(par) {
+        const connus = new Set(), noms = [];
+        [par === 'BUREAU' ? '' : par].concat(mcPersonnes.map(p => p.nom), agents()).forEach(n => { const k = mcCleNom(n); if (k && !connus.has(k)) { connus.add(k); noms.push(String(n)); } });
+        noms.sort((a, b) => a.localeCompare(b, 'fr'));
+        return '<option value="">Choisir…</option>' + noms.map(n => '<option value="' + esc(n) + '"' + (n === par ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+    }
+    function ouvrirReste(v, code, id, apres, qui) {
         const ex = id ? (v.restes || []).find(r => r.id === id) : null;
-        const r = ex ? Object.assign({}, ex) : { type: '', motif: '', reprog: 'NON', support: '', precision: '', carla: '' };
+        const r = ex ? Object.assign({}, ex) : { type: '', motif: '', reprog: 'NON', support: '', precision: '', carla: '', par: qui || (typeof utSession !== 'undefined' && utSession && utSession.nom) || '' };
+        if (r.par === 'BUREAU') r.par = '';
         if (r.motif === 'EUROPE') r.motif = ''; // motif retiré : à rechoisir
         const mag = v.plan.lignes.find(l => l.code === code) || {};
         const dessin = () => {
@@ -23137,18 +23145,19 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 + '<div class="champ" style="margin-top:12px"><label>Motif *</label></div>' + choix('motif', MOTIFS, r.motif)
                 + (r.motif === 'AUTRE' ? '<div class="champ" style="margin-top:10px"><label>Précisez *</label><input id="chgRPrec" value="' + esc(r.precision) + '"></div>' : '')
                 + '<div class="champ" style="margin-top:12px"><label>Reprogrammé *</label></div>' + choix('reprog', [['NON', 'NON'], ['OUI', 'OUI']], r.reprog)
+                + '<div class="champ" style="margin-top:12px"><label>Déclaré par *</label>' + (qui ? '<b>' + esc(r.par || qui) + '</b>' : '<select id="chgRPar">' + optsDeclarant(r.par) + '</select>') + '</div>'
                 + '<p id="chgRErr" style="color:var(--red);font-weight:700"></p>'
                 + '<div class="barre"><button type="button" class="btn p" id="chgROk">Enregistrer</button>' + (ex ? '' : '<button type="button" class="btn s" id="chgROk2">Enregistrer + autre support</button>')
                 + (ex ? '<button type="button" class="btn d" id="chgRDel">Supprimer</button>' : '') + '<span style="flex:1"></span><button type="button" class="btn s" id="chgRAn">Annuler</button></div>';
             modal(true);
-            const lire = () => { r.support = $('#chgRSup').value.trim(); r.carla = $('#chgRCarla').value.trim(); if ($('#chgRPrec')) r.precision = $('#chgRPrec').value.trim(); };
+            const lire = () => { r.support = $('#chgRSup').value.trim(); r.carla = $('#chgRCarla').value.trim(); if ($('#chgRPrec')) r.precision = $('#chgRPrec').value.trim(); if ($('#chgRPar')) r.par = $('#chgRPar').value; };
             $('#chgModalC').querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { lire(); r[b.dataset.ch] = b.dataset.val; dessin(); });
             const valider = encore => {
                 lire();
-                const e = []; if (!r.type) e.push('type RAL / RAQ'); if (!r.support) e.push('N° support'); if (!r.motif) e.push('motif'); if (r.motif === 'AUTRE' && !r.precision) e.push('précision'); if (!r.reprog) e.push('palettes reprogrammées');
+                const e = []; if (!r.type) e.push('type RAL / RAQ'); if (!r.support) e.push('N° support'); if (!r.motif) e.push('motif'); if (r.motif === 'AUTRE' && !r.precision) e.push('précision'); if (!r.reprog) e.push('palettes reprogrammées'); if (!(r.par || qui)) e.push('déclaré par');
                 if (e.length) { $('#chgRErr').textContent = 'Manque : ' + e.join(', '); return; }
                 if (r.motif !== 'AUTRE') r.precision = '';
-                maj(v.voyage, 'reste', { reste: Object.assign({}, r, { code: code, par: T.agent || 'BUREAU' }) }, nv => {
+                maj(v.voyage, 'reste', { reste: Object.assign({}, r, { code: code, par: r.par || qui }) }, nv => {
                     ok('Reste enregistré');
                     if (!r.id) mailReste(nv, (nv.restes[nv.restes.length - 1] || {}).id); // nouvelle déclaration seulement
                     if (encore) { Object.assign(r, { id: '', type: '', motif: '', reprog: 'NON', precision: '', support: '', carla: '' }); v = nv; dessin(); }
@@ -23169,8 +23178,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + '<div class="choix" style="flex-direction:column">' + rs.map(r => '<button type="button" data-rid="' + esc(r.id) + '" style="text-align:left">' + r.type + ' · support ' + esc(r.support) + ' · ' + esc(motifTxt(r)) + '</button>').join('') + '</div>'
             + '<div class="barre" style="margin-top:12px"><button type="button" class="btn p" id="chgRcAdd">＋ Ajouter un support</button><button type="button" class="btn s" id="chgRcAn">Fermer</button></div>';
         modal(true);
-        $('#chgModalC').querySelectorAll('[data-rid]').forEach(b => b.onclick = () => ouvrirReste(v, code, b.dataset.rid));
-        $('#chgRcAdd').onclick = () => ouvrirReste(v, code, null);
+        $('#chgModalC').querySelectorAll('[data-rid]').forEach(b => b.onclick = () => ouvrirReste(v, code, b.dataset.rid, null, T.agent));
+        $('#chgRcAdd').onclick = () => ouvrirReste(v, code, null, null, T.agent);
         $('#chgRcAn').onclick = () => modal(false);
     }
     function modal(ouvert) { $('#chgModal').hidden = !ouvert; }
@@ -23381,7 +23390,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             b.onpointerup = () => { if (t) { clearTimeout(t); a[b.dataset.h] = maintenant(); changer(true); ok('Horodaté'); } };
             b.onpointerleave = () => { if (t) clearTimeout(t); };
         });
-        B.querySelectorAll('[data-reste]').forEach(b => b.onclick = () => { if (restesMag(v, b.dataset.reste).length) choisirReste(v, b.dataset.reste); else ouvrirReste(v, b.dataset.reste, null); });
+        B.querySelectorAll('[data-reste]').forEach(b => b.onclick = () => { if (restesMag(v, b.dataset.reste).length) choisirReste(v, b.dataset.reste); else ouvrirReste(v, b.dataset.reste, null, null, T.agent); });
         B.querySelectorAll('canvas[data-sig]').forEach(cv => initSig(cv, a));
         B.querySelectorAll('[data-sigc]').forEach(b => b.onclick = () => { delete a[b.dataset.sigc]; changer(true); });
         $('#chgFRetour').onclick = $('#chgFBrouillon').onclick = () => { enregistrerBrouillon(); T.voyage = null; brouillon = null; rendreTablette(); window.scrollTo(0, 0); };
@@ -23789,7 +23798,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     window.chgRelireSemaine = () => chgSemaine(true);
 
     // API pour showForm / synchro
-    window.chgOuvrirBureau = () => { vueJour = null; onglet('voy'); chgCharger(false); };
+    window.chgOuvrirBureau = () => { vueJour = null; onglet('voy'); chgCharger(false); mcChargerPersonnes(); };
     window.chgOuvrirAgent = () => { vueJour = null; T.voyage = null; brouillon = null; rendreTablette(); chgCharger(false);
         mcChargerPersonnes(change => { if (change && (!T.agent || !T.voyage)) rendreTablette(); }); }; // [AGENTS]
     window.chgRelire = () => chgCharger(true);
