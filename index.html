@@ -4658,7 +4658,7 @@ html.mc-sombre .ar-barre { background: #26231f; }
         <div class="mc-hdr-in">
             <button type="button" class="mc-brand" onclick="backToAccueil()" aria-label="Accueil Mutual Connect">
                 <span class="mc-logo-chip"><img id="hdrLogo" alt="Mutual Logistics — Supply Chain Innovation"></span>
-                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.8.7</span></span>
+                <span class="mc-brand-txt">Connect <span class="header-meta" id="appVersionDisplay">v2.8.8</span></span>
             </button>
             <nav class="mc-nav" aria-label="Navigation principale">
                 <button type="button" class="mc-pill" id="navAccueil" aria-current="page" onclick="backToAccueil()">Accueil</button>
@@ -23039,8 +23039,14 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const restesMag = (v, code) => (v.restes || []).filter(r => r.code === code);
 
     // ---------- serveur ----------
+    // [JOUR] à l'ouverture : journée du jour, pas le dernier plan reçu (Gaël, 24/12/2026). Avant 4 h, encore celle de la veille.
+    // Rien ce jour-là : journée suivante connue, sinon la dernière. Écran resté ouvert : suit le changement de jour.
+    let jourAuto = null, jourVu = null;
+    const jourDuJour = () => isoJour(new Date(Date.now() - 4 * 3600000));
+    function ouvrirDuJour() { vueJour = jourAuto = jourVu = jourDuJour(); }
     function chgCharger(silencieux, apres) {
         if (chargement) return;
+        if (jourAuto && vueJour === jourAuto && !T.voyage && jourDuJour() !== jourVu) ouvrirDuJour();
         chargement = true;
         if (!silencieux) showLoading();
         const gerbees = tgCharger(); // [GERBÉES] lu en même temps, un seul rendu
@@ -23049,6 +23055,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 chargement = false;
                 if (!silencieux) hideLoading();
                 if (!r || !r.success) { if (!silencieux) err((r && r.error) || 'Synthèses indisponibles.'); return; }
+                if (jourVu && vueJour === jourVu && jourAuto === jourVu && !(r.voyages || []).length) {
+                    const js = (r.journees || []).map(String).filter(j => j !== jourVu).sort(), autre = js.find(j => j > jourVu) || js.pop();
+                    if (autre) { vueJour = jourAuto = autre; chgCharger(silencieux, apres); return; }
+                }
                 recevoir(r);
                 if (apres) apres();
             }))
@@ -23218,7 +23228,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                     if (!r || !r.success) { err((r && r.error) || 'Suppression impossible.'); chgCharger(true); return; }
                     ok('Synthèse supprimée');
                     selV = null;
-                    if (S.tous.length <= 1) vueJour = null; // journée devenue vide : retour à la journée en cours
+                    if (S.tous.length <= 1) ouvrirDuJour(); // journée devenue vide : retour à la journée du jour
                     chgCharger(true);
                 })
                 .withFailureHandler(e => { hideLoading(); err('Suppression impossible : ' + e.message); })
@@ -24112,8 +24122,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     window.chgRelireSemaine = () => chgSemaine(true);
 
     // API pour showForm / synchro
-    window.chgOuvrirBureau = () => { vueJour = null; onglet('voy'); chgCharger(false); mcChargerPersonnes(); };
-    window.chgOuvrirAgent = () => { vueJour = null; T.voyage = null; brouillon = null; rendreTablette(); chgCharger(false);
+    window.chgOuvrirBureau = () => { ouvrirDuJour(); onglet('voy'); chgCharger(false); mcChargerPersonnes(); };
+    window.chgOuvrirAgent = () => { ouvrirDuJour(); T.voyage = null; brouillon = null; rendreTablette(); chgCharger(false);
         mcChargerPersonnes(change => { if (change && (!T.agent || !T.voyage)) rendreTablette(); }); }; // [AGENTS]
     window.chgRelire = () => chgCharger(true);
     // [GROUPAGES] libellés dédié / groupageN d'une liste de magasins (plan des gares)
