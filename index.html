@@ -4103,6 +4103,7 @@ html.mc-sombre .sc .gare-chip.gerb{border-color:var(--primary);color:#e0cfa6;bac
 .sc .modal{z-index:3000}
 .sc .modal>div{max-height:none}
 #chgImpression{display:none}
+.sc .modal .sy-barre{position:sticky;top:-24px;z-index:2;background:var(--bg);padding:10px 0}
 #chgImpression.mesure{display:block;position:absolute;left:-9999px;top:0;visibility:hidden}
 .sc table.sem{font-size:14px;text-align:center}
 .sc table.sem th,.sc table.sem td{border:1px solid var(--line);padding:5px 5px;white-space:nowrap}
@@ -23563,6 +23564,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     const nomAff = (v, i) => corrige(v, i, 'nom').replace(/ \(T [^)]*\)$/, '') || v.plan.lignes[i].nom;
     // Lignes ajoutées à la main sous les magasins du plan : saisie.lignesPlus { n° : { ded, code, nom, gares… } }
     const lignesPlus = v => v.saisie.lignesPlus || {};
+    const PLUS_MAX = 28, plusAjout = {}; // limite de la base ; { voyage : nb de lignes demandées avec « Ajouter une ligne » }
+    const lignePlus = (n, p, tout) => '<tr>' + CASES_PLAN.map(k => tout ? syTexte('p' + n, k, p[k] || '', true) : '<td' + (k === 'nom' ? ' colspan="3" class="sy-nom"' : '') + '>' + syCorr(p[k]) + '</td>').join('')
+        + CASES.map(k => tout ? syChamp('p' + n, k, p[k] || '') : syLu(p[k])).join('') + '</tr>';
     // Modifiable tant que la synthèse n'est pas expédiée : tout le tableau au bureau, les colonnes de saisie seules sur la tablette
     const surTablette = v => T.voyage === v.voyage && !!brouillon && moiAgent(v.agent) && $('#formChgAgent').classList.contains('active');
     const auBureau = () => $('#formChgBureau').classList.contains('active');
@@ -23581,11 +23585,10 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
             + CASES_PLAN.map(k => { const c = corrige(v, i, k), x = c || planVal(v, i, k);
                 return tout ? syTexte(i, k, x, c) : '<td' + (k === 'nom' ? ' colspan="3" class="sy-nom"' : '') + '>' + (c ? syCorr(c) : esc(x)) + '</td>'; }).join('')
             + CASES.map(k => (saisie && caseLibre(v, i, k) ? syChamp(i, k, magVal(v, i, k)) : syLu(magVal(v, i, k)))).join('') + '</tr>');
-        // lignes vides pour un ajout, sans rapetisser le reste ; celles déjà remplies sont toujours là
-        const nbM = rows.length, vides = Math.max(12 - nbM, Math.min(28 - nbM, 2), 1, ...Object.keys(P).map(k => +k + 1));
-        for (let n = 0; n < vides; n++) { const p = P[n] || {};
-            rows.push('<tr>' + CASES_PLAN.map(k => tout ? syTexte('p' + n, k, p[k] || '', true) : '<td' + (k === 'nom' ? ' colspan="3" class="sy-nom"' : '') + '>' + syCorr(p[k]) + '</td>').join('')
-                + CASES.map(k => tout ? syChamp('p' + n, k, p[k] || '') : syLu(p[k])).join('') + '</tr>'); }
+        // lignes vides pour un ajout, sans rapetisser le reste ; celles déjà remplies ou ajoutées avec le bouton sont toujours là
+        const nbM = rows.length, prises = Math.max(0, ...Object.keys(P).map(k => +k + 1));
+        const vides = Math.min(PLUS_MAX, Math.max(12 - nbM, Math.min(28 - nbM, 2), 1, prises + (tout ? 2 : 0), plusAjout[v.voyage] || 0));
+        for (let n = 0; n < vides; n++) rows.push(lignePlus(n, P[n] || {}, tout));
         const emb = EMB.map(e => '<tr><td>' + e[0] + ' - ' + e[1] + '</td><td style="width:3.4em">' + val((a.emb || {})[e[0]]) + '</td></tr>').join('');
         const opt = (on, t) => '<span class="sy-opt">' + box(on) + t + '</span> ';
         const ouinon = x => opt(x === 'OUI', 'OUI') + opt(x === 'NON', 'NON');
@@ -23629,7 +23632,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     }
     function ouvrirSynthese(v0) {
         const id = v0.voyage, v = S.voyages[id] || v0;
-        $('#chgModalC').innerHTML = '<div class="barre"><h2 style="margin:0">Synthèse, tournée ' + esc(nomT(v)) + '</h2><span class="note" id="chgSyEtat" role="status"></span><span style="flex:1"></span>'
+        $('#chgModalC').innerHTML = '<div class="barre sy-barre"><h2 style="margin:0">Synthèse, tournée ' + esc(nomT(v)) + '</h2><span class="note" id="chgSyEtat" role="status"></span><span style="flex:1"></span>'
+            + (!v.valideLe && auBureau() ? '<button type="button" class="btn s" id="chgLigne">＋ Ajouter une ligne</button>' : '')
             + '<button type="button" class="btn p" id="chgPrint">🖨️ Imprimer</button><button type="button" class="btn s" id="chgFermer">Fermer</button></div>'
             + '<p class="note">' + (v.valideLe ? 'Synthèse expédiée : verrouillée.' : 'Cliquez sur une case jaune pour écrire. Entrée ou flèches pour changer de ligne, Tab pour la case suivante.' + (auBureau() ? ' Une case du plan vidée reprend la valeur du plan.' : '')) + '</p>'
             + '<div class="a4-wrap">' + syntheseHtml(v, true) + '</div>';
@@ -23645,8 +23649,21 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
     // [CASES] enregistré à la sortie de la case (Entrée, Tab, flèches ou clic ailleurs), avec le voyage
     function brancherCases(id) {
         const Z = $('#chgModalC'), etat = t => { const e = $('#chgSyEtat'); if (e) e.textContent = t; };
-        Z.querySelectorAll('.sy-case').forEach(td => td.onclick = () => td.querySelector('[data-sy]').focus());
-        Z.querySelectorAll('[data-sy]').forEach(x => {
+        // lignes ajoutées sous le tableau, la page se resserre pour tenir sur une A4
+        const lignesJusqua = nb => {
+            const T = Z.querySelector('.sy-tab tbody'), deja = T.querySelectorAll('[data-sy^="p"][data-syk="nom"]').length;
+            for (let n = deja; n < Math.min(nb, PLUS_MAX); n++) { T.insertAdjacentHTML('beforeend', lignePlus(n, {}, true)); brancher(T.lastElementChild); }
+            if (nb > deja) ajusterA4(Z.querySelector('.a4'));
+            return deja;
+        };
+        if ($('#chgLigne')) $('#chgLigne').onclick = () => {
+            const deja = lignesJusqua(0);
+            if (deja >= PLUS_MAX) { err(PLUS_MAX + ' lignes ajoutées au maximum.'); return; }
+            plusAjout[id] = deja + 1; lignesJusqua(deja + 1);
+            Z.querySelector('[data-sy="p' + deja + '"]').focus();
+        };
+        const brancher = bloc => { bloc.querySelectorAll('.sy-case').forEach(td => td.onclick = () => td.querySelector('[data-sy]').focus());
+        bloc.querySelectorAll('[data-sy]').forEach(x => {
             const i = x.dataset.sy, k = x.dataset.syk;
             x.onfocus = () => x.select();
             x.onkeydown = e => {
@@ -23670,7 +23687,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 etat('Enregistrement…');
                 const fini = bon => { x.closest('td').classList.toggle('ko', !bon); etat(bon ? 'Enregistré' : 'Case en rouge non enregistrée'); };
                 const envoi = (op, d) => maj(id, op, d, () => fini(true), () => fini(false));
-                if (i[0] === 'p') envoi('plus', { n: +i.slice(1), champs: { [k]: t } });
+                if (i[0] === 'p') { envoi('plus', { n: +i.slice(1), champs: { [k]: t } }); if (t) lignesJusqua(+i.slice(1) + 3); } // toujours 2 lignes vides d'avance
                 else if (texte) { // vidée ou remise comme le plan : plus de correction
                     const plan = planVal(v, i, k), c = t === plan ? '' : t;
                     x.value = c || plan; x.classList.toggle('corr', !!c);
@@ -23678,7 +23695,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest && e.target
                 } else envoi('mag', { i: +i, champs: Object.assign({ [k]: t }, k === 'reste' || CASES_AGENT.includes(k) ? { [k + '_sur']: magBase(v, i, k) } : {}) });
                 if (texte) { mesure(); ajusterA4(Z.querySelector('.a4')); }
             };
-        });
+        }); };
+        brancher(Z);
     }
     function imprimer(v) {
         const zone = document.getElementById('chgImpression');
